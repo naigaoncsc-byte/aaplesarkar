@@ -3,7 +3,7 @@ import api, { formatErr } from "@/lib/api";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { usePermission } from "@/lib/permissions";
-import { Pencil, Trash2, Plus, PackageCheck, IndianRupee, Search, Save } from "lucide-react";
+import { Pencil, Trash2, Plus, PackageCheck, IndianRupee, Search, Save, MessageCircle } from "lucide-react";
 import { PageToolbar, EmptyState } from "@/components/PageToolbar";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -198,7 +198,31 @@ export default function Receipts() {
       await api.patch(`/receipts/${r.id}/status`, { status: "Delivered" });
       toast.success(`Marked ${r.doc_no} as Delivered`);
       await load();
+      // Auto-open WhatsApp share on delivery if mobile present
+      if (r.mobile) sendWhatsApp({ ...r, status: "Delivered" });
     } catch (e) { toast.error(formatErr(e?.response?.data?.detail)); }
+  };
+
+  const sendWhatsApp = (r) => {
+    const number = (r.mobile || "").replace(/\D/g, "");
+    if (!number) { toast.error("Customer mobile is missing"); return; }
+    const receiptUrl = `${window.location.origin}/receipt/${r.id}`;
+    const msg = [
+      `*Receipt Slip*`,
+      ``,
+      `*Receipt No:* ${r.doc_no}`,
+      `*Date:* ${r.doc_date}`,
+      `*Customer:* ${r.customer_name || "-"}`,
+      `*Mobile:* ${r.mobile || "-"}`,
+      `*Service:* ${r.service_name || "-"}`,
+      r.status ? `*Status:* ${r.status}` : "",
+      ``,
+      `View / verify: ${receiptUrl}`,
+      ``,
+      `Thank you for your Service!`,
+    ].filter(Boolean).join("\n");
+    const url = `https://wa.me/91${number}?text=${encodeURIComponent(msg)}`;
+    window.open(url, "_blank", "noopener,noreferrer");
   };
 
   const inr = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
@@ -270,6 +294,12 @@ export default function Receipts() {
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex justify-end gap-1">
+                      <button
+                        data-testid="whatsapp-btn"
+                        onClick={() => sendWhatsApp(r)}
+                        className="p-1.5 hover:bg-emerald-50 rounded text-[#25D366]"
+                        title="Send receipt via WhatsApp"
+                      ><MessageCircle className="h-4 w-4" /></button>
                       {canDeliver && r.status === "Completed" && (
                         <button
                           data-testid="mark-delivered-btn"

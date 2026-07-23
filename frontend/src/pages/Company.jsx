@@ -79,6 +79,7 @@ export default function Company() {
         <F label="Bill Company Name" k="bill_company_name" area />
         <F label="Company Description" k="description" area />
         <F label="Address" k="address" area />
+        <F label="Working Hours (shown on receipt)" k="working_hours" area />
       </Section>
       <div className="flex justify-end">
         <Button type="submit" className="bg-[color:var(--brand-teal)] hover:bg-[color:var(--brand-teal-hover)] text-white h-10" data-testid="company-save">

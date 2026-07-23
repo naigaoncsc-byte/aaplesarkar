@@ -141,6 +141,7 @@ export const Branches = makeResourcePage({
     { name: "email", label: "Login Email", type: "email" },
     { name: "password", label: "Password (leave blank to keep)", type: "password" },
     { name: "phone", label: "Phone", type: "mobile" },
+    { name: "working_hours", label: "Working Hours", full: false },
     { name: "address", label: "Address", type: "textarea", full: true },
     { name: "active", label: "Status", type: "boolean" },
   ],

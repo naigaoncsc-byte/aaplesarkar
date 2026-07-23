@@ -10,6 +10,7 @@ import { Agents, Services, PaymentTypes, DailyStatus, Branches } from "@/pages/R
 import Receipts from "@/pages/Receipts";
 import MISReport from "@/pages/MISReport";
 import Reports from "@/pages/Reports";
+import ReceiptView from "@/pages/ReceiptView";
 import Company from "@/pages/Company";
 import Users from "@/pages/Users";
 import RolePermissions from "@/pages/RolePermissions";
@@ -33,6 +34,7 @@ function App() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/receipt/:id" element={<ReceiptView />} />
           <Route
             path="/"
             element={

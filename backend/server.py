@@ -185,6 +185,7 @@ class Branch(BaseModel):
     address: Optional[str] = ""
     phone: Optional[str] = ""
     email: Optional[str] = ""
+    working_hours: Optional[str] = "Monday to Saturday, 10:00 AM to 8:00 PM (Sunday Closed)"
     active: bool = True
     created_at: str = Field(default_factory=now_iso)
 
@@ -195,6 +196,7 @@ class BranchCreate(BaseModel):
     phone: Optional[str] = ""
     email: Optional[EmailStr] = None
     password: Optional[str] = None
+    working_hours: Optional[str] = None
     active: bool = True
 
 class BranchUpdate(BaseModel):
@@ -204,6 +206,7 @@ class BranchUpdate(BaseModel):
     phone: Optional[str] = None
     email: Optional[EmailStr] = None
     password: Optional[str] = None
+    working_hours: Optional[str] = None
     active: Optional[bool] = None
 
 class PaymentType(BaseModel):
@@ -286,6 +289,7 @@ class Company(BaseModel):
     description: Optional[str] = ""
     bill_company_name: Optional[str] = ""
     address: Optional[str] = ""
+    working_hours: Optional[str] = "Monday to Saturday, 10:00 AM to 8:00 PM (Sunday Closed)"
 
 # ---------- Generic CRUD helper ----------
 async def list_col(col: str, q: Optional[str] = None, search_fields: Optional[List[str]] = None):
@@ -1178,6 +1182,56 @@ async def import_excel(resource: str, request: Request, admin: dict = Depends(re
         inserted += 1
 
     return {"inserted": inserted, "skipped": skipped, "errors": errors[:20]}
+
+# ---------- PUBLIC RECEIPT VIEW ----------
+@api.get("/public/receipts/{item_id}")
+async def public_receipt(item_id: str):
+    """Public read-only receipt view for WhatsApp sharing. No auth required."""
+    doc = await db.receipts.find_one({"id": item_id})
+    if not doc:
+        raise HTTPException(404, "Receipt not found")
+    receipt = clean_doc(doc)
+
+    # Issuer: branch if present else company
+    issuer = None
+    if receipt.get("branch_id"):
+        b = await db.branches.find_one({"id": receipt["branch_id"]})
+        if b:
+            b = clean_doc(b)
+            b.pop("password_hash", None)
+            issuer = {
+                "name": b.get("name") or "",
+                "phone": b.get("phone") or "",
+                "email": b.get("email") or "",
+                "address": b.get("address") or "",
+                "working_hours": b.get("working_hours") or "",
+            }
+    if not issuer:
+        c = await db.company.find_one({"id": "company"})
+        if c:
+            c = clean_doc(c)
+            issuer = {
+                "name": c.get("company") or "SHREESAMARTH CONSULTANCY",
+                "phone": c.get("mobile") or c.get("phone") or "",
+                "email": c.get("email") or "",
+                "address": c.get("address") or "",
+                "working_hours": c.get("working_hours") or "",
+            }
+
+    # Redact payment amounts (per user request)
+    safe = {
+        "id": receipt["id"],
+        "doc_no": receipt.get("doc_no"),
+        "doc_date": receipt.get("doc_date"),
+        "type": receipt.get("type"),
+        "customer_name": receipt.get("customer_name"),
+        "mobile": receipt.get("mobile"),
+        "service_name": receipt.get("service_name"),
+        "status": receipt.get("status"),
+        "application_id": receipt.get("application_id"),
+        "created_at": receipt.get("created_at"),
+    }
+    return {"receipt": safe, "issuer": issuer or {}}
 
 # ---------- Root ----------
 @api.get("/")
