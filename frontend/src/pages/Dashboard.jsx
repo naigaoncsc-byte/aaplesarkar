@@ -1,164 +1,185 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import api from "@/lib/api";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { RefreshCw, Wrench, IndianRupee, Wallet, Receipt as ReceiptIcon, Layers } from "lucide-react";
+import { RefreshCw, Wrench, Receipt as ReceiptIcon, Users, UserSquare2, Search, BarChart3 } from "lucide-react";
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
 
-const RANGES = ["Today", "Yesterday", "Last 7 Days", "Last 30 Days", "Last 90 Days", "This Month", "Custom"];
-
-function KPI({ icon: Icon, label, value, color, testid }) {
+function StatCard({ icon: Icon, label, value, color, testid }) {
   return (
-    <div className="rounded-md overflow-hidden bg-white border border-slate-200 flex" data-testid={testid}>
+    <div className="rounded-md overflow-hidden bg-white border border-slate-200 flex shadow-sm" data-testid={testid}>
       <div className="w-16 shrink-0 flex items-center justify-center" style={{ background: color }}>
         <Icon className="h-7 w-7 text-white" strokeWidth={1.8} />
       </div>
       <div className="flex-1 px-4 py-3">
         <div className="text-[11px] uppercase tracking-widest text-slate-500 font-semibold">{label}</div>
-        <div className="font-display font-black text-2xl tracking-tight text-slate-900 font-mono-num mt-0.5">{value}</div>
+        <div className="font-display font-black text-3xl tracking-tight text-slate-900 font-mono-num mt-0.5">{value}</div>
       </div>
     </div>
   );
 }
 
 export default function Dashboard() {
-  const today = new Date().toISOString().slice(0, 10);
-  const [rng, setRng] = useState("Today");
-  const [dateFrom, setDateFrom] = useState(today);
-  const [dateTo, setDateTo] = useState(today);
-  const [userId, setUserId] = useState("all");
-  const [users, setUsers] = useState([]);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [q, setQ] = useState("");
+  const [results, setResults] = useState(null);
+  const [showChart, setShowChart] = useState(true);
 
   const load = async () => {
     setLoading(true);
     try {
-      const { data: d } = await api.get("/dashboard/summary", {
-        params: { rng, date_from: dateFrom, date_to: dateTo, user_id: userId },
-      });
+      const { data: d } = await api.get("/dashboard/overview");
       setData(d);
     } finally { setLoading(false); }
   };
 
-  useEffect(() => { api.get("/users").then((r) => setUsers(r.data)).catch(() => {}); }, []);
-  useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
+  useEffect(() => { load(); }, []);
 
-  const inr = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  const runSearch = async (e) => {
+    e?.preventDefault?.();
+    if (!q.trim()) { setResults(null); return; }
+    const { data: d } = await api.get("/search/services", { params: { q } });
+    setResults(d);
+  };
+
+  const lastUpdated = useMemo(() => {
+    if (!data?.last_updated) return "";
+    return new Date(data.last_updated).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }, [data]);
+
+  const inr = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
 
   return (
     <div className="space-y-4" data-testid="dashboard-page">
-      {/* Filter Bar */}
-      <div className="bg-white border border-slate-200 rounded-md p-4 grid grid-cols-2 md:grid-cols-5 gap-3 items-end">
-        <div className="space-y-1">
-          <Label className="text-xs font-semibold uppercase tracking-wider">From Date</Label>
-          <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="h-9" data-testid="dash-from" />
+      {/* Header actions */}
+      <div className="flex items-center justify-between -mt-2">
+        <div />
+        <div className="flex items-center gap-3">
+          <div className="text-[11px] text-slate-500 hidden sm:block">
+            Last updated: <span className="font-mono-num text-slate-700">{lastUpdated || "—"}</span>
+          </div>
+          <Button
+            onClick={load}
+            disabled={loading}
+            className="h-8 bg-[#2E77E6] hover:bg-[#2361C4] text-white text-xs font-semibold"
+            data-testid="refresh-stats-btn"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${loading ? "animate-spin" : ""}`} /> Refresh Stats
+          </Button>
         </div>
-        <div className="space-y-1">
-          <Label className="text-xs font-semibold uppercase tracking-wider">To Date</Label>
-          <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="h-9" data-testid="dash-to" />
+      </div>
+
+      {/* Stat Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <StatCard icon={Wrench} label="Service" value={data?.totals.service ?? 0} color="#2E77E6" testid="stat-service" />
+        <StatCard icon={ReceiptIcon} label="Receipt" value={data?.totals.receipt ?? 0} color="#2AA36F" testid="stat-receipt" />
+        <StatCard icon={Users} label="Customer" value={data?.totals.customer ?? 0} color="#1EA0D2" testid="stat-customer" />
+        <StatCard icon={UserSquare2} label="Agent" value={data?.totals.agent ?? 0} color="#E8A93A" testid="stat-agent" />
+        <StatCard icon={Wrench} label="Daily Service" value={data?.totals.daily_service ?? 0} color="#E8A93A" testid="stat-daily-service" />
+        <StatCard icon={ReceiptIcon} label="Daily Receipt" value={data?.totals.daily_receipt ?? 0} color="#64748B" testid="stat-daily-receipt" />
+      </div>
+
+      {/* Search Service */}
+      <div className="bg-white border border-slate-200 rounded-md overflow-hidden" data-testid="search-service-card">
+        <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50">
+          <div className="font-display font-bold text-slate-900 tracking-tight text-sm">Search Service</div>
         </div>
-        <div className="space-y-1">
-          <Label className="text-xs font-semibold uppercase tracking-wider">Range</Label>
-          <Select value={rng} onValueChange={setRng}>
-            <SelectTrigger className="h-9" data-testid="dash-range"><SelectValue /></SelectTrigger>
-            <SelectContent className="bg-white">
-              {RANGES.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-1">
-          <Label className="text-xs font-semibold uppercase tracking-wider">User</Label>
-          <Select value={userId} onValueChange={setUserId}>
-            <SelectTrigger className="h-9" data-testid="dash-user"><SelectValue /></SelectTrigger>
-            <SelectContent className="bg-white">
-              <SelectItem value="all">— All Users —</SelectItem>
-              {users.map((u) => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-        <Button onClick={load} disabled={loading} className="h-9 bg-amber-500 hover:bg-amber-600 text-white font-semibold" data-testid="dash-refresh">
-          <RefreshCw className={`h-4 w-4 mr-1.5 ${loading ? "animate-spin" : ""}`} /> Refresh
+        <form onSubmit={runSearch} className="p-4 flex gap-2">
+          <Input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search by service no, mobile no, customer name or agent name…"
+            className="h-10 flex-1"
+            data-testid="dashboard-search-input"
+          />
+          <Button type="submit" className="h-10 bg-[#2E77E6] hover:bg-[#2361C4] text-white font-semibold px-6" data-testid="dashboard-search-btn">
+            <Search className="h-4 w-4 mr-1.5" /> Search
+          </Button>
+        </form>
+        {results !== null && (
+          <div className="border-t border-slate-200 overflow-x-auto">
+            {results.length === 0 ? (
+              <div className="py-6 text-center text-sm text-slate-400">No matches for “{q}”</div>
+            ) : (
+              <table className="w-full text-sm crm-table">
+                <thead className="bg-slate-50 text-slate-600 text-[10px] uppercase tracking-wider">
+                  <tr>
+                    <th className="px-3 py-2 text-left font-semibold">Doc No</th>
+                    <th className="px-3 py-2 text-left font-semibold">Date</th>
+                    <th className="px-3 py-2 text-left font-semibold">Type</th>
+                    <th className="px-3 py-2 text-left font-semibold">Customer</th>
+                    <th className="px-3 py-2 text-left font-semibold">Mobile</th>
+                    <th className="px-3 py-2 text-left font-semibold">Service</th>
+                    <th className="px-3 py-2 text-left font-semibold">Agent</th>
+                    <th className="px-3 py-2 text-right font-semibold">Amount</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {results.map((r) => (
+                    <tr key={r.id}>
+                      <td className="px-3 py-2 font-mono-num font-semibold">{r.doc_no}</td>
+                      <td className="px-3 py-2 font-mono-num text-slate-600">{r.doc_date}</td>
+                      <td className="px-3 py-2 text-[color:var(--brand-teal)] font-semibold">{r.type}</td>
+                      <td className="px-3 py-2">{r.customer_name}</td>
+                      <td className="px-3 py-2 font-mono-num text-slate-600">{r.mobile}</td>
+                      <td className="px-3 py-2">{r.service_name}</td>
+                      <td className="px-3 py-2 text-slate-600">{r.agent_name}</td>
+                      <td className="px-3 py-2 text-right font-mono-num">{inr(r.amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* View charts toggle */}
+      <div>
+        <Button
+          onClick={() => setShowChart((s) => !s)}
+          className="h-8 bg-[color:var(--brand-teal)] hover:bg-[color:var(--brand-teal-hover)] text-white text-xs font-semibold"
+          data-testid="toggle-charts-btn"
+        >
+          <BarChart3 className="h-3.5 w-3.5 mr-1.5" /> {showChart ? "Hide All Service Charts" : "View All Service Charts"}
         </Button>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        <KPI icon={Wrench} label="Service Count" value={data?.kpis.service_count ?? 0} color="#2E77E6" testid="kpi-service-count" />
-        <KPI icon={IndianRupee} label="Service Amount" value={inr(data?.kpis.service_amount || 0)} color="#DC3D5E" testid="kpi-service-amount" />
-        <KPI icon={Wallet} label="Advance Amount" value={inr(data?.kpis.advance_amount || 0)} color="#E8A93A" testid="kpi-advance" />
-        <KPI icon={ReceiptIcon} label="Receipt Amount" value={inr(data?.kpis.receipt_amount || 0)} color="#2AA36F" testid="kpi-receipt" />
-        <KPI icon={Layers} label="Total Receipt" value={inr(data?.kpis.total_receipt || 0)} color="#1EA0D2" testid="kpi-total" />
-      </div>
-
-      {/* Two side-by-side tables */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <DetailsTable
-          title="Service Details"
-          rows={data?.services || []}
-          columns={["Sr.", "Service", "Customer", "Service Type", "Amount", "Advance", "PayType", "Cur500", "Cur200", "Cur100", "Cur50"]}
-          renderRow={(r, i) => (
-            <>
-              <td className="px-3 py-2 text-slate-500 font-mono-num">{i + 1}</td>
-              <td className="px-3 py-2 font-mono-num text-slate-800">{r.doc_no}<div className="text-[10px] text-slate-400">({r.doc_date})</div></td>
-              <td className="px-3 py-2">{r.customer_name}<div className="text-[10px] text-slate-400 font-mono-num">({r.mobile})</div></td>
-              <td className="px-3 py-2 text-slate-700">{r.service_name}</td>
-              <td className="px-3 py-2 text-right font-mono-num">{inr(r.amount)}</td>
-              <td className="px-3 py-2 text-right font-mono-num">{inr(r.advance)}</td>
-              <td className="px-3 py-2 text-xs text-slate-600">{r.payment_type}</td>
-              <td className="px-2 py-2 text-right font-mono-num text-xs">{r.cur_500 || 0}</td>
-              <td className="px-2 py-2 text-right font-mono-num text-xs">{r.cur_200 || 0}</td>
-              <td className="px-2 py-2 text-right font-mono-num text-xs">{r.cur_100 || 0}</td>
-              <td className="px-2 py-2 text-right font-mono-num text-xs">{r.cur_50 || 0}</td>
-            </>
-          )}
-          testid="service-details-table"
-        />
-        <DetailsTable
-          title="Receipt Details"
-          rows={data?.receipts || []}
-          columns={["Sr.", "Receipt", "Service", "Customer", "Service Type", "PayType", "Receipt", "Balance"]}
-          renderRow={(r, i) => (
-            <>
-              <td className="px-3 py-2 text-slate-500 font-mono-num">{i + 1}</td>
-              <td className="px-3 py-2 font-mono-num text-slate-800">{r.doc_no}<div className="text-[10px] text-slate-400">({r.doc_date})</div></td>
-              <td className="px-3 py-2 font-mono-num text-xs text-slate-500">{r.application_id || "—"}</td>
-              <td className="px-3 py-2">{r.customer_name}<div className="text-[10px] text-slate-400 font-mono-num">({r.mobile})</div></td>
-              <td className="px-3 py-2 text-slate-700">{r.service_name}</td>
-              <td className="px-3 py-2 text-xs text-slate-600">{r.payment_type}</td>
-              <td className="px-3 py-2 text-right font-mono-num font-semibold">{inr(r.paid_amount)}</td>
-              <td className="px-3 py-2 text-right font-mono-num">{inr(r.balance)}</td>
-            </>
-          )}
-          testid="receipt-details-table"
-        />
-      </div>
-    </div>
-  );
-}
-
-function DetailsTable({ title, rows, columns, renderRow, testid }) {
-  return (
-    <div className="bg-white border border-slate-200 rounded-md" data-testid={testid}>
-      <div className="px-4 py-2.5 border-b-2 border-[color:var(--brand-teal)] bg-slate-50 flex items-center">
-        <div className="font-display font-bold text-slate-900 tracking-tight">{title}</div>
-      </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm crm-table">
-          <thead className="bg-slate-100 text-slate-700 text-[10px] uppercase tracking-wider">
-            <tr>
-              {columns.map((c) => (
-                <th key={c} className="px-3 py-2 text-left font-semibold whitespace-nowrap">{c}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {rows.map((r, i) => (<tr key={r.id || i}>{renderRow(r, i)}</tr>))}
-          </tbody>
-        </table>
-        {rows.length === 0 && <div className="text-center py-8 text-slate-400 text-xs">No entries</div>}
-      </div>
+      {/* 30-day chart */}
+      {showChart && (
+        <div className="bg-white border border-slate-200 rounded-md" data-testid="daily-receipts-chart">
+          <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+            <div className="font-display font-bold text-slate-900 tracking-tight text-sm">Daily Receipts (Last 30 Days)</div>
+            <button onClick={() => setShowChart(false)} className="text-slate-400 hover:text-slate-700 text-lg leading-none">×</button>
+          </div>
+          <div className="p-4 h-96">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={data?.series || []} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
+                <XAxis
+                  dataKey="date"
+                  tickFormatter={(d) => {
+                    const dt = new Date(d);
+                    return `${String(dt.getDate()).padStart(2, "0")}-${dt.toLocaleString(undefined, { month: "short" })}`;
+                  }}
+                  tick={{ fontSize: 10 }}
+                  stroke="#94a3b8"
+                  interval={0}
+                  angle={-30}
+                  textAnchor="end"
+                  height={54}
+                />
+                <YAxis tick={{ fontSize: 11 }} stroke="#94a3b8" />
+                <Tooltip formatter={(v, name) => [inr(v), name]} contentStyle={{ borderRadius: 6, fontSize: 12 }} />
+                <Legend wrapperStyle={{ fontSize: 12 }} iconType="rect" />
+                <Bar dataKey="advance" stackId="a" fill="#2E77E6" name="Advance" />
+                <Bar dataKey="receipt" stackId="a" fill="#2AA36F" name="Receipt" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

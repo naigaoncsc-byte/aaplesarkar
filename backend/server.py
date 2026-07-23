@@ -545,6 +545,51 @@ async def dashboard_summary(
         "receipts": receipts,
     }
 
+@api.get("/dashboard/overview")
+async def dashboard_overview(user: dict = Depends(get_current_user)):
+    total_services = await db.receipts.count_documents({})
+    total_receipts_type = await db.receipts.count_documents({"type": "Receipt"})
+    total_customers = await db.customers.count_documents({})
+    total_agents = await db.agents.count_documents({})
+    today = datetime.now(timezone.utc).date().isoformat()
+    daily_services = await db.receipts.count_documents({"doc_date": today, "type": "Service"})
+    daily_receipts = await db.receipts.count_documents({"doc_date": today, "type": "Receipt"})
+
+    series = []
+    for i in range(29, -1, -1):
+        day = (datetime.now(timezone.utc).date() - timedelta(days=i)).isoformat()
+        day_docs = await db.receipts.find({"doc_date": day}).to_list(1000)
+        advance = sum(float(d.get("advance") or 0) for d in day_docs)
+        receipt = sum(float(d.get("paid_amount") or 0) for d in day_docs if d.get("type") == "Receipt")
+        series.append({"date": day, "advance": advance, "receipt": receipt})
+
+    return {
+        "totals": {
+            "service": total_services,
+            "receipt": total_receipts_type,
+            "customer": total_customers,
+            "agent": total_agents,
+            "daily_service": daily_services,
+            "daily_receipt": daily_receipts,
+        },
+        "series": series,
+        "last_updated": datetime.now(timezone.utc).isoformat(),
+    }
+
+@api.get("/search/services")
+async def search_services(q: str = "", user: dict = Depends(get_current_user)):
+    if not q:
+        return []
+    query = {"$or": [
+        {"doc_no": {"$regex": q, "$options": "i"}},
+        {"mobile": {"$regex": q, "$options": "i"}},
+        {"customer_name": {"$regex": q, "$options": "i"}},
+        {"agent_name": {"$regex": q, "$options": "i"}},
+        {"service_name": {"$regex": q, "$options": "i"}},
+    ]}
+    docs = await db.receipts.find(query).sort("doc_date", -1).limit(100).to_list(100)
+    return [clean_doc(d) for d in docs]
+
 @api.get("/dashboard/stats")
 async def dashboard_stats(user: dict = Depends(get_current_user)):
     total_customers = await db.customers.count_documents({})

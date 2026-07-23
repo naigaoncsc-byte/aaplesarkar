@@ -9,6 +9,50 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+function QuickAddDialog({ open, setOpen, title, nameLabel, onSave }) {
+  const [name, setName] = useState("");
+  const [mobile, setMobile] = useState("");
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { if (open) { setName(""); setMobile(""); } }, [open]);
+  const submit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const created = await onSave({ name, mobile });
+      toast.success(`${title.replace("Add New ", "")} added`);
+      setOpen(false);
+      return created;
+    } catch (err) {
+      toast.error(formatErr(err?.response?.data?.detail));
+    } finally { setSaving(false); }
+  };
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent className="max-w-md bg-white" data-testid="quick-add-dialog">
+        <DialogHeader>
+          <DialogTitle className="font-display text-xl tracking-tight">{title}</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={submit} className="grid grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold uppercase tracking-wider">{nameLabel} <span className="text-red-500">*</span></Label>
+            <Input required value={name} onChange={(e) => setName(e.target.value)} className="h-10" data-testid="quick-add-name" autoFocus />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold uppercase tracking-wider">Mobile <span className="text-red-500">*</span></Label>
+            <Input required value={mobile} onChange={(e) => setMobile(e.target.value)} className="h-10" data-testid="quick-add-mobile" />
+          </div>
+          <DialogFooter className="col-span-2 pt-2 flex gap-2">
+            <Button type="submit" disabled={saving} className="bg-[#2E77E6] hover:bg-[#2361C4] text-white" data-testid="quick-add-save">
+              Save {title.replace("Add New ", "")}
+            </Button>
+            <Button type="button" variant="outline" onClick={() => setOpen(false)} className="bg-slate-500 hover:bg-slate-600 text-white border-0">Close</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function Receipts() {
   const [rows, setRows] = useState([]);
   const [q, setQ] = useState("");
@@ -48,6 +92,22 @@ export default function Receipts() {
     operator: "",
   };
   const [form, setForm] = useState(empty);
+  const [addCustomerOpen, setAddCustomerOpen] = useState(false);
+  const [addAgentOpen, setAddAgentOpen] = useState(false);
+
+  const quickAddCustomer = async ({ name, mobile }) => {
+    const { data } = await api.post("/customers", { account: name, mobile });
+    setCustomers((cs) => [data, ...cs]);
+    setForm((f) => ({ ...f, customer_id: data.id }));
+    return data;
+  };
+
+  const quickAddAgent = async ({ name, mobile }) => {
+    const { data } = await api.post("/agents", { name, mobile });
+    setAgents((as) => [data, ...as]);
+    setForm((f) => ({ ...f, agent_id: data.id }));
+    return data;
+  };
 
   useEffect(() => {
     if (open) setForm(editing ? { ...empty, ...editing } : empty);
@@ -194,8 +254,25 @@ export default function Receipts() {
             <F label="Date" required type="date" value={form.doc_date} onChange={(v) => set("doc_date", v)} testid="rec-date" />
             <F label="Application ID" value={form.application_id} onChange={(v) => set("application_id", v)} />
 
-            <SelectField label="Agent" value={form.agent_id} onChange={(v) => set("agent_id", v)} options={agents.map(a => ({ value: a.id, label: `${a.name}${a.mobile ? " (" + a.mobile + ")" : ""}` }))} placeholder="Search by Agent/Mobile" testid="rec-agent" />
-            <SelectField label="Customer" required value={form.customer_id} onChange={(v) => set("customer_id", v)} options={customers.map(c => ({ value: c.id, label: `${c.account}${c.mobile ? " (" + c.mobile + ")" : ""}` }))} placeholder="Search by Customer/Mobile" testid="rec-customer" />
+            <SelectWithAdd
+              label="Agent"
+              value={form.agent_id}
+              onChange={(v) => set("agent_id", v)}
+              options={agents.map(a => ({ value: a.id, label: `${a.name}${a.mobile ? " (" + a.mobile + ")" : ""}` }))}
+              placeholder="Search by Agent/Mobile"
+              onAdd={() => setAddAgentOpen(true)}
+              testid="rec-agent"
+            />
+            <SelectWithAdd
+              label="Customer"
+              required
+              value={form.customer_id}
+              onChange={(v) => set("customer_id", v)}
+              options={customers.map(c => ({ value: c.id, label: `${c.account}${c.mobile ? " (" + c.mobile + ")" : ""}` }))}
+              placeholder="Search by Customer/Mobile"
+              onAdd={() => setAddCustomerOpen(true)}
+              testid="rec-customer"
+            />
             <SelectField label="Service Type" required value={form.service_id} onChange={(v) => { const svc = services.find(s => s.id === v); set("service_id", v); if (svc?.rate && !form.amount) set("amount", svc.rate); }} options={services.map(s => ({ value: s.id, label: s.name }))} placeholder="--- Service Type ---" testid="rec-service" />
 
             <F label="Completion Date" type="date" value={form.completion_date} onChange={(v) => set("completion_date", v)} />
@@ -242,6 +319,50 @@ export default function Receipts() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <QuickAddDialog
+        open={addCustomerOpen}
+        setOpen={setAddCustomerOpen}
+        title="Add New Customer"
+        nameLabel="Customer Name"
+        onSave={quickAddCustomer}
+      />
+      <QuickAddDialog
+        open={addAgentOpen}
+        setOpen={setAddAgentOpen}
+        title="Add New Agent"
+        nameLabel="Agent Name"
+        onSave={quickAddAgent}
+      />
+    </div>
+  );
+}
+
+function SelectWithAdd({ label, value, onChange, options, required, placeholder, onAdd, testid }) {
+  return (
+    <div className="space-y-1.5">
+      <Label className="text-xs font-semibold uppercase tracking-wider">
+        {label}{required && <span className="text-red-500">*</span>}
+      </Label>
+      <div className="flex gap-1.5">
+        <Select value={String(value ?? "")} onValueChange={(v) => onChange(v)}>
+          <SelectTrigger className="h-10 flex-1" data-testid={testid}>
+            <SelectValue placeholder={placeholder || "Select…"} />
+          </SelectTrigger>
+          <SelectContent className="bg-white max-h-72">
+            {options.map((o) => (<SelectItem key={String(o.value)} value={String(o.value)}>{o.label}</SelectItem>))}
+          </SelectContent>
+        </Select>
+        <button
+          type="button"
+          onClick={onAdd}
+          className="h-10 w-10 rounded-md bg-[#2AA36F] hover:bg-[#238A5D] text-white flex items-center justify-center shrink-0 transition-colors"
+          data-testid={`${testid}-add`}
+          title={`Add new ${label.toLowerCase()}`}
+        >
+          <Plus className="h-4 w-4" strokeWidth={3} />
+        </button>
+      </div>
     </div>
   );
 }
