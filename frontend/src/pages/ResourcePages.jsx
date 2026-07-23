@@ -100,7 +100,7 @@ export const Agents = makeResourcePage({
   ],
   fields: [
     { name: "name", label: "Name", required: true },
-    { name: "mobile", label: "Mobile Number", required: true },
+    { name: "mobile", label: "Mobile Number", type: "mobile", required: true },
     { name: "active", label: "Status", type: "boolean" },
   ],
 });
@@ -135,7 +135,7 @@ export const Branches = makeResourcePage({
     { name: "code", label: "Code" },
     { name: "email", label: "Login Email", type: "email" },
     { name: "password", label: "Password (leave blank to keep)", type: "password" },
-    { name: "phone", label: "Phone" },
+    { name: "phone", label: "Phone", type: "mobile" },
     { name: "address", label: "Address", type: "textarea", full: true },
     { name: "active", label: "Status", type: "boolean" },
   ],

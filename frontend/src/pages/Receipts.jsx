@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import MobileInput, { isValidMobile } from "@/components/MobileInput";
 
 function QuickAddDialog({ open, setOpen, title, nameLabel, onSave }) {
   const [name, setName] = useState("");
@@ -17,6 +18,10 @@ function QuickAddDialog({ open, setOpen, title, nameLabel, onSave }) {
   useEffect(() => { if (open) { setName(""); setMobile(""); } }, [open]);
   const submit = async (e) => {
     e.preventDefault();
+    if (!isValidMobile(mobile)) {
+      toast.error("Mobile must be exactly 10 digits");
+      return;
+    }
     setSaving(true);
     try {
       const created = await onSave({ name, mobile });
@@ -40,7 +45,7 @@ function QuickAddDialog({ open, setOpen, title, nameLabel, onSave }) {
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs font-semibold uppercase tracking-wider">Mobile <span className="text-red-500">*</span></Label>
-            <Input required value={mobile} onChange={(e) => setMobile(e.target.value)} className="h-10" data-testid="quick-add-mobile" />
+            <MobileInput required value={mobile} onChange={(e) => setMobile(e.target.value)} className="h-10" data-testid="quick-add-mobile" />
           </div>
           <DialogFooter className="col-span-2 pt-2 flex gap-2">
             <Button type="submit" disabled={saving} className="bg-[#2E77E6] hover:bg-[#2361C4] text-white" data-testid="quick-add-save">

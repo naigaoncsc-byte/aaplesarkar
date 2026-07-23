@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import MobileInput, { isValidMobile } from "@/components/MobileInput";
 
 export default function CrudDialog({ open, setOpen, title, fields, value, onSave }) {
   const [form, setForm] = useState({});
@@ -22,6 +23,21 @@ export default function CrudDialog({ open, setOpen, title, fields, value, onSave
 
   const submit = async (e) => {
     e.preventDefault();
+    // Validate mobile fields
+    for (const f of fields) {
+      if (f.type === "mobile") {
+        const v = form[f.name];
+        if (f.required && !isValidMobile(v)) {
+          e.stopPropagation();
+          alert(`${f.label} must be exactly 10 digits`);
+          return;
+        }
+        if (!f.required && v && !isValidMobile(v)) {
+          alert(`${f.label} must be exactly 10 digits`);
+          return;
+        }
+      }
+    }
     setSaving(true);
     try {
       await onSave(form);
@@ -60,6 +76,14 @@ export default function CrudDialog({ open, setOpen, title, fields, value, onSave
                 </Select>
               ) : f.type === "textarea" ? (
                 <Textarea rows={3} value={form[f.name] ?? ""} onChange={(e) => set(f.name)(e.target.value)} data-testid={`field-${f.name}`} />
+              ) : f.type === "mobile" ? (
+                <MobileInput
+                  value={form[f.name] ?? ""}
+                  onChange={(e) => set(f.name)(e.target.value)}
+                  required={f.required}
+                  className="h-10"
+                  data-testid={`field-${f.name}`}
+                />
               ) : (
                 <Input
                   type={f.type || "text"}

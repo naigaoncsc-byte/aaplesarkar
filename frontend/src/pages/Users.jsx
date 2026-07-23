@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useNavigate } from "react-router-dom";
+import MobileInput, { isValidMobile } from "@/components/MobileInput";
 
 export default function Users() {
   const nav = useNavigate();
@@ -33,6 +34,10 @@ export default function Users() {
 
   const save = async (e) => {
     e.preventDefault();
+    if (form.phone && !isValidMobile(form.phone)) {
+      toast.error("Phone must be exactly 10 digits");
+      return;
+    }
     try {
       const payload = { ...form };
       if (editing && !payload.password) delete payload.password;
@@ -135,7 +140,7 @@ export default function Users() {
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold uppercase tracking-wider">Phone</Label>
-              <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="h-10" data-testid="staff-phone" />
+              <MobileInput value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="h-10" data-testid="staff-phone" />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold uppercase tracking-wider">Password {editing && <span className="text-slate-400 normal-case">(leave blank to keep)</span>}</Label>

@@ -19,7 +19,7 @@ export default function Customers() {
 
   const fields = [
     { name: "account", label: "Account / Name", required: true },
-    { name: "mobile", label: "Mobile" },
+    { name: "mobile", label: "Mobile", type: "mobile", required: true },
     { name: "email", label: "Email", type: "email" },
     { name: "owner", label: "Owner" },
     { name: "display_name", label: "Display Name" },

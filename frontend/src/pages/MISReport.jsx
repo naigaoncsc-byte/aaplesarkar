@@ -57,6 +57,7 @@ export default function MISReport() {
   const totalAmount = rows.reduce((s, r) => s + Number(r.amount || 0), 0);
   const totalPaid = rows.reduce((s, r) => s + Number(r.paid_amount || 0), 0);
   const totalAdvance = rows.reduce((s, r) => s + Number(r.advance || 0), 0);
+  const totalBalance = rows.reduce((s, r) => s + Number(r.balance || 0), 0);
 
   return (
     <div data-testid="mis-report-page">
@@ -125,6 +126,10 @@ export default function MISReport() {
             <div className="text-[9px] uppercase tracking-widest text-slate-500 font-semibold">Paid</div>
             <div className="font-display font-black text-sm font-mono-num text-emerald-700">{inr(totalPaid)}</div>
           </div>
+          <div className="text-right">
+            <div className="text-[9px] uppercase tracking-widest text-slate-500 font-semibold">Balance</div>
+            <div className="font-display font-black text-sm font-mono-num text-red-600">{inr(totalBalance)}</div>
+          </div>
         </div>
       </div>
 
@@ -165,6 +170,18 @@ export default function MISReport() {
                 </tr>
               ))}
             </tbody>
+            {rows.length > 0 && (
+              <tfoot>
+                <tr className="bg-[color:var(--brand-navy)] text-white font-semibold" data-testid="mis-totals-row">
+                  <td colSpan={7} className="px-3 py-3 text-right uppercase tracking-widest text-[11px]">Totals</td>
+                  <td className="px-3 py-3 text-right font-mono-num text-sm">{inr(totalAmount)}</td>
+                  <td className="px-3 py-3 text-right font-mono-num text-sm text-amber-300">{inr(totalAdvance)}</td>
+                  <td className="px-3 py-3 text-right font-mono-num text-sm text-emerald-300">{inr(totalPaid)}</td>
+                  <td className="px-3 py-3 text-right font-mono-num text-sm text-red-300">{inr(totalBalance)}</td>
+                  <td className="px-3 py-3 text-right text-[10px] uppercase tracking-widest text-slate-300">{rows.length} rec.</td>
+                </tr>
+              </tfoot>
+            )}
           </table>
           {rows.length === 0 && <EmptyState label="No entries in selected range" />}
         </div>

@@ -366,6 +366,14 @@ async def create_user(body: UserCreate, user: dict = Depends(require_admin)):
     email = body.email.lower().strip()
     if await db.users.find_one({"email": email}):
         raise HTTPException(400, "Email already exists")
+    # Apply role template permissions if defined
+    perms = default_permissions()
+    if body.role in ROLE_TEMPLATES:
+        tpl = await db.role_templates.find_one({"role": body.role})
+        if tpl and tpl.get("permissions"):
+            perms = tpl["permissions"]
+    if body.role == "admin":
+        perms = {m: {a: True for a in ACTIONS} for m in MODULES}
     doc = {
         "id": new_id(),
         "name": body.name,
@@ -374,7 +382,7 @@ async def create_user(body: UserCreate, user: dict = Depends(require_admin)):
         "phone": body.phone or "",
         "active": body.active,
         "password_hash": hash_password(body.password),
-        "permissions": default_permissions(),
+        "permissions": perms,
         "created_at": now_iso(),
     }
     await db.users.insert_one(doc.copy())
@@ -420,6 +428,30 @@ async def set_permissions(user_id: str, body: Dict[str, Any], admin: dict = Depe
 @api.get("/permissions/schema")
 async def permissions_schema(user: dict = Depends(get_current_user)):
     return {"modules": MODULES, "actions": ACTIONS}
+
+# ---------- ROLE TEMPLATES ----------
+ROLE_TEMPLATES = ["manager", "field_executive", "staff"]
+
+@api.get("/role-templates/{role}/permissions")
+async def get_role_template(role: str, admin: dict = Depends(require_admin)):
+    if role not in ROLE_TEMPLATES:
+        raise HTTPException(400, "Unknown role")
+    doc = await db.role_templates.find_one({"role": role})
+    perms = (doc or {}).get("permissions") or default_permissions()
+    return {"permissions": perms, "modules": MODULES, "actions": ACTIONS}
+
+@api.put("/role-templates/{role}/permissions")
+async def set_role_template(role: str, body: Dict[str, Any], admin: dict = Depends(require_admin)):
+    if role not in ROLE_TEMPLATES:
+        raise HTTPException(400, "Unknown role")
+    perms = body.get("permissions") or {}
+    apply_to_existing = bool(body.get("apply_to_existing"))
+    await db.role_templates.update_one({"role": role}, {"$set": {"role": role, "permissions": perms}}, upsert=True)
+    updated = 0
+    if apply_to_existing:
+        res = await db.users.update_many({"role": role}, {"$set": {"permissions": perms}})
+        updated = res.modified_count
+    return {"ok": True, "updated_users": updated}
 
 # ---------- CUSTOMER ----------
 @api.get("/customers")
