@@ -1,0 +1,48 @@
+# SHREESAMARTH CONSULTANCY CRM — PRD
+
+## Original Problem Statement
+"Make CRM like this and add staff." Screenshots referenced Radiance ERP with modules for Customer List, MIS Report, Payment Type, Company Info, and a Role-Permission matrix.
+
+## User Choices (2026-02)
+- Modules: Customers, Agents, Services, Receipts, Daily Status, MIS Report, Payment Types, Company, Staff/Users, Role Permissions
+- Auth: JWT-based (Admin + Staff roles)
+- Permissions: Granular per-module (View / Add / Edit / Delete / Print / Message / Email)
+- Brand: **SHREESAMARTH CONSULTANCY**
+- Export: **Excel** (openpyxl)
+
+## Architecture
+- **Backend**: FastAPI + Motor (MongoDB) + PyJWT + bcrypt + openpyxl. Single `server.py` with `/api` router. Auth via `Authorization: Bearer` header (token in localStorage) and httpOnly cookie fallback.
+- **Frontend**: React 19 + React Router 7 + TailwindCSS + Shadcn UI + Recharts + Sonner. AuthContext + Protected/AdminOnly guards.
+- **Design**: Dark navy sidebar (`#0A1124`), off-white canvas (`#F3F4F6`), teal/ochre accents (`#186A65`/`#C87A2C`), Chivo + IBM Plex Sans typography.
+
+## Core Requirements (Static)
+- Admin can manage all data + staff + permissions.
+- Staff can be granted per-module CRUD/print/message/email permissions.
+- Excel export for every list resource + MIS report.
+- Receipts auto-generate Doc No (`CSC/{YYYY}/####`).
+
+## Personas
+- **Admin (owner)**: full access, manages staff, permissions, company info.
+- **Staff (operator)**: creates customers/receipts, enters daily status, according to granted permissions.
+
+## Implemented (v1 — 2026-02-23)
+- JWT auth with seeded admin (`admin@shreesamarth.com / admin123`)
+- Dashboard with 4 stat cards, 7-day revenue bar chart, recent receipts
+- Full CRUD: Customers, Agents, Services, Payment Types, Daily Status, Receipts, Users/Staff
+- Company profile (admin-only edit)
+- Role Permissions matrix (15 modules × 7 actions) with row/column bulk toggles; admin auto-full-access
+- MIS Report with date range + Excel export
+- Excel export endpoint for every resource
+- Backend tests: 100% pass on all 15+ endpoints; admin-only route protection verified
+
+## Test Credentials
+See `/app/memory/test_credentials.md`.
+- Admin: `admin@shreesamarth.com` / `admin123`
+
+## Backlog / Next Actions
+- **P1**: Enforce per-module permissions on the frontend (hide nav items + hide Add/Edit/Delete buttons based on `user.permissions`) — currently checked only on admin routes.
+- **P1**: Receipt print/PDF layout.
+- **P2**: Receipt-vs-agent commission ledger; dashboard drill-down by agent/service.
+- **P2**: Customer bulk import from Excel.
+- **P2**: Email/SMS notifications for receipts (Resend / Twilio).
+- **P3**: Two-factor login for admin.

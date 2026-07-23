@@ -1,89 +1,753 @@
-from fastapi import FastAPI, APIRouter
 from dotenv import load_dotenv
-from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
-import os
-import logging
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
-import uuid
-from datetime import datetime, timezone
-
 
 ROOT_DIR = Path(__file__).parent
-load_dotenv(ROOT_DIR / '.env')
+load_dotenv(ROOT_DIR / ".env")
 
-# MongoDB connection
-mongo_url = os.environ['MONGO_URL']
+import os
+import io
+import uuid
+import logging
+import bcrypt
+import jwt
+from datetime import datetime, timezone, timedelta
+from typing import List, Optional, Dict, Any
+
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, Response
+from fastapi.responses import StreamingResponse
+from starlette.middleware.cors import CORSMiddleware
+from motor.motor_asyncio import AsyncIOMotorClient
+from pydantic import BaseModel, Field, EmailStr, ConfigDict
+from openpyxl import Workbook
+
+# ---------- Setup ----------
+mongo_url = os.environ["MONGO_URL"]
 client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
+db = client[os.environ["DB_NAME"]]
 
-# Create the main app without a prefix
-app = FastAPI()
+JWT_SECRET = os.environ["JWT_SECRET"]
+JWT_ALGO = "HS256"
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:3000")
 
-# Create a router with the /api prefix
-api_router = APIRouter(prefix="/api")
+app = FastAPI(title="SHREESAMARTH CONSULTANCY CRM")
+api = APIRouter(prefix="/api")
 
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("crm")
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+# ---------- Modules & Actions ----------
+MODULES = [
+    "Dashboard", "Daily Status", "Service Reconciliation", "Daily Assigned Service",
+    "Daily Login Service", "Daily In/Out", "Service", "Receipt", "Customer",
+    "Agent", "MIS Report", "Master", "Company", "Role Permission", "User",
+]
+ACTIONS = ["view", "add", "edit", "delete", "print", "message", "email"]
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+def default_permissions() -> Dict[str, Dict[str, bool]]:
+    return {m: {a: False for a in ACTIONS} for m in MODULES}
 
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
+# ---------- Helpers ----------
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+def new_id() -> str:
+    return str(uuid.uuid4())
+
+def hash_password(pw: str) -> str:
+    return bcrypt.hashpw(pw.encode(), bcrypt.gensalt()).decode()
+
+def verify_password(pw: str, hashed: str) -> bool:
+    try:
+        return bcrypt.checkpw(pw.encode(), hashed.encode())
+    except Exception:
+        return False
+
+def create_access_token(user_id: str, email: str, role: str) -> str:
+    payload = {
+        "sub": user_id, "email": email, "role": role,
+        "exp": datetime.now(timezone.utc) + timedelta(hours=12),
+        "type": "access",
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGO)
+
+def clean_doc(doc: dict) -> dict:
+    if not doc:
+        return doc
+    doc.pop("_id", None)
+    doc.pop("password_hash", None)
+    return doc
+
+async def get_current_user(request: Request) -> dict:
+    token = request.cookies.get("access_token")
+    if not token:
+        auth = request.headers.get("Authorization", "")
+        if auth.startswith("Bearer "):
+            token = auth[7:]
+    if not token:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGO])
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expired")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+    user = await db.users.find_one({"id": payload["sub"]})
+    if not user:
+        raise HTTPException(status_code=401, detail="User not found")
+    return clean_doc(user)
+
+def require_admin(user: dict = Depends(get_current_user)) -> dict:
+    if user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin only")
+    return user
+
+# ---------- Pydantic models ----------
+class LoginBody(BaseModel):
+    email: EmailStr
+    password: str
+
+class UserCreate(BaseModel):
+    name: str
+    email: EmailStr
+    password: str
+    role: str = "staff"  # admin | staff
+    phone: Optional[str] = ""
+    active: bool = True
+
+class UserUpdate(BaseModel):
+    name: Optional[str] = None
+    email: Optional[EmailStr] = None
+    password: Optional[str] = None
+    role: Optional[str] = None
+    phone: Optional[str] = None
+    active: Optional[bool] = None
+
+class Customer(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=new_id)
+    account: str
+    mobile: Optional[str] = ""
+    gst: Optional[str] = ""
+    pan: Optional[str] = ""
+    fssai: Optional[str] = ""
+    cin: Optional[str] = ""
+    email: Optional[str] = ""
+    owner: Optional[str] = ""
+    display_name: Optional[str] = ""
+    address: Optional[str] = ""
+    active: bool = True
+    created_at: str = Field(default_factory=now_iso)
+
+class Agent(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=new_id)
+    name: str
+    mobile: Optional[str] = ""
+    email: Optional[str] = ""
+    commission_pct: float = 0.0
+    active: bool = True
+    created_at: str = Field(default_factory=now_iso)
+
+class Service(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=new_id)
+    name: str
+    code: Optional[str] = ""
+    rate: float = 0.0
+    sac_code: Optional[str] = ""
+    active: bool = True
+    created_at: str = Field(default_factory=now_iso)
+
+class PaymentType(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=new_id)
+    payment_type: str
+    code: Optional[str] = ""
+    abbreviation: Optional[str] = ""
+    sort_order: int = 0
+    active: bool = True
+    created_at: str = Field(default_factory=now_iso)
+
+class Receipt(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=new_id)
+    doc_no: Optional[str] = ""
+    doc_date: str = Field(default_factory=lambda: datetime.now(timezone.utc).date().isoformat())
+    type: str = "Service"  # Service | Receipt
+    application_id: Optional[str] = ""
+    service_id: Optional[str] = ""
+    service_name: Optional[str] = ""
+    customer_id: Optional[str] = ""
+    customer_name: Optional[str] = ""
+    mobile: Optional[str] = ""
+    agent_id: Optional[str] = ""
+    agent_name: Optional[str] = ""
+    payment_type: Optional[str] = ""
+    amount: float = 0.0           # Total service amount
+    fee: float = 0.0              # Service fee/charge
+    advance: float = 0.0          # Advance received
+    paid_amount: float = 0.0      # Amount paid this transaction
+    balance: float = 0.0          # Remaining balance
+    completion_date: Optional[str] = ""
+    cur_500: int = 0
+    cur_200: int = 0
+    cur_100: int = 0
+    cur_50: int = 0
+    remark_1: Optional[str] = ""
+    remark_2: Optional[str] = ""
+    remark_3: Optional[str] = ""
+    remark: Optional[str] = ""    # legacy
+    status: Optional[str] = "Pending"  # Pending | In Progress | Completed
+    active: bool = True
+    operator: Optional[str] = ""
+    created_at: str = Field(default_factory=now_iso)
+
+class DailyStatus(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=new_id)
+    date: str = Field(default_factory=lambda: datetime.now(timezone.utc).date().isoformat())
+    operator: Optional[str] = ""
+    total_receipts: int = 0
+    cash_amount: float = 0.0
+    online_amount: float = 0.0
+    total_amount: float = 0.0
+    remark: Optional[str] = ""
+    created_at: str = Field(default_factory=now_iso)
+
+class Company(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = "company"
+    company: str = "SHREESAMARTH CONSULTANCY"
+    code: Optional[str] = ""
+    active: str = "ACTIVE"
+    gst_no: Optional[str] = ""
+    sac_code: Optional[str] = ""
+    fssai_code: Optional[str] = ""
+    owner: Optional[str] = ""
+    email: Optional[str] = ""
+    phone: Optional[str] = ""
+    mobile: Optional[str] = ""
+    bank_account_name: Optional[str] = ""
+    bank_account_no: Optional[str] = ""
+    bank_name: Optional[str] = ""
+    bank_ifsc: Optional[str] = ""
+    bank_branch: Optional[str] = ""
+    description: Optional[str] = ""
+    bill_company_name: Optional[str] = ""
+    address: Optional[str] = ""
+
+# ---------- Generic CRUD helper ----------
+async def list_col(col: str, q: Optional[str] = None, search_fields: Optional[List[str]] = None):
+    query = {}
+    if q and search_fields:
+        query = {"$or": [{f: {"$regex": q, "$options": "i"}} for f in search_fields]}
+    docs = await db[col].find(query).sort("created_at", -1).to_list(2000)
+    return [clean_doc(d) for d in docs]
+
+async def get_col(col: str, item_id: str):
+    doc = await db[col].find_one({"id": item_id})
+    if not doc:
+        raise HTTPException(404, "Not found")
+    return clean_doc(doc)
+
+async def insert_col(col: str, obj: BaseModel):
+    doc = obj.model_dump()
+    await db[col].insert_one(doc.copy())
+    return doc
+
+async def update_col(col: str, item_id: str, data: dict):
+    data = {k: v for k, v in data.items() if v is not None}
+    result = await db[col].update_one({"id": item_id}, {"$set": data})
+    if result.matched_count == 0:
+        raise HTTPException(404, "Not found")
+    doc = await db[col].find_one({"id": item_id})
+    return clean_doc(doc)
+
+async def delete_col(col: str, item_id: str):
+    result = await db[col].delete_one({"id": item_id})
+    if result.deleted_count == 0:
+        raise HTTPException(404, "Not found")
+    return {"ok": True}
+
+# ---------- AUTH ROUTES ----------
+@api.post("/auth/login")
+async def login(body: LoginBody, response: Response):
+    email = body.email.lower().strip()
+    user = await db.users.find_one({"email": email})
+    if not user or not verify_password(body.password, user.get("password_hash", "")):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    if not user.get("active", True):
+        raise HTTPException(status_code=403, detail="Account disabled")
+    token = create_access_token(user["id"], user["email"], user["role"])
+    response.set_cookie(
+        key="access_token", value=token, httponly=True, secure=True,
+        samesite="none", max_age=12 * 3600, path="/",
+    )
+    return {"token": token, "user": clean_doc(user)}
+
+@api.post("/auth/logout")
+async def logout(response: Response):
+    response.delete_cookie("access_token", path="/")
+    return {"ok": True}
+
+@api.get("/auth/me")
+async def me(user: dict = Depends(get_current_user)):
+    return user
+
+# ---------- USER / STAFF ROUTES ----------
+@api.get("/users")
+async def list_users(user: dict = Depends(get_current_user)):
+    docs = await db.users.find({}).sort("created_at", -1).to_list(500)
+    return [clean_doc(d) for d in docs]
+
+@api.post("/users")
+async def create_user(body: UserCreate, user: dict = Depends(require_admin)):
+    email = body.email.lower().strip()
+    if await db.users.find_one({"email": email}):
+        raise HTTPException(400, "Email already exists")
+    doc = {
+        "id": new_id(),
+        "name": body.name,
+        "email": email,
+        "role": body.role,
+        "phone": body.phone or "",
+        "active": body.active,
+        "password_hash": hash_password(body.password),
+        "permissions": default_permissions(),
+        "created_at": now_iso(),
+    }
+    await db.users.insert_one(doc.copy())
+    return clean_doc(doc)
+
+@api.put("/users/{user_id}")
+async def update_user(user_id: str, body: UserUpdate, admin: dict = Depends(require_admin)):
+    data = body.model_dump(exclude_none=True)
+    if "email" in data:
+        data["email"] = data["email"].lower().strip()
+    if "password" in data:
+        data["password_hash"] = hash_password(data.pop("password"))
+    result = await db.users.update_one({"id": user_id}, {"$set": data})
+    if result.matched_count == 0:
+        raise HTTPException(404, "User not found")
+    doc = await db.users.find_one({"id": user_id})
+    return clean_doc(doc)
+
+@api.delete("/users/{user_id}")
+async def delete_user(user_id: str, admin: dict = Depends(require_admin)):
+    if user_id == admin["id"]:
+        raise HTTPException(400, "Cannot delete yourself")
+    r = await db.users.delete_one({"id": user_id})
+    if r.deleted_count == 0:
+        raise HTTPException(404, "User not found")
+    return {"ok": True}
+
+@api.get("/users/{user_id}/permissions")
+async def get_permissions(user_id: str, admin: dict = Depends(require_admin)):
+    doc = await db.users.find_one({"id": user_id})
+    if not doc:
+        raise HTTPException(404, "User not found")
+    return {"permissions": doc.get("permissions") or default_permissions(), "modules": MODULES, "actions": ACTIONS}
+
+@api.put("/users/{user_id}/permissions")
+async def set_permissions(user_id: str, body: Dict[str, Any], admin: dict = Depends(require_admin)):
+    perms = body.get("permissions") or {}
+    r = await db.users.update_one({"id": user_id}, {"$set": {"permissions": perms}})
+    if r.matched_count == 0:
+        raise HTTPException(404, "User not found")
+    return {"ok": True}
+
+@api.get("/permissions/schema")
+async def permissions_schema(user: dict = Depends(get_current_user)):
+    return {"modules": MODULES, "actions": ACTIONS}
+
+# ---------- CUSTOMER ----------
+@api.get("/customers")
+async def list_customers(q: Optional[str] = None, user: dict = Depends(get_current_user)):
+    return await list_col("customers", q, ["account", "mobile", "email", "display_name", "gst", "pan"])
+
+@api.post("/customers")
+async def create_customer(body: Customer, user: dict = Depends(get_current_user)):
+    return await insert_col("customers", body)
+
+@api.put("/customers/{item_id}")
+async def update_customer(item_id: str, body: Customer, user: dict = Depends(get_current_user)):
+    return await update_col("customers", item_id, body.model_dump(exclude={"id"}))
+
+@api.delete("/customers/{item_id}")
+async def delete_customer(item_id: str, user: dict = Depends(get_current_user)):
+    return await delete_col("customers", item_id)
+
+# ---------- AGENT ----------
+@api.get("/agents")
+async def list_agents(q: Optional[str] = None, user: dict = Depends(get_current_user)):
+    return await list_col("agents", q, ["name", "mobile", "email"])
+
+@api.post("/agents")
+async def create_agent(body: Agent, user: dict = Depends(get_current_user)):
+    return await insert_col("agents", body)
+
+@api.put("/agents/{item_id}")
+async def update_agent(item_id: str, body: Agent, user: dict = Depends(get_current_user)):
+    return await update_col("agents", item_id, body.model_dump(exclude={"id"}))
+
+@api.delete("/agents/{item_id}")
+async def delete_agent(item_id: str, user: dict = Depends(get_current_user)):
+    return await delete_col("agents", item_id)
+
+# ---------- SERVICE ----------
+@api.get("/services")
+async def list_services(q: Optional[str] = None, user: dict = Depends(get_current_user)):
+    return await list_col("services", q, ["name", "code", "sac_code"])
+
+@api.post("/services")
+async def create_service(body: Service, user: dict = Depends(get_current_user)):
+    return await insert_col("services", body)
+
+@api.put("/services/{item_id}")
+async def update_service(item_id: str, body: Service, user: dict = Depends(get_current_user)):
+    return await update_col("services", item_id, body.model_dump(exclude={"id"}))
+
+@api.delete("/services/{item_id}")
+async def delete_service(item_id: str, user: dict = Depends(get_current_user)):
+    return await delete_col("services", item_id)
+
+# ---------- PAYMENT TYPE ----------
+@api.get("/payment-types")
+async def list_ptypes(user: dict = Depends(get_current_user)):
+    return await list_col("payment_types")
+
+@api.post("/payment-types")
+async def create_ptype(body: PaymentType, user: dict = Depends(get_current_user)):
+    return await insert_col("payment_types", body)
+
+@api.put("/payment-types/{item_id}")
+async def update_ptype(item_id: str, body: PaymentType, user: dict = Depends(get_current_user)):
+    return await update_col("payment_types", item_id, body.model_dump(exclude={"id"}))
+
+@api.delete("/payment-types/{item_id}")
+async def delete_ptype(item_id: str, user: dict = Depends(get_current_user)):
+    return await delete_col("payment_types", item_id)
+
+# ---------- RECEIPT ----------
+async def _next_doc_no() -> str:
+    count = await db.receipts.count_documents({})
+    return f"CSC/{datetime.now().year}/{count + 1:04d}"
+
+@api.get("/receipts")
+async def list_receipts(q: Optional[str] = None, user: dict = Depends(get_current_user)):
+    return await list_col("receipts", q, ["doc_no", "customer_name", "service_name", "agent_name", "mobile"])
+
+@api.post("/receipts")
+async def create_receipt(body: Receipt, user: dict = Depends(get_current_user)):
+    if not body.doc_no:
+        body.doc_no = await _next_doc_no()
+    if not body.operator:
+        body.operator = user.get("name") or user.get("email")
+    return await insert_col("receipts", body)
+
+@api.put("/receipts/{item_id}")
+async def update_receipt(item_id: str, body: Receipt, user: dict = Depends(get_current_user)):
+    return await update_col("receipts", item_id, body.model_dump(exclude={"id"}))
+
+@api.delete("/receipts/{item_id}")
+async def delete_receipt(item_id: str, user: dict = Depends(get_current_user)):
+    return await delete_col("receipts", item_id)
+
+# ---------- DAILY STATUS ----------
+@api.get("/daily-status")
+async def list_ds(user: dict = Depends(get_current_user)):
+    return await list_col("daily_status")
+
+@api.post("/daily-status")
+async def create_ds(body: DailyStatus, user: dict = Depends(get_current_user)):
+    if not body.operator:
+        body.operator = user.get("name") or user.get("email")
+    return await insert_col("daily_status", body)
+
+@api.put("/daily-status/{item_id}")
+async def update_ds(item_id: str, body: DailyStatus, user: dict = Depends(get_current_user)):
+    return await update_col("daily_status", item_id, body.model_dump(exclude={"id"}))
+
+@api.delete("/daily-status/{item_id}")
+async def delete_ds(item_id: str, user: dict = Depends(get_current_user)):
+    return await delete_col("daily_status", item_id)
+
+# ---------- COMPANY ----------
+@api.get("/company")
+async def get_company(user: dict = Depends(get_current_user)):
+    doc = await db.company.find_one({"id": "company"})
+    if not doc:
+        default = Company().model_dump()
+        await db.company.insert_one(default.copy())
+        return default
+    return clean_doc(doc)
+
+@api.put("/company")
+async def update_company(body: Company, admin: dict = Depends(require_admin)):
+    data = body.model_dump()
+    data["id"] = "company"
+    await db.company.update_one({"id": "company"}, {"$set": data}, upsert=True)
+    return data
+
+# ---------- DASHBOARD ----------
+def _range_dates(rng: str, date_from: Optional[str], date_to: Optional[str]):
+    today = datetime.now(timezone.utc).date()
+    if rng == "Today":
+        return today.isoformat(), today.isoformat()
+    if rng == "Yesterday":
+        y = (today - timedelta(days=1)).isoformat()
+        return y, y
+    if rng == "Last 7 Days":
+        return (today - timedelta(days=6)).isoformat(), today.isoformat()
+    if rng == "Last 30 Days":
+        return (today - timedelta(days=29)).isoformat(), today.isoformat()
+    if rng == "Last 90 Days":
+        return (today - timedelta(days=89)).isoformat(), today.isoformat()
+    if rng == "This Month":
+        return today.replace(day=1).isoformat(), today.isoformat()
+    return date_from or (today - timedelta(days=29)).isoformat(), date_to or today.isoformat()
+
+@api.get("/dashboard/summary")
+async def dashboard_summary(
+    rng: str = "Today",
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    user_id: Optional[str] = None,
+    user: dict = Depends(get_current_user),
+):
+    df, dt = _range_dates(rng, date_from, date_to)
+    query: Dict[str, Any] = {"doc_date": {"$gte": df, "$lte": dt}}
+    if user_id and user_id != "all":
+        u = await db.users.find_one({"id": user_id})
+        if u:
+            query["operator"] = u.get("name") or u.get("email")
+    docs = await db.receipts.find(query).sort("doc_date", -1).to_list(5000)
+    docs = [clean_doc(d) for d in docs]
+
+    services = [d for d in docs if (d.get("type") or "Service") == "Service"]
+    receipts = [d for d in docs if d.get("type") == "Receipt"]
+
+    service_amount = sum(float(d.get("amount") or 0) for d in services)
+    advance_amount = sum(float(d.get("advance") or 0) for d in services)
+    receipt_amount = sum(float(d.get("paid_amount") or 0) for d in receipts)
+    total_receipt = advance_amount + receipt_amount
+
+    return {
+        "range": {"from": df, "to": dt, "label": rng},
+        "kpis": {
+            "service_count": len(services),
+            "service_amount": service_amount,
+            "advance_amount": advance_amount,
+            "receipt_amount": receipt_amount,
+            "total_receipt": total_receipt,
+        },
+        "services": services,
+        "receipts": receipts,
+    }
+
+@api.get("/dashboard/stats")
+async def dashboard_stats(user: dict = Depends(get_current_user)):
+    total_customers = await db.customers.count_documents({})
+    total_agents = await db.agents.count_documents({})
+    total_services = await db.services.count_documents({})
+    total_receipts = await db.receipts.count_documents({})
+    today = datetime.now(timezone.utc).date().isoformat()
+    today_receipts = await db.receipts.find({"doc_date": today}).to_list(500)
+    today_revenue = sum(float(r.get("paid_amount", 0) or 0) for r in today_receipts)
+
+    pipeline = [{"$group": {"_id": None, "total": {"$sum": "$paid_amount"}}}]
+    agg = await db.receipts.aggregate(pipeline).to_list(1)
+    total_revenue = float(agg[0]["total"]) if agg else 0.0
+
+    # Last 7 days revenue series
+    series = []
+    for i in range(6, -1, -1):
+        day = (datetime.now(timezone.utc).date() - timedelta(days=i)).isoformat()
+        day_docs = await db.receipts.find({"doc_date": day}).to_list(500)
+        day_rev = sum(float(r.get("paid_amount", 0) or 0) for r in day_docs)
+        series.append({"date": day, "revenue": day_rev, "count": len(day_docs)})
+
+    # Recent receipts
+    recent = await db.receipts.find({}).sort("created_at", -1).to_list(8)
+    return {
+        "total_customers": total_customers,
+        "total_agents": total_agents,
+        "total_services": total_services,
+        "total_receipts": total_receipts,
+        "today_revenue": today_revenue,
+        "total_revenue": total_revenue,
+        "series": series,
+        "recent_receipts": [clean_doc(r) for r in recent],
+    }
+
+# ---------- MIS REPORT + EXCEL ----------
+@api.get("/mis-report")
+async def mis_report(
+    type: Optional[str] = None,
+    subtype: Optional[str] = None,
+    rng: str = "Last 90 Days",
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    user: dict = Depends(get_current_user),
+):
+    df, dt = _range_dates(rng, date_from, date_to)
+    query: Dict[str, Any] = {"doc_date": {"$gte": df, "$lte": dt}}
+    if type and type not in ("", "All"):
+        query["type"] = type
+    docs = await db.receipts.find(query).sort("doc_date", -1).to_list(5000)
+    return [clean_doc(d) for d in docs]
+
+def _write_xlsx(sheet_name: str, headers: List[str], rows: List[List[Any]]) -> bytes:
+    wb = Workbook()
+    ws = wb.active
+    ws.title = sheet_name[:31]
+    ws.append(headers)
+    for r in rows:
+        ws.append(r)
+    stream = io.BytesIO()
+    wb.save(stream)
+    stream.seek(0)
+    return stream.getvalue()
+
+@api.get("/export/{resource}")
+async def export_resource(resource: str, user: dict = Depends(get_current_user)):
+    resource_map = {
+        "customers": ("customers", ["account", "mobile", "gst", "pan", "fssai", "cin", "email", "owner", "display_name"]),
+        "agents": ("agents", ["name", "mobile", "email", "commission_pct", "active"]),
+        "services": ("services", ["name", "code", "rate", "sac_code", "active"]),
+        "payment-types": ("payment_types", ["payment_type", "code", "abbreviation", "sort_order"]),
+        "receipts": ("receipts", ["doc_no", "doc_date", "type", "service_name", "customer_name", "mobile", "agent_name", "payment_type", "amount", "fee", "advance", "paid_amount", "balance", "status", "operator"]),
+        "daily-status": ("daily_status", ["date", "operator", "total_receipts", "cash_amount", "online_amount", "total_amount", "remark"]),
+        "mis-report": ("receipts", ["doc_no", "doc_date", "type", "service_name", "customer_name", "mobile", "agent_name", "payment_type", "amount", "fee", "advance", "paid_amount", "balance", "status", "operator"]),
+    }
+    if resource not in resource_map:
+        raise HTTPException(400, "Unknown resource")
+    col, fields = resource_map[resource]
+    docs = await db[col].find({}).sort("created_at", -1).to_list(10000)
+    rows = [[d.get(f, "") for f in fields] for d in docs]
+    xlsx = _write_xlsx(resource, fields, rows)
+    filename = f"{resource}-{datetime.now().strftime('%Y%m%d-%H%M%S')}.xlsx"
+    return StreamingResponse(
+        io.BytesIO(xlsx),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+# ---------- PDF Export ----------
+def _write_pdf(title: str, subtitle: str, headers: List[str], rows: List[List[Any]]) -> bytes:
+    from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.lib import colors
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=landscape(A4), leftMargin=24, rightMargin=24, topMargin=24, bottomMargin=24)
+    styles = getSampleStyleSheet()
+    h1 = ParagraphStyle("h1", parent=styles["Heading1"], fontName="Helvetica-Bold", fontSize=18, textColor=colors.HexColor("#0A1124"))
+    sub = ParagraphStyle("sub", parent=styles["Normal"], fontSize=9, textColor=colors.HexColor("#64748B"))
+    story = [Paragraph(title, h1), Paragraph(subtitle, sub), Spacer(1, 8)]
+
+    data = [headers] + [[str(c) if c is not None else "" for c in r] for r in rows]
+    table = Table(data, repeatRows=1)
+    table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0A1124")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ("BOTTOMPADDING", (0, 0), (-1, 0), 6),
+        ("TOPPADDING", (0, 0), (-1, 0), 6),
+        ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#E5E7EB")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+    ]))
+    story.append(table)
+    doc.build(story)
+    buf.seek(0)
+    return buf.getvalue()
+
+@api.get("/export-pdf/{resource}")
+async def export_pdf(
+    resource: str,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    user: dict = Depends(get_current_user),
+):
+    if resource in ("mis-report", "receipts"):
+        col = "receipts"
+        fields = ["doc_no", "doc_date", "type", "service_name", "customer_name", "mobile", "payment_type", "amount", "advance", "paid_amount", "balance"]
+        headers = ["Doc No", "Date", "Type", "Service", "Customer", "Mobile", "Payment", "Amount", "Advance", "Paid", "Balance"]
+        query: Dict[str, Any] = {}
+        if date_from and date_to:
+            query["doc_date"] = {"$gte": date_from, "$lte": date_to}
+        docs = await db[col].find(query).sort("doc_date", -1).to_list(5000)
+    else:
+        raise HTTPException(400, "PDF not supported for this resource")
+    rows = [[d.get(f, "") for f in fields] for d in docs]
+    subtitle = f"Range: {date_from or 'ALL'} to {date_to or 'ALL'}  •  Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}  •  Records: {len(rows)}"
+    pdf = _write_pdf("SHREESAMARTH CONSULTANCY — MIS Report", subtitle, headers, rows)
+    filename = f"{resource}-{datetime.now().strftime('%Y%m%d-%H%M%S')}.pdf"
+    return StreamingResponse(
+        io.BytesIO(pdf),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+# ---------- Root ----------
+@api.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"app": "SHREESAMARTH CONSULTANCY CRM", "status": "ok"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+# ---------- Startup ----------
+@app.on_event("startup")
+async def startup():
+    await db.users.create_index("email", unique=True)
+    await db.customers.create_index("account")
+    await db.receipts.create_index("doc_date")
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
+    admin_email = os.environ.get("ADMIN_EMAIL", "admin@shreesamarth.com").lower()
+    admin_password = os.environ.get("ADMIN_PASSWORD", "admin123")
+    existing = await db.users.find_one({"email": admin_email})
+    if existing is None:
+        await db.users.insert_one({
+            "id": new_id(),
+            "name": "Administrator",
+            "email": admin_email,
+            "password_hash": hash_password(admin_password),
+            "role": "admin",
+            "phone": "",
+            "active": True,
+            "permissions": {m: {a: True for a in ACTIONS} for m in MODULES},
+            "created_at": now_iso(),
+        })
+        logger.info(f"Seeded admin user: {admin_email}")
+    else:
+        if not verify_password(admin_password, existing.get("password_hash", "")):
+            await db.users.update_one(
+                {"email": admin_email},
+                {"$set": {"password_hash": hash_password(admin_password)}},
+            )
+    # Seed some default payment types if empty
+    if await db.payment_types.count_documents({}) == 0:
+        for i, name in enumerate(["CASH", "UPI", "PHONE PAY", "GPAY"]):
+            await db.payment_types.insert_one({
+                "id": new_id(), "payment_type": name, "code": "",
+                "abbreviation": "", "sort_order": i, "active": True,
+                "created_at": now_iso(),
+            })
+    # Seed a default company
+    if await db.company.find_one({"id": "company"}) is None:
+        await db.company.insert_one(Company().model_dump())
 
-# Include the router in the main app
-app.include_router(api_router)
+@app.on_event("shutdown")
+async def shutdown():
+    client.close()
+
+app.include_router(api)
 
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
+    allow_origins=[o.strip() for o in os.environ.get("CORS_ORIGINS", FRONTEND_URL).split(",") if o.strip()],
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
-
-@app.on_event("shutdown")
-async def shutdown_db_client():
-    client.close()

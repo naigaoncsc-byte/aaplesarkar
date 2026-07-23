@@ -1,0 +1,151 @@
+import { useEffect, useState } from "react";
+import api from "@/lib/api";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { EmptyState, downloadExport } from "@/components/PageToolbar";
+import { RefreshCw, FileSpreadsheet, FileText } from "lucide-react";
+import api2 from "@/lib/api";
+
+const RANGES = ["Today", "Yesterday", "Last 7 Days", "Last 30 Days", "Last 90 Days", "This Month", "Custom"];
+
+export default function MISReport() {
+  const today = new Date().toISOString().slice(0, 10);
+  const past = new Date();
+  past.setDate(past.getDate() - 89);
+  const [type, setType] = useState("Service");
+  const [subtype, setSubtype] = useState("all");
+  const [rng, setRng] = useState("Last 90 Days");
+  const [dateFrom, setDateFrom] = useState(past.toISOString().slice(0, 10));
+  const [dateTo, setDateTo] = useState(today);
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const { data } = await api.get("/mis-report", { params: { type, subtype, rng, date_from: dateFrom, date_to: dateTo } });
+      setRows(data);
+    } finally { setLoading(false); }
+  };
+  useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
+
+  const downloadPdf = async () => {
+    const res = await api2.get(`/export-pdf/mis-report`, {
+      params: { date_from: dateFrom, date_to: dateTo },
+      responseType: "blob",
+    });
+    const url = window.URL.createObjectURL(new Blob([res.data]));
+    const a = document.createElement("a");
+    a.href = url; a.download = `mis-report.pdf`;
+    document.body.appendChild(a); a.click(); a.remove();
+    window.URL.revokeObjectURL(url);
+  };
+
+  const inr = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  const totalAmount = rows.reduce((s, r) => s + Number(r.amount || 0), 0);
+  const totalPaid = rows.reduce((s, r) => s + Number(r.paid_amount || 0), 0);
+  const totalAdvance = rows.reduce((s, r) => s + Number(r.advance || 0), 0);
+
+  return (
+    <div data-testid="mis-report-page">
+      {/* Filter Bar */}
+      <div className="bg-white border border-slate-200 rounded-md p-3 mb-4 flex flex-wrap items-center gap-2">
+        <Select value={type} onValueChange={setType}>
+          <SelectTrigger className="h-9 w-32 bg-amber-50 border-amber-300" data-testid="mis-type"><SelectValue /></SelectTrigger>
+          <SelectContent className="bg-white">
+            <SelectItem value="Service">Service</SelectItem>
+            <SelectItem value="Receipt">Receipt</SelectItem>
+            <SelectItem value="All">All</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={subtype} onValueChange={setSubtype}>
+          <SelectTrigger className="h-9 w-32" data-testid="mis-subtype"><SelectValue placeholder="-- Select --" /></SelectTrigger>
+          <SelectContent className="bg-white">
+            <SelectItem value="all">-- Select --</SelectItem>
+            <SelectItem value="detail">Detail</SelectItem>
+            <SelectItem value="summary">Summary</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={rng} onValueChange={setRng}>
+          <SelectTrigger className="h-9 w-36" data-testid="mis-range"><SelectValue /></SelectTrigger>
+          <SelectContent className="bg-white">
+            {RANGES.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="h-9 w-40" data-testid="mis-from" />
+        <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="h-9 w-40" data-testid="mis-to" />
+        <Button onClick={load} disabled={loading} className="h-9 bg-amber-500 hover:bg-amber-600 text-white font-semibold" data-testid="mis-refresh">
+          <RefreshCw className={`h-4 w-4 mr-1.5 ${loading ? "animate-spin" : ""}`} /> Refresh
+        </Button>
+        <Button onClick={() => downloadExport("mis-report")} className="h-9 bg-[color:var(--brand-teal)] hover:bg-[color:var(--brand-teal-hover)] text-white font-semibold" data-testid="mis-excel">
+          <FileSpreadsheet className="h-4 w-4 mr-1.5" /> Excel
+        </Button>
+        <Button onClick={downloadPdf} className="h-9 bg-red-500 hover:bg-red-600 text-white font-semibold" data-testid="mis-pdf">
+          <FileText className="h-4 w-4 mr-1.5" /> PDF
+        </Button>
+        <div className="flex-1" />
+        <div className="flex gap-4">
+          <div className="text-right">
+            <div className="text-[9px] uppercase tracking-widest text-slate-500 font-semibold">Records</div>
+            <div className="font-mono-num font-bold">{rows.length}</div>
+          </div>
+          <div className="text-right">
+            <div className="text-[9px] uppercase tracking-widest text-slate-500 font-semibold">Total Amount</div>
+            <div className="font-display font-black text-sm font-mono-num text-[color:var(--brand-navy)]">{inr(totalAmount)}</div>
+          </div>
+          <div className="text-right">
+            <div className="text-[9px] uppercase tracking-widest text-slate-500 font-semibold">Advance</div>
+            <div className="font-display font-black text-sm font-mono-num text-amber-700">{inr(totalAdvance)}</div>
+          </div>
+          <div className="text-right">
+            <div className="text-[9px] uppercase tracking-widest text-slate-500 font-semibold">Paid</div>
+            <div className="font-display font-black text-sm font-mono-num text-emerald-700">{inr(totalPaid)}</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-white border border-slate-200 rounded-md overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm crm-table">
+            <thead className="bg-slate-50 text-slate-600 text-[11px] uppercase tracking-wider">
+              <tr>
+                <th className="px-3 py-2.5 text-left font-semibold">Type</th>
+                <th className="px-3 py-2.5 text-left font-semibold">Doc No</th>
+                <th className="px-3 py-2.5 text-left font-semibold">Date</th>
+                <th className="px-3 py-2.5 text-left font-semibold">Service</th>
+                <th className="px-3 py-2.5 text-left font-semibold">Customer</th>
+                <th className="px-3 py-2.5 text-left font-semibold">Mobile</th>
+                <th className="px-3 py-2.5 text-left font-semibold">Payment</th>
+                <th className="px-3 py-2.5 text-right font-semibold">Amount</th>
+                <th className="px-3 py-2.5 text-right font-semibold">Advance</th>
+                <th className="px-3 py-2.5 text-right font-semibold">Paid</th>
+                <th className="px-3 py-2.5 text-right font-semibold">Balance</th>
+                <th className="px-3 py-2.5 text-left font-semibold">Operator</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  <td className="px-3 py-2 text-[color:var(--brand-teal)] font-semibold">{r.type}</td>
+                  <td className="px-3 py-2 font-mono-num">{r.doc_no}</td>
+                  <td className="px-3 py-2 font-mono-num text-slate-600">{r.doc_date}</td>
+                  <td className="px-3 py-2">{r.service_name}</td>
+                  <td className="px-3 py-2">{r.customer_name}</td>
+                  <td className="px-3 py-2 font-mono-num text-slate-600">{r.mobile}</td>
+                  <td className="px-3 py-2 text-slate-600">{r.payment_type}</td>
+                  <td className="px-3 py-2 text-right font-mono-num">{inr(r.amount)}</td>
+                  <td className="px-3 py-2 text-right font-mono-num">{inr(r.advance)}</td>
+                  <td className="px-3 py-2 text-right font-mono-num font-semibold">{inr(r.paid_amount)}</td>
+                  <td className="px-3 py-2 text-right font-mono-num">{inr(r.balance)}</td>
+                  <td className="px-3 py-2 text-xs text-slate-500">{r.operator}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {rows.length === 0 && <EmptyState label="No entries in selected range" />}
+        </div>
+      </div>
+    </div>
+  );
+}

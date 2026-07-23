@@ -1,0 +1,93 @@
+import { NavLink, useNavigate } from "react-router-dom";
+import {
+  LayoutDashboard, Users, UserCog, Briefcase, Receipt, ClipboardList,
+  BarChart3, Settings2, Building2, ShieldCheck, LogOut, UserSquare2, Wallet,
+} from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+
+const NAV = [
+  { to: "/", icon: LayoutDashboard, label: "Dashboard" },
+  { to: "/customers", icon: Users, label: "Customers" },
+  { to: "/agents", icon: UserSquare2, label: "Agents" },
+  { to: "/services", icon: Briefcase, label: "Services" },
+  { to: "/receipts", icon: Receipt, label: "Receipts" },
+  { to: "/daily-status", icon: ClipboardList, label: "Daily Status" },
+  { to: "/mis-report", icon: BarChart3, label: "MIS Report" },
+  { to: "/payment-types", icon: Wallet, label: "Payment Types" },
+  { to: "/company", icon: Building2, label: "Company", admin: true },
+  { to: "/users", icon: UserCog, label: "Staff / Users", admin: true },
+  { to: "/role-permissions", icon: ShieldCheck, label: "Role Permissions", admin: true },
+];
+
+export default function Sidebar() {
+  const { user, logout } = useAuth();
+  const nav = useNavigate();
+  const isAdmin = user?.role === "admin";
+
+  const handleLogout = async () => {
+    await logout();
+    nav("/login");
+  };
+
+  return (
+    <aside
+      data-testid="sidebar"
+      className="w-64 shrink-0 h-screen sticky top-0 flex flex-col text-white/85"
+      style={{ background: "var(--brand-navy)" }}
+    >
+      <div className="px-5 py-5 border-b border-white/5 flex items-center gap-3">
+        <div className="h-9 w-9 rounded-md flex items-center justify-center font-black text-[15px]"
+             style={{ background: "var(--brand-ochre)" }}>
+          SS
+        </div>
+        <div>
+          <div className="font-display font-black text-[13px] leading-tight tracking-tight">
+            SHREESAMARTH
+          </div>
+          <div className="text-[10px] uppercase tracking-widest text-white/50">Consultancy CRM</div>
+        </div>
+      </div>
+
+      <div className="px-4 py-4 border-b border-white/5">
+        <div className="flex items-center gap-3">
+          <div className="h-9 w-9 rounded-full bg-white/10 flex items-center justify-center font-semibold uppercase">
+            {(user?.name || user?.email || "U")[0]}
+          </div>
+          <div className="min-w-0">
+            <div className="text-sm font-semibold truncate">{user?.name || "User"}</div>
+            <div className="text-[10px] uppercase tracking-widest text-white/50">
+              {user?.role}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <nav className="flex-1 overflow-y-auto py-2">
+        {NAV.filter((n) => !n.admin || isAdmin).map((n) => (
+          <NavLink
+            key={n.to}
+            to={n.to}
+            end={n.to === "/"}
+            data-testid={`nav-${n.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+            className={({ isActive }) =>
+              `flex items-center gap-3 px-5 py-2.5 text-[13px] hover:bg-white/5 transition-colors ${
+                isActive ? "nav-item-active text-white" : "text-white/75"
+              }`
+            }
+          >
+            <n.icon className="h-4 w-4 shrink-0" />
+            <span className="truncate">{n.label}</span>
+          </NavLink>
+        ))}
+      </nav>
+
+      <button
+        data-testid="logout-btn"
+        onClick={handleLogout}
+        className="m-3 flex items-center justify-center gap-2 py-2.5 rounded-md bg-white/5 hover:bg-white/10 text-sm transition-colors"
+      >
+        <LogOut className="h-4 w-4" /> Logout
+      </button>
+    </aside>
+  );
+}
