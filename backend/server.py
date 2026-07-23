@@ -801,6 +801,116 @@ async def dashboard_overview(branch_id: Optional[str] = None, user: dict = Depen
         "scope": "personal" if user.get("role") not in ("admin", "branch") else "full",
     }
 
+# ---------- PENDING REMINDERS (15+ days overdue) ----------
+def _can_view_reminders(user: dict) -> bool:
+    role = user.get("role")
+    if role in ("admin", "branch", "manager"):
+        return True
+    # Also permit anyone with explicit Receipt view perm
+    return user_has_perm(user, "Receipt", "view")
+
+@api.get("/dashboard/pending-reminders")
+async def pending_reminders(
+    min_days: int = 15,
+    user: dict = Depends(get_current_user),
+):
+    """Return receipts with outstanding balance older than min_days,
+    excluding items whose snooze window is still active."""
+    if not _can_view_reminders(user):
+        raise HTTPException(status_code=403, detail="Not permitted")
+
+    today = datetime.now(timezone.utc).date()
+    cutoff = (today - timedelta(days=min_days)).isoformat()
+    today_iso = today.isoformat()
+
+    query: Dict[str, Any] = {
+        "balance": {"$gt": 0},
+        "doc_date": {"$lte": cutoff},
+        "type": {"$ne": "Receipt"},  # only original service rows
+    }
+    query = branch_scope_query(user, query)
+    docs = await db.receipts.find(query).sort("doc_date", 1).to_list(500)
+
+    items = []
+    for d in docs:
+        d = clean_doc(d)
+        # Skip snoozed
+        snooze = d.get("reminder_snoozed_until") or ""
+        if snooze and snooze >= today_iso:
+            continue
+        # Skip if contacted within snooze window (7 days by default)
+        contacted = d.get("reminder_contacted_at") or ""
+        if contacted:
+            try:
+                c_date = contacted[:10]
+                delta = (today - datetime.fromisoformat(c_date).date()).days
+                if delta < 7:
+                    continue
+            except Exception:
+                pass
+        # Compute days overdue
+        try:
+            days_overdue = (today - datetime.fromisoformat(d.get("doc_date")).date()).days
+        except Exception:
+            days_overdue = 0
+        items.append({
+            "id": d.get("id"),
+            "doc_no": d.get("doc_no"),
+            "doc_date": d.get("doc_date"),
+            "application_id": d.get("application_id") or d.get("doc_no"),
+            "customer_name": d.get("customer_name"),
+            "mobile": d.get("mobile"),
+            "service_name": d.get("service_name"),
+            "balance": float(d.get("balance") or 0),
+            "days_overdue": days_overdue,
+            "branch_name": d.get("branch_name"),
+            "operator": d.get("operator"),
+            "supervisor": d.get("supervisor"),
+        })
+
+    # Sort by most overdue first
+    items.sort(key=lambda x: x["days_overdue"], reverse=True)
+    return {
+        "count": len(items),
+        "min_days": min_days,
+        "items": items,
+    }
+
+@api.post("/dashboard/pending-reminders/{receipt_id}/action")
+async def pending_reminder_action(
+    receipt_id: str,
+    body: Dict[str, Any],
+    user: dict = Depends(get_current_user),
+):
+    if not _can_view_reminders(user):
+        raise HTTPException(status_code=403, detail="Not permitted")
+    action = (body or {}).get("action", "")
+    doc = await db.receipts.find_one({"id": receipt_id})
+    if not doc:
+        raise HTTPException(404, "Receipt not found")
+    # Branch isolation
+    if user.get("role") == "branch" and doc.get("branch_id") != user.get("id"):
+        raise HTTPException(403, "Not permitted")
+
+    today = datetime.now(timezone.utc).date()
+    if action == "contacted":
+        update = {
+            "reminder_contacted_at": now_iso(),
+            "reminder_contacted_by": user.get("name") or user.get("email"),
+        }
+    elif action == "snooze":
+        days = int((body or {}).get("days", 15))
+        until = (today + timedelta(days=days)).isoformat()
+        update = {
+            "reminder_snoozed_until": until,
+            "reminder_snoozed_by": user.get("name") or user.get("email"),
+        }
+    else:
+        raise HTTPException(400, "Invalid action")
+
+    await db.receipts.update_one({"id": receipt_id}, {"$set": update})
+    return {"ok": True, "action": action}
+
 @api.get("/search/services")
 async def search_services(q: str = "", user: dict = Depends(get_current_user)):
     if not q:

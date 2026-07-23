@@ -25,6 +25,11 @@
 - **Admin (owner)**: full access, manages staff, permissions, company info.
 - **Staff (operator)**: creates customers/receipts, enters daily status, according to granted permissions.
 
+## Implemented (v2 — 2026-07-23)
+- **15-Day Pending Reminders Popup** (Dashboard): auto-triggers every 15 days per user (localStorage-gated) for Admin/Branch/Manager roles. Lists customers with balance > 0 and doc_date older than 15 days. Row actions: WhatsApp deep-link, Mark Contacted (7-day suppression), Snooze 15 days.
+- Header button "Pending Reminders" with live count badge for manual open.
+- Backend: `GET /api/dashboard/pending-reminders` and `POST /api/dashboard/pending-reminders/{id}/action` (branch-scoped, role-gated).
+
 ## Implemented (v1 — 2026-02-23)
 - JWT auth with seeded admin (`admin@shreesamarth.com / admin123`)
 - Dashboard with 4 stat cards, 7-day revenue bar chart, recent receipts

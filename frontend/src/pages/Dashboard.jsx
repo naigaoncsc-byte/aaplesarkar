@@ -4,8 +4,9 @@ import { useAuth } from "@/context/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { RefreshCw, Wrench, Receipt as ReceiptIcon, Users, UserSquare2, Search, BarChart3, Store } from "lucide-react";
+import { RefreshCw, Wrench, Receipt as ReceiptIcon, Users, UserSquare2, Search, BarChart3, Store, AlertTriangle } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
+import PendingRemindersDialog, { shouldAutoShowReminders } from "@/components/PendingRemindersDialog";
 
 function StatCard({ icon: Icon, label, value, color, testid }) {
   return (
@@ -31,6 +32,10 @@ export default function Dashboard() {
   const [showChart, setShowChart] = useState(true);
   const [branches, setBranches] = useState([]);
   const [branchId, setBranchId] = useState("all");
+  const [reminderOpen, setReminderOpen] = useState(false);
+  const [reminderAuto, setReminderAuto] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
+  const canSeeReminders = ["admin", "branch", "manager"].includes(currentUser?.role);
 
   const load = async () => {
     setLoading(true);
@@ -46,6 +51,27 @@ export default function Dashboard() {
     }
   }, [isBranch]);
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [branchId]);
+
+  // Fetch pending count + trigger auto-popup every 15 days for eligible roles
+  useEffect(() => {
+    if (!canSeeReminders || !currentUser?.id) return;
+    let cancelled = false;
+    api
+      .get("/dashboard/pending-reminders", { params: { min_days: 15 } })
+      .then((r) => {
+        if (cancelled) return;
+        const count = r.data?.count || 0;
+        setPendingCount(count);
+        const { shouldShow } = shouldAutoShowReminders(currentUser.id, currentUser.role);
+        if (count > 0 && shouldShow) {
+          setReminderAuto(true);
+          setReminderOpen(true);
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+    // eslint-disable-next-line
+  }, [currentUser?.id]);
 
   const runSearch = async (e) => {
     e?.preventDefault?.();
@@ -94,6 +120,22 @@ export default function Dashboard() {
           <div className="text-[11px] text-slate-500 hidden sm:block">
             Last updated: <span className="font-mono-num text-slate-700">{lastUpdated || "—"}</span>
           </div>
+          {canSeeReminders && (
+            <Button
+              onClick={() => { setReminderAuto(false); setReminderOpen(true); }}
+              className="h-8 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold relative"
+              data-testid="open-pending-reminders-btn"
+              title="Pending Payments (15+ days overdue)"
+            >
+              <AlertTriangle className="h-3.5 w-3.5 mr-1.5" />
+              Pending Reminders
+              {pendingCount > 0 && (
+                <span className="ml-1.5 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-red-600 text-white text-[10px] font-bold" data-testid="pending-reminders-count">
+                  {pendingCount}
+                </span>
+              )}
+            </Button>
+          )}
           <Button
             onClick={load}
             disabled={loading}
@@ -104,6 +146,14 @@ export default function Dashboard() {
           </Button>
         </div>
       </div>
+
+      {canSeeReminders && (
+        <PendingRemindersDialog
+          open={reminderOpen}
+          onOpenChange={setReminderOpen}
+          autoTriggered={reminderAuto}
+        />
+      )}
 
       {/* Stat Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
