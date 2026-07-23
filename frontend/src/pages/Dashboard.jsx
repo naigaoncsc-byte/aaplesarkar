@@ -147,7 +147,11 @@ export default function Dashboard() {
                     <th className="px-3 py-2 text-left font-semibold">Mobile</th>
                     <th className="px-3 py-2 text-left font-semibold">Service</th>
                     <th className="px-3 py-2 text-left font-semibold">Agent</th>
-                    <th className="px-3 py-2 text-right font-semibold">Amount</th>
+                    <th className="px-3 py-2 text-right font-semibold">Paid</th>
+                    <th className="px-3 py-2 text-right font-semibold">Balance</th>
+                    <th className="px-3 py-2 text-left font-semibold">Assigned To</th>
+                    <th className="px-3 py-2 text-left font-semibold">Supervisor</th>
+                    <th className="px-3 py-2 text-left font-semibold">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -159,8 +163,19 @@ export default function Dashboard() {
                       <td className="px-3 py-2">{r.customer_name}</td>
                       <td className="px-3 py-2 font-mono-num text-slate-600">{r.mobile}</td>
                       <td className="px-3 py-2">{r.service_name}</td>
-                      <td className="px-3 py-2 text-slate-600">{r.agent_name}</td>
-                      <td className="px-3 py-2 text-right font-mono-num">{inr(r.amount)}</td>
+                      <td className="px-3 py-2 text-slate-600">{r.agent_name || "—"}</td>
+                      <td className="px-3 py-2 text-right font-mono-num font-semibold text-emerald-700">{inr(r.paid_amount)}</td>
+                      <td className="px-3 py-2 text-right font-mono-num text-red-600">{inr(r.balance)}</td>
+                      <td className="px-3 py-2 text-slate-700 font-semibold">{r.operator || "—"}</td>
+                      <td className="px-3 py-2 text-slate-600">{r.supervisor || "—"}</td>
+                      <td className="px-3 py-2">
+                        <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border ${
+                          r.status === "Delivered" ? "bg-purple-50 text-purple-700 border-purple-200" :
+                          r.status === "Completed" ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
+                          r.status === "In Progress" ? "bg-blue-50 text-blue-700 border-blue-200" :
+                          "bg-amber-50 text-amber-700 border-amber-200"
+                        }`}>{r.status || "Pending"}</span>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

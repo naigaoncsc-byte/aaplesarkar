@@ -165,27 +165,3 @@ export const PaymentTypes = makeResourcePage({
     { name: "active", label: "Status", type: "boolean" },
   ],
 });
-
-export const DailyStatus = makeResourcePage({
-  resource: "daily-status",
-  testid: "daily-status-page",
-  title: "Daily Status",
-  columns: [
-    { key: "date", label: "Date", mono: true },
-    { key: "operator", label: "Operator" },
-    { key: "total_receipts", label: "Total Receipts", mono: true },
-    { key: "cash_amount", label: "Cash", mono: true, render: (r) => "₹" + Number(r.cash_amount || 0).toLocaleString("en-IN") },
-    { key: "online_amount", label: "Online", mono: true, render: (r) => "₹" + Number(r.online_amount || 0).toLocaleString("en-IN") },
-    { key: "total_amount", label: "Total", mono: true, render: (r) => "₹" + Number(r.total_amount || 0).toLocaleString("en-IN") },
-    { key: "remark", label: "Remark" },
-  ],
-  fields: [
-    { name: "date", label: "Date", type: "date", required: true },
-    { name: "operator", label: "Operator" },
-    { name: "total_receipts", label: "Total Receipts", type: "number" },
-    { name: "cash_amount", label: "Cash Amount", type: "number" },
-    { name: "online_amount", label: "Online Amount", type: "number" },
-    { name: "total_amount", label: "Total Amount", type: "number" },
-    { name: "remark", label: "Remark", type: "textarea", full: true },
-  ],
-});
