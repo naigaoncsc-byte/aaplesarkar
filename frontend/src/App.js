@@ -29,6 +29,22 @@ function AdminOnly({ children }) {
   return children;
 }
 
+function RequireView({ module, children }) {
+  const { user } = useAuth();
+  if (!user) return null;
+  if (user.role === "admin" || user.role === "branch") return children;
+  const p = user.permissions?.[module];
+  if (p && p.view) return children;
+  return (
+    <div className="max-w-md mx-auto mt-24 bg-white border border-slate-200 rounded-md p-8 text-center" data-testid="no-permission">
+      <div className="font-display font-black text-2xl text-slate-800 mb-1">No access</div>
+      <p className="text-sm text-slate-500">
+        You don't have permission to view <span className="font-semibold">{module}</span>. Contact your administrator.
+      </p>
+    </div>
+  );
+}
+
 function App() {
   return (
     <BrowserRouter>
@@ -45,16 +61,16 @@ function App() {
             }
           >
             <Route index element={<Dashboard />} />
-            <Route path="customers" element={<Customers />} />
-            <Route path="agents" element={<Agents />} />
-            <Route path="services" element={<Services />} />
-            <Route path="receipts" element={<Receipts />} />
-            <Route path="daily-assigned-service" element={<DailyAssignedService />} />
-            <Route path="daily-login-service" element={<DailyLoginService />} />
-            <Route path="daily-status" element={<DailyStatus />} />
-            <Route path="mis-report" element={<MISReport />} />
-            <Route path="reports" element={<Reports />} />
-            <Route path="payment-types" element={<PaymentTypes />} />
+            <Route path="customers" element={<RequireView module="Customer"><Customers /></RequireView>} />
+            <Route path="agents" element={<RequireView module="Agent"><Agents /></RequireView>} />
+            <Route path="services" element={<RequireView module="Service"><Services /></RequireView>} />
+            <Route path="receipts" element={<RequireView module="Receipt"><Receipts /></RequireView>} />
+            <Route path="daily-assigned-service" element={<RequireView module="Daily Assigned Service"><DailyAssignedService /></RequireView>} />
+            <Route path="daily-login-service" element={<RequireView module="Daily Login Service"><DailyLoginService /></RequireView>} />
+            <Route path="daily-status" element={<RequireView module="Daily Status"><DailyStatus /></RequireView>} />
+            <Route path="mis-report" element={<RequireView module="MIS Report"><MISReport /></RequireView>} />
+            <Route path="reports" element={<RequireView module="MIS Report"><Reports /></RequireView>} />
+            <Route path="payment-types" element={<RequireView module="Master"><PaymentTypes /></RequireView>} />
             <Route path="branches" element={<AdminOnly><Branches /></AdminOnly>} />
             <Route path="company" element={<AdminOnly><Company /></AdminOnly>} />
             <Route path="users" element={<AdminOnly><Users /></AdminOnly>} />

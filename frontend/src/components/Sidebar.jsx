@@ -9,17 +9,17 @@ import {
 import { useAuth } from "@/context/AuthContext";
 
 const NAV = [
-  { to: "/", icon: LayoutDashboard, label: "Dashboard" },
-  { to: "/customers", icon: Users, label: "Customers" },
-  { to: "/agents", icon: UserSquare2, label: "Agents" },
-  { to: "/services", icon: Briefcase, label: "Services" },
-  { to: "/receipts", icon: Receipt, label: "Receipts" },
-  { to: "/daily-assigned-service", icon: ClipboardCheck, label: "Daily Assigned Service" },
-  { to: "/daily-login-service", icon: PlayCircle, label: "Daily Login Service" },
-  { to: "/daily-status", icon: ClipboardList, label: "Daily Status" },
-  { to: "/mis-report", icon: BarChart3, label: "MIS Report" },
-  { to: "/reports", icon: FileBarChart2, label: "Reports" },
-  { to: "/payment-types", icon: Wallet, label: "Payment Types" },
+  { to: "/", icon: LayoutDashboard, label: "Dashboard", perm: "Dashboard" },
+  { to: "/customers", icon: Users, label: "Customers", perm: "Customer" },
+  { to: "/agents", icon: UserSquare2, label: "Agents", perm: "Agent" },
+  { to: "/services", icon: Briefcase, label: "Services", perm: "Service" },
+  { to: "/receipts", icon: Receipt, label: "Receipts", perm: "Receipt" },
+  { to: "/daily-assigned-service", icon: ClipboardCheck, label: "Daily Assigned Service", perm: "Daily Assigned Service" },
+  { to: "/daily-login-service", icon: PlayCircle, label: "Daily Login Service", perm: "Daily Login Service" },
+  { to: "/daily-status", icon: ClipboardList, label: "Daily Status", perm: "Daily Status" },
+  { to: "/mis-report", icon: BarChart3, label: "MIS Report", perm: "MIS Report" },
+  { to: "/reports", icon: FileBarChart2, label: "Reports", perm: "MIS Report" },
+  { to: "/payment-types", icon: Wallet, label: "Payment Types", perm: "Master" },
   { to: "/branches", icon: Store, label: "Branches", admin: true },
   { to: "/company", icon: Building2, label: "Company", admin: true },
   { to: "/users", icon: UserCog, label: "Staff / Users", admin: true },
@@ -41,6 +41,14 @@ export default function Sidebar() {
     const iv = setInterval(load, 30000);
     return () => { cancelled = true; clearInterval(iv); };
   }, []);
+
+  const canView = (n) => {
+    if (n.admin) return isAdmin;
+    if (isAdmin || user?.role === "branch") return true;
+    if (!n.perm) return true;
+    const p = user?.permissions?.[n.perm];
+    return !!(p && p.view);
+  };
 
   const badgeFor = (label) => {
     if (label === "Daily Assigned Service") return counts.assigned_pending;
@@ -87,7 +95,7 @@ export default function Sidebar() {
       </div>
 
       <nav className="flex-1 overflow-y-auto py-2">
-        {NAV.filter((n) => !n.admin || isAdmin).map((n) => {
+        {NAV.filter(canView).map((n) => {
           const b = badgeFor(n.label);
           return (
             <NavLink

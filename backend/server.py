@@ -748,6 +748,12 @@ def personal_scope_query(user: dict, query: Dict[str, Any]) -> Dict[str, Any]:
         query = {"$and": rest + [personal, existing]}
     return query
 
+def user_has_perm(user: dict, module: str, action: str = "view") -> bool:
+    if user.get("role") in ("admin", "branch"):
+        return True
+    p = (user.get("permissions") or {}).get(module) or {}
+    return bool(p.get(action))
+
 @api.get("/dashboard/overview")
 async def dashboard_overview(branch_id: Optional[str] = None, user: dict = Depends(get_current_user)):
     receipt_filter: Dict[str, Any] = {}
@@ -755,6 +761,15 @@ async def dashboard_overview(branch_id: Optional[str] = None, user: dict = Depen
         receipt_filter["branch_id"] = branch_id
     receipt_filter = branch_scope_query(user, receipt_filter)
     receipt_filter = personal_scope_query(user, receipt_filter)
+
+    # If user has no Receipt view permission, zero out stats
+    if not user_has_perm(user, "Receipt", "view") and not user_has_perm(user, "Daily Assigned Service", "view"):
+        return {
+            "totals": {"service": 0, "receipt": 0, "customer": 0, "agent": 0, "daily_service": 0, "daily_receipt": 0},
+            "series": [{"date": (datetime.now(timezone.utc).date() - timedelta(days=i)).isoformat(), "advance": 0, "receipt": 0} for i in range(29, -1, -1)],
+            "last_updated": datetime.now(timezone.utc).isoformat(),
+            "scope": "restricted",
+        }
 
     total_services = await db.receipts.count_documents({**receipt_filter})
     total_receipts_type = await db.receipts.count_documents({**receipt_filter, "type": "Receipt"})
