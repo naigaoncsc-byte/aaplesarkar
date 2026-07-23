@@ -235,6 +235,7 @@ export default function Receipts() {
                   <td className="px-3 py-2 text-right font-mono-num">{inr(r.balance)}</td>
                   <td className="px-3 py-2">
                     <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border ${
+                      r.status === "Delivered" ? "bg-purple-50 text-purple-700 border-purple-200" :
                       r.status === "Completed" ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
                       r.status === "In Progress" ? "bg-blue-50 text-blue-700 border-blue-200" :
                       "bg-amber-50 text-amber-700 border-amber-200"
@@ -312,7 +313,7 @@ export default function Receipts() {
             <F label="Remark 2" value={form.remark_2} onChange={(v) => set("remark_2", v)} />
             <F label="Remark 3" value={form.remark_3} onChange={(v) => set("remark_3", v)} />
 
-            <SelectField label="Status" required value={form.status} onChange={(v) => set("status", v)} options={["Pending", "In Progress", "Completed"].map(s => ({ value: s, label: s }))} testid="rec-status" />
+            <SelectField label="Status" required value={form.status} onChange={(v) => set("status", v)} options={["Pending", "In Progress", "Completed", "Delivered"].map(s => ({ value: s, label: s }))} testid="rec-status" />
             <SelectField label="Active" required value={form.active ? "true" : "false"} onChange={(v) => set("active", v === "true")} options={[{ value: "true", label: "Yes" }, { value: "false", label: "No" }]} />
             <SelectField label="Branch" required value={form.branch_id} onChange={(v) => set("branch_id", v)} options={branches.map(b => ({ value: b.id, label: b.name }))} placeholder="--- Select Branch ---" testid="rec-branch" />
 

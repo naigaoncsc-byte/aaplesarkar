@@ -88,8 +88,12 @@ export default function Users() {
                   <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
                     r.role === "admin"
                       ? "bg-[color:var(--brand-ochre)]/15 text-[color:var(--brand-ochre)]"
+                      : r.role === "manager"
+                      ? "bg-purple-100 text-purple-700"
+                      : r.role === "field_executive"
+                      ? "bg-blue-100 text-blue-700"
                       : "bg-[color:var(--brand-teal)]/15 text-[color:var(--brand-teal)]"
-                  }`}>{r.role}</span>
+                  }`}>{r.role === "field_executive" ? "Field Exec" : r.role}</span>
                 </td>
                 <td className="px-3 py-2">
                   <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider border ${
@@ -143,6 +147,8 @@ export default function Users() {
                 <SelectTrigger className="h-10" data-testid="staff-role"><SelectValue /></SelectTrigger>
                 <SelectContent className="bg-white">
                   <SelectItem value="admin">Admin</SelectItem>
+                  <SelectItem value="manager">Manager</SelectItem>
+                  <SelectItem value="field_executive">Field Executive</SelectItem>
                   <SelectItem value="staff">Staff</SelectItem>
                 </SelectContent>
               </Select>

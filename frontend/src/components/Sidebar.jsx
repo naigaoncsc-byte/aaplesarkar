@@ -1,7 +1,7 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, Users, UserCog, Briefcase, Receipt, ClipboardList,
-  BarChart3, Settings2, Building2, ShieldCheck, LogOut, UserSquare2, Wallet, Store,
+  BarChart3, Settings2, Building2, ShieldCheck, LogOut, UserSquare2, Wallet, Store, FileBarChart2,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
@@ -13,6 +13,7 @@ const NAV = [
   { to: "/receipts", icon: Receipt, label: "Receipts" },
   { to: "/daily-status", icon: ClipboardList, label: "Daily Status" },
   { to: "/mis-report", icon: BarChart3, label: "MIS Report" },
+  { to: "/reports", icon: FileBarChart2, label: "Reports" },
   { to: "/payment-types", icon: Wallet, label: "Payment Types" },
   { to: "/branches", icon: Store, label: "Branches", admin: true },
   { to: "/company", icon: Building2, label: "Company", admin: true },

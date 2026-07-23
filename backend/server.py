@@ -129,7 +129,7 @@ class UserCreate(BaseModel):
     name: str
     email: EmailStr
     password: str
-    role: str = "staff"  # admin | staff
+    role: str = "staff"  # admin | manager | field_executive | staff
     phone: Optional[str] = ""
     active: bool = True
 
@@ -245,7 +245,7 @@ class Receipt(BaseModel):
     remark_2: Optional[str] = ""
     remark_3: Optional[str] = ""
     remark: Optional[str] = ""    # legacy
-    status: Optional[str] = "Pending"  # Pending | In Progress | Completed
+    status: Optional[str] = "Pending"  # Pending | In Progress | Completed | Delivered
     active: bool = True
     operator: Optional[str] = ""      # Worker (does the service)
     supervisor: Optional[str] = ""    # Supervisor (collects & manages)
@@ -894,6 +894,96 @@ async def export_pdf(
         media_type="application/pdf",
         headers={"Content-Disposition": f"attachment; filename={filename}"},
     )
+
+# ---------- REPORTS ----------
+STATUSES = ["Pending", "In Progress", "Completed", "Delivered"]
+
+def _bucket_status(docs):
+    b = {s: {"count": 0, "amount": 0.0, "paid": 0.0, "balance": 0.0} for s in STATUSES}
+    for d in docs:
+        s = d.get("status") or "Pending"
+        if s not in b:
+            b[s] = {"count": 0, "amount": 0.0, "paid": 0.0, "balance": 0.0}
+        b[s]["count"] += 1
+        b[s]["amount"] += float(d.get("amount") or 0)
+        b[s]["paid"] += float(d.get("paid_amount") or 0)
+        b[s]["balance"] += float(d.get("balance") or 0)
+    return b
+
+@api.get("/reports/branch-wise")
+async def report_branch_wise(
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    rng: str = "Last 30 Days",
+    user: dict = Depends(get_current_user),
+):
+    df, dt = _range_dates(rng, date_from, date_to)
+    query: Dict[str, Any] = {"doc_date": {"$gte": df, "$lte": dt}}
+    query = branch_scope_query(user, query)
+    docs = await db.receipts.find(query).to_list(10000)
+
+    # Group by branch_id (fallback to "Unassigned")
+    branches = await db.branches.find({}).to_list(500)
+    branch_lookup = {b["id"]: b["name"] for b in branches}
+
+    grouped: Dict[str, List[dict]] = {}
+    for d in docs:
+        key = d.get("branch_id") or "unassigned"
+        grouped.setdefault(key, []).append(d)
+
+    rows = []
+    for bid, ds in grouped.items():
+        name = branch_lookup.get(bid, "Unassigned") if bid != "unassigned" else "Unassigned"
+        buckets = _bucket_status(ds)
+        rows.append({
+            "branch_id": bid,
+            "branch_name": name,
+            "total_count": len(ds),
+            "total_amount": sum(float(d.get("amount") or 0) for d in ds),
+            "total_paid": sum(float(d.get("paid_amount") or 0) for d in ds),
+            "total_balance": sum(float(d.get("balance") or 0) for d in ds),
+            "by_status": buckets,
+            "completed_not_delivered": buckets.get("Completed", {}).get("count", 0),
+            "completed_not_delivered_amount": buckets.get("Completed", {}).get("amount", 0),
+        })
+    rows.sort(key=lambda r: r["total_amount"], reverse=True)
+    return {"range": {"from": df, "to": dt, "label": rng}, "rows": rows}
+
+@api.get("/reports/operator-wise")
+async def report_operator_wise(
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    rng: str = "Last 30 Days",
+    only_mine: bool = False,
+    user: dict = Depends(get_current_user),
+):
+    df, dt = _range_dates(rng, date_from, date_to)
+    query: Dict[str, Any] = {"doc_date": {"$gte": df, "$lte": dt}}
+    if only_mine:
+        query["operator"] = user.get("name") or user.get("email")
+    query = branch_scope_query(user, query)
+    docs = await db.receipts.find(query).to_list(10000)
+
+    grouped: Dict[str, List[dict]] = {}
+    for d in docs:
+        key = d.get("operator") or "Unassigned"
+        grouped.setdefault(key, []).append(d)
+
+    rows = []
+    for op, ds in grouped.items():
+        buckets = _bucket_status(ds)
+        rows.append({
+            "operator": op,
+            "total_count": len(ds),
+            "total_amount": sum(float(d.get("amount") or 0) for d in ds),
+            "by_status": buckets,
+            "pending_count": buckets.get("Pending", {}).get("count", 0),
+            "in_progress_count": buckets.get("In Progress", {}).get("count", 0),
+            "completed_count": buckets.get("Completed", {}).get("count", 0),
+            "delivered_count": buckets.get("Delivered", {}).get("count", 0),
+        })
+    rows.sort(key=lambda r: r["pending_count"] + r["in_progress_count"], reverse=True)
+    return {"range": {"from": df, "to": dt, "label": rng}, "rows": rows}
 
 # ---------- Root ----------
 @api.get("/")

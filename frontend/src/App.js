@@ -9,6 +9,7 @@ import Customers from "@/pages/Customers";
 import { Agents, Services, PaymentTypes, DailyStatus, Branches } from "@/pages/ResourcePages";
 import Receipts from "@/pages/Receipts";
 import MISReport from "@/pages/MISReport";
+import Reports from "@/pages/Reports";
 import Company from "@/pages/Company";
 import Users from "@/pages/Users";
 import RolePermissions from "@/pages/RolePermissions";
@@ -47,6 +48,7 @@ function App() {
             <Route path="receipts" element={<Receipts />} />
             <Route path="daily-status" element={<DailyStatus />} />
             <Route path="mis-report" element={<MISReport />} />
+            <Route path="reports" element={<Reports />} />
             <Route path="payment-types" element={<PaymentTypes />} />
             <Route path="branches" element={<AdminOnly><Branches /></AdminOnly>} />
             <Route path="company" element={<AdminOnly><Company /></AdminOnly>} />
