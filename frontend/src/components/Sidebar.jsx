@@ -10,13 +10,13 @@ import { useAuth } from "@/context/AuthContext";
 
 const NAV = [
   { to: "/", icon: LayoutDashboard, label: "Dashboard", perm: "Dashboard" },
+  { to: "/daily-status", icon: ClipboardList, label: "Daily Status", perm: "Daily Status" },
+  { to: "/receipts", icon: Receipt, label: "Receipts", perm: "Receipt" },
   { to: "/customers", icon: Users, label: "Customers", perm: "Customer" },
   { to: "/agents", icon: UserSquare2, label: "Agents", perm: "Agent" },
   { to: "/services", icon: Briefcase, label: "Services", perm: "Service" },
-  { to: "/receipts", icon: Receipt, label: "Receipts", perm: "Receipt" },
   { to: "/daily-assigned-service", icon: ClipboardCheck, label: "Daily Assigned Service", perm: "Daily Assigned Service" },
   { to: "/daily-login-service", icon: PlayCircle, label: "Daily Login Service", perm: "Daily Login Service" },
-  { to: "/daily-status", icon: ClipboardList, label: "Daily Status", perm: "Daily Status" },
   { to: "/mis-report", icon: BarChart3, label: "MIS Report", perm: "MIS Report" },
   { to: "/reports", icon: FileBarChart2, label: "Reports", perm: "MIS Report" },
   { to: "/payment-types", icon: Wallet, label: "Payment Types", perm: "Master" },
