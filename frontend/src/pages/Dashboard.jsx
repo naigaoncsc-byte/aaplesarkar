@@ -65,11 +65,16 @@ export default function Dashboard() {
     <div className="space-y-4" data-testid="dashboard-page">
       {/* Header actions */}
       <div className="flex items-center justify-between -mt-2 flex-wrap gap-3">
-        <div>
+        <div className="flex items-center gap-2 flex-wrap">
           {isBranch && (
             <div className="inline-flex items-center gap-2 bg-[color:var(--brand-navy)] text-white px-3 py-1.5 rounded-md text-xs font-semibold">
               <Store className="h-3.5 w-3.5" />
               Branch: {currentUser?.name}
+            </div>
+          )}
+          {data?.scope === "personal" && (
+            <div className="inline-flex items-center gap-2 bg-[color:var(--brand-teal)] text-white px-3 py-1.5 rounded-md text-xs font-semibold" data-testid="scope-personal-badge">
+              My Work · {currentUser?.name}
             </div>
           )}
         </div>

@@ -730,12 +730,31 @@ async def dashboard_summary(
         "receipts": receipts,
     }
 
+def personal_scope_query(user: dict, query: Dict[str, Any]) -> Dict[str, Any]:
+    """For non-admin, non-branch users: restrict to entries assigned to them
+    as Operator OR Supervisor. Admin & branch users see the full (branch-scoped) view."""
+    if user.get("role") in ("admin", "branch"):
+        return query
+    name = user.get("name") or user.get("email")
+    if not name:
+        return query
+    personal = {"$or": [{"operator": name}, {"supervisor": name}]}
+    # Merge with existing $and / $or safely
+    if "$or" in query:
+        query = {"$and": [{"$or": query.pop("$or")}, personal, query]}
+    else:
+        existing = {k: v for k, v in query.items() if k != "$and"}
+        rest = query.get("$and", [])
+        query = {"$and": rest + [personal, existing]}
+    return query
+
 @api.get("/dashboard/overview")
 async def dashboard_overview(branch_id: Optional[str] = None, user: dict = Depends(get_current_user)):
     receipt_filter: Dict[str, Any] = {}
     if branch_id and branch_id != "all":
         receipt_filter["branch_id"] = branch_id
     receipt_filter = branch_scope_query(user, receipt_filter)
+    receipt_filter = personal_scope_query(user, receipt_filter)
 
     total_services = await db.receipts.count_documents({**receipt_filter})
     total_receipts_type = await db.receipts.count_documents({**receipt_filter, "type": "Receipt"})
@@ -764,19 +783,22 @@ async def dashboard_overview(branch_id: Optional[str] = None, user: dict = Depen
         },
         "series": series,
         "last_updated": datetime.now(timezone.utc).isoformat(),
+        "scope": "personal" if user.get("role") not in ("admin", "branch") else "full",
     }
 
 @api.get("/search/services")
 async def search_services(q: str = "", user: dict = Depends(get_current_user)):
     if not q:
         return []
-    query = {"$or": [
+    query: Dict[str, Any] = {"$or": [
         {"doc_no": {"$regex": q, "$options": "i"}},
         {"mobile": {"$regex": q, "$options": "i"}},
         {"customer_name": {"$regex": q, "$options": "i"}},
         {"agent_name": {"$regex": q, "$options": "i"}},
         {"service_name": {"$regex": q, "$options": "i"}},
     ]}
+    query = branch_scope_query(user, query)
+    query = personal_scope_query(user, query)
     docs = await db.receipts.find(query).sort("doc_date", -1).limit(100).to_list(100)
     return [clean_doc(d) for d in docs]
 
@@ -1242,15 +1264,14 @@ async def daily_assigned_service(
     operator: Optional[str] = None,
     user: dict = Depends(get_current_user),
 ):
-    """Services assigned to an operator during first-payment entry.
-    Branch users see only their branch. Non-admin users see only their own work by default."""
+    """Services assigned to an operator (or supervisor) during first-payment entry."""
     df, dt = _range_dates(rng, date_from, date_to)
     query: Dict[str, Any] = {"doc_date": {"$gte": df, "$lte": dt}, "type": "Service"}
     if operator and operator != "all":
-        query["operator"] = operator
-    elif user.get("role") not in ("admin", "branch"):
-        query["operator"] = user.get("name") or user.get("email")
+        query["$or"] = [{"operator": operator}, {"supervisor": operator}]
     query = branch_scope_query(user, query)
+    if not operator or operator == "all":
+        query = personal_scope_query(user, query)
     docs = await db.receipts.find(query).sort("created_at", -1).to_list(2000)
     return [clean_doc(d) for d in docs]
 
@@ -1262,8 +1283,7 @@ async def daily_login_service(
     operator: Optional[str] = None,
     user: dict = Depends(get_current_user),
 ):
-    """Assigned services that the operator has actioned — application_id filled
-    AND status moved to In Progress."""
+    """Assigned services actioned by the operator (or supervisor) — App ID entered + status In Progress."""
     df, dt = _range_dates(rng, date_from, date_to)
     query: Dict[str, Any] = {
         "doc_date": {"$gte": df, "$lte": dt},
@@ -1272,25 +1292,23 @@ async def daily_login_service(
         "application_id": {"$nin": [None, ""]},
     }
     if operator and operator != "all":
-        query["operator"] = operator
-    elif user.get("role") not in ("admin", "branch"):
-        query["operator"] = user.get("name") or user.get("email")
+        query["$or"] = [{"operator": operator}, {"supervisor": operator}]
     query = branch_scope_query(user, query)
+    if not operator or operator == "all":
+        query = personal_scope_query(user, query)
     docs = await db.receipts.find(query).sort("created_at", -1).to_list(2000)
     return [clean_doc(d) for d in docs]
 
 @api.get("/counts/workload")
 async def workload_counts(user: dict = Depends(get_current_user)):
     """Return the operator's own pending + in-progress workload counts.
-    Admin & branch see the full scope; others see only their own work."""
+    Admin & branch see the full scope; others see work where they are Operator OR Supervisor."""
     assigned_q: Dict[str, Any] = {"type": "Service", "status": "Pending"}
     login_q: Dict[str, Any] = {"type": "Service", "status": "In Progress", "application_id": {"$nin": [None, ""]}}
-    if user.get("role") not in ("admin", "branch"):
-        name = user.get("name") or user.get("email")
-        assigned_q["operator"] = name
-        login_q["operator"] = name
     assigned_q = branch_scope_query(user, assigned_q)
     login_q = branch_scope_query(user, login_q)
+    assigned_q = personal_scope_query(user, assigned_q)
+    login_q = personal_scope_query(user, login_q)
     return {
         "assigned_pending": await db.receipts.count_documents(assigned_q),
         "login_in_progress": await db.receipts.count_documents(login_q),
