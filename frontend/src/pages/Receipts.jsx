@@ -378,6 +378,16 @@ export default function Receipts() {
 
             <SelectField label="Operator (Worker)" required value={form.operator} onChange={(v) => set("operator", v)} options={users.map(u => ({ value: u.name, label: `${u.name} — ${u.role}` }))} placeholder="--- Select Operator ---" testid="rec-operator" />
             <SelectField label="Supervisor (Manager)" value={form.supervisor} onChange={(v) => set("supervisor", v)} options={users.map(u => ({ value: u.name, label: `${u.name} — ${u.role}` }))} placeholder="--- Select Supervisor ---" testid="rec-supervisor" />
+            <div>
+              <Label className="text-xs font-semibold uppercase tracking-wider">Entry Type <span className="text-red-500">*</span></Label>
+              <Select value={form.type} onValueChange={(v) => set("type", v)}>
+                <SelectTrigger className="h-10 mt-1.5" data-testid="rec-type"><SelectValue /></SelectTrigger>
+                <SelectContent className="bg-white">
+                  <SelectItem value="Service">Service</SelectItem>
+                  <SelectItem value="Receipt">Receipt</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
 
             <DialogFooter className="md:col-span-3 pt-2 flex gap-2">
               <Button type="submit" className="bg-[color:var(--brand-navy)] hover:bg-[color:var(--brand-navy-2)] text-white" data-testid="rec-save">Save Data</Button>
