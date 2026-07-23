@@ -14,7 +14,7 @@ const NAV = [
   { to: "/daily-status", icon: ClipboardList, label: "Daily Status" },
   { to: "/mis-report", icon: BarChart3, label: "MIS Report" },
   { to: "/payment-types", icon: Wallet, label: "Payment Types" },
-  { to: "/branches", icon: Store, label: "Branches" },
+  { to: "/branches", icon: Store, label: "Branches", admin: true },
   { to: "/company", icon: Building2, label: "Company", admin: true },
   { to: "/users", icon: UserCog, label: "Staff / Users", admin: true },
   { to: "/role-permissions", icon: ShieldCheck, label: "Role Permissions", admin: true },

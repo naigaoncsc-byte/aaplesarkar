@@ -1,15 +1,18 @@
 import { useEffect, useState } from "react";
 import api from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { EmptyState, downloadExport } from "@/components/PageToolbar";
-import { RefreshCw, FileSpreadsheet, FileText } from "lucide-react";
+import { RefreshCw, FileSpreadsheet, FileText, Store } from "lucide-react";
 import api2 from "@/lib/api";
 
 const RANGES = ["Today", "Yesterday", "Last 7 Days", "Last 30 Days", "Last 90 Days", "This Month", "Custom"];
 
 export default function MISReport() {
+  const { user: currentUser } = useAuth();
+  const isBranch = currentUser?.role === "branch";
   const today = new Date().toISOString().slice(0, 10);
   const past = new Date();
   past.setDate(past.getDate() - 89);
@@ -20,15 +23,23 @@ export default function MISReport() {
   const [dateTo, setDateTo] = useState(today);
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [branches, setBranches] = useState([]);
+  const [branchId, setBranchId] = useState("all");
 
   const load = async () => {
     setLoading(true);
     try {
-      const { data } = await api.get("/mis-report", { params: { type, subtype, rng, date_from: dateFrom, date_to: dateTo } });
+      const { data } = await api.get("/mis-report", {
+        params: { type, subtype, rng, date_from: dateFrom, date_to: dateTo, branch_id: branchId },
+      });
       setRows(data);
     } finally { setLoading(false); }
   };
-  useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
+  useEffect(() => {
+    if (!isBranch) api.get("/branches").then((r) => setBranches(r.data)).catch(() => {});
+    load();
+    /* eslint-disable-next-line */
+  }, []);
 
   const downloadPdf = async () => {
     const res = await api2.get(`/export-pdf/mis-report`, {
@@ -75,6 +86,18 @@ export default function MISReport() {
         </Select>
         <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="h-9 w-40" data-testid="mis-from" />
         <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="h-9 w-40" data-testid="mis-to" />
+        {!isBranch && (
+          <Select value={branchId} onValueChange={setBranchId}>
+            <SelectTrigger className="h-9 w-44" data-testid="mis-branch">
+              <Store className="h-3.5 w-3.5 mr-1.5 text-slate-500" />
+              <SelectValue placeholder="All Branches" />
+            </SelectTrigger>
+            <SelectContent className="bg-white">
+              <SelectItem value="all">— All Branches —</SelectItem>
+              {branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        )}
         <Button onClick={load} disabled={loading} className="h-9 bg-amber-500 hover:bg-amber-600 text-white font-semibold" data-testid="mis-refresh">
           <RefreshCw className={`h-4 w-4 mr-1.5 ${loading ? "animate-spin" : ""}`} /> Refresh
         </Button>

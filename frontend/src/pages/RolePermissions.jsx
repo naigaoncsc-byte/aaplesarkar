@@ -3,11 +3,13 @@ import api, { formatErr } from "@/lib/api";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Save, Check } from "lucide-react";
+import { Save, Check, Users, Store } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 
 export default function RolePermissions() {
+  const [subjectType, setSubjectType] = useState("staff"); // staff | branch
   const [users, setUsers] = useState([]);
+  const [branches, setBranches] = useState([]);
   const [selected, setSelected] = useState("");
   const [schema, setSchema] = useState({ modules: [], actions: [] });
   const [perms, setPerms] = useState({});
@@ -15,22 +17,48 @@ export default function RolePermissions() {
 
   useEffect(() => {
     (async () => {
-      const [u, s] = await Promise.all([api.get("/users"), api.get("/permissions/schema")]);
+      const [u, b, s] = await Promise.all([
+        api.get("/users"),
+        api.get("/branches"),
+        api.get("/permissions/schema"),
+      ]);
       setUsers(u.data);
+      setBranches(b.data);
       setSchema(s.data);
-      const initialUser = params.get("user") || u.data.find((x) => x.role === "staff")?.id || u.data[0]?.id;
-      if (initialUser) setSelected(initialUser);
+      const urlUser = params.get("user");
+      const urlBranch = params.get("branch");
+      if (urlBranch) {
+        setSubjectType("branch");
+        setSelected(urlBranch);
+      } else if (urlUser) {
+        setSubjectType("staff");
+        setSelected(urlUser);
+      } else {
+        const first = u.data.find((x) => x.role === "staff") || u.data[0];
+        if (first) setSelected(first.id);
+      }
     })();
     // eslint-disable-next-line
   }, []);
 
   useEffect(() => {
     if (!selected) return;
-    api.get(`/users/${selected}/permissions`).then((r) => setPerms(r.data.permissions || {}));
-  }, [selected]);
+    const endpoint = subjectType === "branch" ? `/branches/${selected}/permissions` : `/users/${selected}/permissions`;
+    api.get(endpoint)
+      .then((r) => setPerms(r.data.permissions || {}))
+      .catch(() => setPerms({}));
+  }, [selected, subjectType]);
 
-  const selectedUser = useMemo(() => users.find((u) => u.id === selected), [users, selected]);
-  const isAdminUser = selectedUser?.role === "admin";
+  const list = subjectType === "branch" ? branches : users;
+  const selectedItem = useMemo(() => list.find((u) => u.id === selected), [list, selected]);
+  const isAdminUser = subjectType === "staff" && selectedItem?.role === "admin";
+
+  const switchSubject = (t) => {
+    setSubjectType(t);
+    const arr = t === "branch" ? branches : users;
+    const first = t === "staff" ? (arr.find((x) => x.role === "staff") || arr[0]) : arr[0];
+    setSelected(first?.id || "");
+  };
 
   const toggle = (module, action) => {
     if (isAdminUser) return;
@@ -61,7 +89,8 @@ export default function RolePermissions() {
 
   const save = async () => {
     try {
-      await api.put(`/users/${selected}/permissions`, { permissions: perms });
+      const endpoint = subjectType === "branch" ? `/branches/${selected}/permissions` : `/users/${selected}/permissions`;
+      await api.put(endpoint, { permissions: perms });
       toast.success("Permissions saved");
     } catch (e) { toast.error(formatErr(e?.response?.data?.detail)); }
   };
@@ -69,21 +98,40 @@ export default function RolePermissions() {
   return (
     <div className="space-y-4" data-testid="role-permissions-page">
       <div className="bg-white border border-slate-200 rounded-md p-4 flex flex-wrap items-center gap-3">
+        <div className="inline-flex rounded-md overflow-hidden border border-slate-200" data-testid="perm-subject-toggle">
+          <button
+            onClick={() => switchSubject("staff")}
+            data-testid="perm-subject-staff"
+            className={`px-4 py-2 text-xs font-semibold uppercase tracking-wider transition-colors flex items-center gap-2 ${subjectType === "staff" ? "bg-[color:var(--brand-navy)] text-white" : "bg-white text-slate-700 hover:bg-slate-100"}`}
+          >
+            <Users className="h-3.5 w-3.5" /> Staff
+          </button>
+          <button
+            onClick={() => switchSubject("branch")}
+            data-testid="perm-subject-branch"
+            className={`px-4 py-2 text-xs font-semibold uppercase tracking-wider transition-colors flex items-center gap-2 ${subjectType === "branch" ? "bg-[color:var(--brand-navy)] text-white" : "bg-white text-slate-700 hover:bg-slate-100"}`}
+          >
+            <Store className="h-3.5 w-3.5" /> Branch
+          </button>
+        </div>
+
         <Select value={selected} onValueChange={setSelected}>
           <SelectTrigger className="h-10 w-72 bg-amber-50 border-amber-300" data-testid="perm-user-select">
-            <SelectValue placeholder="Select staff" />
+            <SelectValue placeholder={`Select ${subjectType}`} />
           </SelectTrigger>
           <SelectContent className="bg-white">
-            {users.map((u) => (
+            {list.map((u) => (
               <SelectItem key={u.id} value={u.id}>
-                {u.name} — {u.role} ({u.email})
+                {subjectType === "staff"
+                  ? `${u.name} — ${u.role} (${u.email})`
+                  : `${u.name}${u.email ? " (" + u.email + ")" : ""}`}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <Button
           onClick={save}
-          disabled={isAdminUser}
+          disabled={isAdminUser || !selected}
           className="h-10 bg-[color:var(--brand-teal)] hover:bg-[color:var(--brand-teal-hover)] text-white"
           data-testid="perm-save-btn"
         >
@@ -93,6 +141,11 @@ export default function RolePermissions() {
         {isAdminUser && (
           <div className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-3 py-1.5">
             * Admins already have full access — no extra permissions needed.
+          </div>
+        )}
+        {subjectType === "branch" && selected && (
+          <div className="text-xs text-slate-600 bg-slate-100 border border-slate-200 rounded px-3 py-1.5">
+            Setting permissions for branch login — applies to everyone using that branch account.
           </div>
         )}
       </div>

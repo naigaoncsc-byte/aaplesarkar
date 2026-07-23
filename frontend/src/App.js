@@ -48,7 +48,7 @@ function App() {
             <Route path="daily-status" element={<DailyStatus />} />
             <Route path="mis-report" element={<MISReport />} />
             <Route path="payment-types" element={<PaymentTypes />} />
-            <Route path="branches" element={<Branches />} />
+            <Route path="branches" element={<AdminOnly><Branches /></AdminOnly>} />
             <Route path="company" element={<AdminOnly><Company /></AdminOnly>} />
             <Route path="users" element={<AdminOnly><Users /></AdminOnly>} />
             <Route path="role-permissions" element={<AdminOnly><RolePermissions /></AdminOnly>} />

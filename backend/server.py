@@ -62,9 +62,10 @@ def verify_password(pw: str, hashed: str) -> bool:
     except Exception:
         return False
 
-def create_access_token(user_id: str, email: str, role: str) -> str:
+def create_access_token(user_id: str, email: str, role: str, branch_id: Optional[str] = None) -> str:
     payload = {
         "sub": user_id, "email": email, "role": role,
+        "branch_id": branch_id,
         "exp": datetime.now(timezone.utc) + timedelta(hours=12),
         "type": "access",
     }
@@ -91,10 +92,28 @@ async def get_current_user(request: Request) -> dict:
         raise HTTPException(status_code=401, detail="Token expired")
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Invalid token")
+
+    role = payload.get("role")
+    if role == "branch":
+        branch = await db.branches.find_one({"id": payload["sub"]})
+        if not branch:
+            raise HTTPException(status_code=401, detail="Branch not found")
+        b = clean_doc(branch)
+        b["role"] = "branch"
+        b["branch_id"] = b["id"]
+        return b
     user = await db.users.find_one({"id": payload["sub"]})
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
-    return clean_doc(user)
+    u = clean_doc(user)
+    u["branch_id"] = payload.get("branch_id")
+    return u
+
+def branch_scope_query(user: dict, query: Dict[str, Any]) -> Dict[str, Any]:
+    """If current session is a branch, restrict query to that branch."""
+    if user.get("role") == "branch" and user.get("id"):
+        query["branch_id"] = user["id"]
+    return query
 
 def require_admin(user: dict = Depends(get_current_user)) -> dict:
     if user.get("role") != "admin":
@@ -165,8 +184,27 @@ class Branch(BaseModel):
     code: Optional[str] = ""
     address: Optional[str] = ""
     phone: Optional[str] = ""
+    email: Optional[str] = ""
     active: bool = True
     created_at: str = Field(default_factory=now_iso)
+
+class BranchCreate(BaseModel):
+    name: str
+    code: Optional[str] = ""
+    address: Optional[str] = ""
+    phone: Optional[str] = ""
+    email: Optional[EmailStr] = None
+    password: Optional[str] = None
+    active: bool = True
+
+class BranchUpdate(BaseModel):
+    name: Optional[str] = None
+    code: Optional[str] = None
+    address: Optional[str] = None
+    phone: Optional[str] = None
+    email: Optional[EmailStr] = None
+    password: Optional[str] = None
+    active: Optional[bool] = None
 
 class PaymentType(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -286,17 +324,27 @@ async def delete_col(col: str, item_id: str):
 @api.post("/auth/login")
 async def login(body: LoginBody, response: Response):
     email = body.email.lower().strip()
+    # First: check regular users
     user = await db.users.find_one({"email": email})
-    if not user or not verify_password(body.password, user.get("password_hash", "")):
-        raise HTTPException(status_code=401, detail="Invalid email or password")
-    if not user.get("active", True):
-        raise HTTPException(status_code=403, detail="Account disabled")
-    token = create_access_token(user["id"], user["email"], user["role"])
-    response.set_cookie(
-        key="access_token", value=token, httponly=True, secure=True,
-        samesite="none", max_age=12 * 3600, path="/",
-    )
-    return {"token": token, "user": clean_doc(user)}
+    if user and verify_password(body.password, user.get("password_hash", "")):
+        if not user.get("active", True):
+            raise HTTPException(status_code=403, detail="Account disabled")
+        token = create_access_token(user["id"], user["email"], user["role"])
+        response.set_cookie("access_token", value=token, httponly=True, secure=True, samesite="none", max_age=12 * 3600, path="/")
+        return {"token": token, "user": clean_doc(user)}
+    # Then: check branch logins
+    branch = await db.branches.find_one({"email": email})
+    if branch and verify_password(body.password, branch.get("password_hash", "")):
+        if not branch.get("active", True):
+            raise HTTPException(status_code=403, detail="Branch disabled")
+        token = create_access_token(branch["id"], branch["email"], "branch", branch_id=branch["id"])
+        response.set_cookie("access_token", value=token, httponly=True, secure=True, samesite="none", max_age=12 * 3600, path="/")
+        b = clean_doc(branch)
+        b["role"] = "branch"
+        b["name"] = b.get("name", "Branch")
+        b["branch_id"] = b["id"]
+        return {"token": token, "user": b}
+    raise HTTPException(status_code=401, detail="Invalid email or password")
 
 @api.post("/auth/logout")
 async def logout(response: Response):
@@ -444,19 +492,77 @@ async def delete_ptype(item_id: str, user: dict = Depends(get_current_user)):
 # ---------- BRANCH ----------
 @api.get("/branches")
 async def list_branches(user: dict = Depends(get_current_user)):
-    return await list_col("branches")
+    docs = await db.branches.find({}).sort("created_at", -1).to_list(500)
+    result = []
+    for d in docs:
+        cleaned = clean_doc(d)
+        cleaned.pop("password_hash", None)
+        result.append(cleaned)
+    return result
 
 @api.post("/branches")
-async def create_branch(body: Branch, user: dict = Depends(get_current_user)):
-    return await insert_col("branches", body)
+async def create_branch(body: BranchCreate, user: dict = Depends(require_admin)):
+    email = (body.email or "").lower().strip() if body.email else ""
+    if email and await db.branches.find_one({"email": email}):
+        raise HTTPException(400, "Branch email already exists")
+    if email and await db.users.find_one({"email": email}):
+        raise HTTPException(400, "Email already used by a staff user")
+    doc = {
+        "id": new_id(),
+        "name": body.name,
+        "code": body.code or "",
+        "address": body.address or "",
+        "phone": body.phone or "",
+        "email": email,
+        "active": body.active,
+        "permissions": default_permissions(),
+        "created_at": now_iso(),
+    }
+    if body.password:
+        doc["password_hash"] = hash_password(body.password)
+    await db.branches.insert_one(doc.copy())
+    out = clean_doc(doc)
+    out.pop("password_hash", None)
+    return out
 
 @api.put("/branches/{item_id}")
-async def update_branch(item_id: str, body: Branch, user: dict = Depends(get_current_user)):
-    return await update_col("branches", item_id, body.model_dump(exclude={"id"}))
+async def update_branch(item_id: str, body: BranchUpdate, user: dict = Depends(require_admin)):
+    data = body.model_dump(exclude_none=True)
+    if "email" in data:
+        data["email"] = (data["email"] or "").lower().strip()
+    if "password" in data:
+        pw = data.pop("password")
+        if pw:
+            data["password_hash"] = hash_password(pw)
+    result = await db.branches.update_one({"id": item_id}, {"$set": data})
+    if result.matched_count == 0:
+        raise HTTPException(404, "Branch not found")
+    doc = await db.branches.find_one({"id": item_id})
+    out = clean_doc(doc)
+    out.pop("password_hash", None)
+    return out
 
 @api.delete("/branches/{item_id}")
-async def delete_branch(item_id: str, user: dict = Depends(get_current_user)):
-    return await delete_col("branches", item_id)
+async def delete_branch(item_id: str, user: dict = Depends(require_admin)):
+    result = await db.branches.delete_one({"id": item_id})
+    if result.deleted_count == 0:
+        raise HTTPException(404, "Branch not found")
+    return {"ok": True}
+
+@api.get("/branches/{item_id}/permissions")
+async def get_branch_permissions(item_id: str, admin: dict = Depends(require_admin)):
+    doc = await db.branches.find_one({"id": item_id})
+    if not doc:
+        raise HTTPException(404, "Branch not found")
+    return {"permissions": doc.get("permissions") or default_permissions(), "modules": MODULES, "actions": ACTIONS}
+
+@api.put("/branches/{item_id}/permissions")
+async def set_branch_permissions(item_id: str, body: Dict[str, Any], admin: dict = Depends(require_admin)):
+    perms = body.get("permissions") or {}
+    r = await db.branches.update_one({"id": item_id}, {"$set": {"permissions": perms}})
+    if r.matched_count == 0:
+        raise HTTPException(404, "Branch not found")
+    return {"ok": True}
 
 # ---------- RECEIPT ----------
 async def _next_doc_no() -> str:
@@ -465,7 +571,12 @@ async def _next_doc_no() -> str:
 
 @api.get("/receipts")
 async def list_receipts(q: Optional[str] = None, user: dict = Depends(get_current_user)):
-    return await list_col("receipts", q, ["doc_no", "customer_name", "service_name", "agent_name", "mobile"])
+    query: Dict[str, Any] = {}
+    if q:
+        query["$or"] = [{f: {"$regex": q, "$options": "i"}} for f in ["doc_no", "customer_name", "service_name", "agent_name", "mobile"]]
+    query = branch_scope_query(user, query)
+    docs = await db.receipts.find(query).sort("created_at", -1).to_list(2000)
+    return [clean_doc(d) for d in docs]
 
 @api.post("/receipts")
 async def create_receipt(body: Receipt, user: dict = Depends(get_current_user)):
@@ -473,6 +584,10 @@ async def create_receipt(body: Receipt, user: dict = Depends(get_current_user)):
         body.doc_no = await _next_doc_no()
     if not body.operator:
         body.operator = user.get("name") or user.get("email")
+    # If branch user, force branch_id to their own
+    if user.get("role") == "branch":
+        body.branch_id = user["id"]
+        body.branch_name = user.get("name") or ""
     return await insert_col("receipts", body)
 
 @api.put("/receipts/{item_id}")
@@ -543,6 +658,7 @@ async def dashboard_summary(
     date_from: Optional[str] = None,
     date_to: Optional[str] = None,
     user_id: Optional[str] = None,
+    branch_id: Optional[str] = None,
     user: dict = Depends(get_current_user),
 ):
     df, dt = _range_dates(rng, date_from, date_to)
@@ -551,6 +667,9 @@ async def dashboard_summary(
         u = await db.users.find_one({"id": user_id})
         if u:
             query["operator"] = u.get("name") or u.get("email")
+    if branch_id and branch_id != "all":
+        query["branch_id"] = branch_id
+    query = branch_scope_query(user, query)
     docs = await db.receipts.find(query).sort("doc_date", -1).to_list(5000)
     docs = [clean_doc(d) for d in docs]
 
@@ -576,19 +695,24 @@ async def dashboard_summary(
     }
 
 @api.get("/dashboard/overview")
-async def dashboard_overview(user: dict = Depends(get_current_user)):
-    total_services = await db.receipts.count_documents({})
-    total_receipts_type = await db.receipts.count_documents({"type": "Receipt"})
+async def dashboard_overview(branch_id: Optional[str] = None, user: dict = Depends(get_current_user)):
+    receipt_filter: Dict[str, Any] = {}
+    if branch_id and branch_id != "all":
+        receipt_filter["branch_id"] = branch_id
+    receipt_filter = branch_scope_query(user, receipt_filter)
+
+    total_services = await db.receipts.count_documents({**receipt_filter})
+    total_receipts_type = await db.receipts.count_documents({**receipt_filter, "type": "Receipt"})
     total_customers = await db.customers.count_documents({})
     total_agents = await db.agents.count_documents({})
     today = datetime.now(timezone.utc).date().isoformat()
-    daily_services = await db.receipts.count_documents({"doc_date": today, "type": "Service"})
-    daily_receipts = await db.receipts.count_documents({"doc_date": today, "type": "Receipt"})
+    daily_services = await db.receipts.count_documents({**receipt_filter, "doc_date": today, "type": "Service"})
+    daily_receipts = await db.receipts.count_documents({**receipt_filter, "doc_date": today, "type": "Receipt"})
 
     series = []
     for i in range(29, -1, -1):
         day = (datetime.now(timezone.utc).date() - timedelta(days=i)).isoformat()
-        day_docs = await db.receipts.find({"doc_date": day}).to_list(1000)
+        day_docs = await db.receipts.find({**receipt_filter, "doc_date": day}).to_list(1000)
         advance = sum(float(d.get("advance") or 0) for d in day_docs)
         receipt = sum(float(d.get("paid_amount") or 0) for d in day_docs if d.get("type") == "Receipt")
         series.append({"date": day, "advance": advance, "receipt": receipt})
@@ -663,12 +787,16 @@ async def mis_report(
     rng: str = "Last 90 Days",
     date_from: Optional[str] = None,
     date_to: Optional[str] = None,
+    branch_id: Optional[str] = None,
     user: dict = Depends(get_current_user),
 ):
     df, dt = _range_dates(rng, date_from, date_to)
     query: Dict[str, Any] = {"doc_date": {"$gte": df, "$lte": dt}}
     if type and type not in ("", "All"):
         query["type"] = type
+    if branch_id and branch_id != "all":
+        query["branch_id"] = branch_id
+    query = branch_scope_query(user, query)
     docs = await db.receipts.find(query).sort("doc_date", -1).to_list(5000)
     return [clean_doc(d) for d in docs]
 

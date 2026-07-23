@@ -1,8 +1,10 @@
 import { useEffect, useState, useMemo } from "react";
 import api from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { RefreshCw, Wrench, Receipt as ReceiptIcon, Users, UserSquare2, Search, BarChart3 } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { RefreshCw, Wrench, Receipt as ReceiptIcon, Users, UserSquare2, Search, BarChart3, Store } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
 
 function StatCard({ icon: Icon, label, value, color, testid }) {
@@ -20,21 +22,30 @@ function StatCard({ icon: Icon, label, value, color, testid }) {
 }
 
 export default function Dashboard() {
+  const { user: currentUser } = useAuth();
+  const isBranch = currentUser?.role === "branch";
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [q, setQ] = useState("");
   const [results, setResults] = useState(null);
   const [showChart, setShowChart] = useState(true);
+  const [branches, setBranches] = useState([]);
+  const [branchId, setBranchId] = useState("all");
 
   const load = async () => {
     setLoading(true);
     try {
-      const { data: d } = await api.get("/dashboard/overview");
+      const { data: d } = await api.get("/dashboard/overview", { params: { branch_id: branchId } });
       setData(d);
     } finally { setLoading(false); }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    if (!isBranch) {
+      api.get("/branches").then((r) => setBranches(r.data)).catch(() => {});
+    }
+  }, [isBranch]);
+  useEffect(() => { load(); /* eslint-disable-next-line */ }, [branchId]);
 
   const runSearch = async (e) => {
     e?.preventDefault?.();
@@ -53,9 +64,28 @@ export default function Dashboard() {
   return (
     <div className="space-y-4" data-testid="dashboard-page">
       {/* Header actions */}
-      <div className="flex items-center justify-between -mt-2">
-        <div />
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between -mt-2 flex-wrap gap-3">
+        <div>
+          {isBranch && (
+            <div className="inline-flex items-center gap-2 bg-[color:var(--brand-navy)] text-white px-3 py-1.5 rounded-md text-xs font-semibold">
+              <Store className="h-3.5 w-3.5" />
+              Branch: {currentUser?.name}
+            </div>
+          )}
+        </div>
+        <div className="flex items-center gap-3 flex-wrap">
+          {!isBranch && branches.length > 0 && (
+            <Select value={branchId} onValueChange={setBranchId}>
+              <SelectTrigger className="h-8 w-56 text-xs" data-testid="dash-branch-filter">
+                <Store className="h-3.5 w-3.5 mr-1.5 text-slate-500" />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="bg-white">
+                <SelectItem value="all">— All Branches —</SelectItem>
+                {branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          )}
           <div className="text-[11px] text-slate-500 hidden sm:block">
             Last updated: <span className="font-mono-num text-slate-700">{lastUpdated || "—"}</span>
           </div>

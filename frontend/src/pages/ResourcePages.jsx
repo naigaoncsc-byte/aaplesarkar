@@ -126,15 +126,17 @@ export const Branches = makeResourcePage({
   columns: [
     { key: "name", label: "Branch Name" },
     { key: "code", label: "Code", mono: true },
-    { key: "address", label: "Address" },
+    { key: "email", label: "Login Email", mono: true },
     { key: "phone", label: "Phone", mono: true },
     { key: "active", label: "Status" },
   ],
   fields: [
     { name: "name", label: "Branch Name", required: true },
     { name: "code", label: "Code" },
-    { name: "address", label: "Address" },
+    { name: "email", label: "Login Email", type: "email" },
+    { name: "password", label: "Password (leave blank to keep)", type: "password" },
     { name: "phone", label: "Phone" },
+    { name: "address", label: "Address", type: "textarea", full: true },
     { name: "active", label: "Status", type: "boolean" },
   ],
 });
