@@ -41,7 +41,7 @@ MODULES = [
     "Daily Login Service", "Daily In/Out", "Service", "Receipt", "Customer",
     "Agent", "MIS Report", "Master", "Company", "Role Permission", "User",
 ]
-ACTIONS = ["view", "add", "edit", "delete", "print", "message", "email"]
+ACTIONS = ["view", "add", "edit", "delete", "print", "message", "email", "deliver", "import"]
 
 def default_permissions() -> Dict[str, Dict[str, bool]]:
     return {m: {a: False for a in ACTIONS} for m in MODULES}
@@ -1016,6 +1016,168 @@ async def report_operator_wise(
         })
     rows.sort(key=lambda r: r["pending_count"] + r["in_progress_count"], reverse=True)
     return {"range": {"from": df, "to": dt, "label": rng}, "rows": rows}
+
+# ---------- MARK DELIVERED / STATUS ----------
+@api.patch("/receipts/{item_id}/status")
+async def patch_receipt_status(item_id: str, body: Dict[str, Any], user: dict = Depends(get_current_user)):
+    status = body.get("status")
+    if status not in STATUSES:
+        raise HTTPException(400, f"Invalid status. Must be one of {STATUSES}")
+    r = await db.receipts.update_one({"id": item_id}, {"$set": {"status": status}})
+    if r.matched_count == 0:
+        raise HTTPException(404, "Receipt not found")
+    doc = await db.receipts.find_one({"id": item_id})
+    return clean_doc(doc)
+
+# ---------- OUTSTANDING BALANCES ----------
+@api.get("/customers/{cust_id}/outstanding")
+async def customer_outstanding(cust_id: str, user: dict = Depends(get_current_user)):
+    query: Dict[str, Any] = {"customer_id": cust_id, "balance": {"$gt": 0}}
+    query = branch_scope_query(user, query)
+    docs = await db.receipts.find(query).sort("doc_date", -1).to_list(500)
+    return [clean_doc(d) for d in docs]
+
+@api.get("/receipts/search-outstanding")
+async def search_outstanding(q: str = "", user: dict = Depends(get_current_user)):
+    """Search receipts with outstanding balance by customer name or mobile."""
+    if not q:
+        return []
+    query: Dict[str, Any] = {
+        "balance": {"$gt": 0},
+        "$or": [
+            {"customer_name": {"$regex": q, "$options": "i"}},
+            {"mobile": {"$regex": q, "$options": "i"}},
+            {"doc_no": {"$regex": q, "$options": "i"}},
+        ]
+    }
+    query = branch_scope_query(user, query)
+    docs = await db.receipts.find(query).sort("doc_date", -1).limit(50).to_list(50)
+    return [clean_doc(d) for d in docs]
+
+class BalancePayment(BaseModel):
+    parent_doc_id: str
+    paid_amount: float
+    payment_type: Optional[str] = ""
+    doc_date: Optional[str] = None
+    remark: Optional[str] = ""
+
+@api.post("/receipts/balance-payment")
+async def create_balance_payment(body: BalancePayment, user: dict = Depends(get_current_user)):
+    parent = await db.receipts.find_one({"id": body.parent_doc_id})
+    if not parent:
+        raise HTTPException(404, "Original service not found")
+    outstanding = float(parent.get("balance") or 0)
+    if outstanding <= 0:
+        raise HTTPException(400, "No outstanding balance on this service")
+    paid = float(body.paid_amount or 0)
+    if paid <= 0:
+        raise HTTPException(400, "Paid amount must be greater than zero")
+    if paid > outstanding + 0.01:
+        raise HTTPException(400, f"Paid amount cannot exceed outstanding balance (₹{outstanding:.2f})")
+
+    # Update parent balance
+    new_balance = max(0.0, outstanding - paid)
+    new_paid = float(parent.get("paid_amount") or 0) + paid
+    await db.receipts.update_one(
+        {"id": parent["id"]},
+        {"$set": {"balance": new_balance, "paid_amount": new_paid}},
+    )
+
+    # Create a linked payment receipt
+    doc = {
+        "id": new_id(),
+        "doc_no": (await _next_doc_no()).replace("CSC/", "CSC/R/"),
+        "doc_date": body.doc_date or datetime.now(timezone.utc).date().isoformat(),
+        "type": "Receipt",
+        "parent_doc_id": parent["id"],
+        "parent_doc_no": parent.get("doc_no"),
+        "customer_id": parent.get("customer_id", ""),
+        "customer_name": parent.get("customer_name", ""),
+        "mobile": parent.get("mobile", ""),
+        "service_id": parent.get("service_id", ""),
+        "service_name": parent.get("service_name", ""),
+        "agent_id": parent.get("agent_id", ""),
+        "agent_name": parent.get("agent_name", ""),
+        "branch_id": parent.get("branch_id", ""),
+        "branch_name": parent.get("branch_name", ""),
+        "payment_type": body.payment_type or "",
+        "amount": paid,
+        "advance": 0.0,
+        "paid_amount": paid,
+        "balance": new_balance,
+        "remark_1": body.remark or "",
+        "status": "Delivered" if new_balance == 0 else "Completed",
+        "active": True,
+        "operator": user.get("name") or user.get("email"),
+        "created_at": now_iso(),
+    }
+    await db.receipts.insert_one(doc.copy())
+    return {"payment": clean_doc(doc), "parent_new_balance": new_balance}
+
+# ---------- BULK EXCEL IMPORT ----------
+@api.post("/import/{resource}")
+async def import_excel(resource: str, request: Request, admin: dict = Depends(require_admin)):
+    from openpyxl import load_workbook
+    from fastapi import UploadFile
+    form = await request.form()
+    file = form.get("file")
+    if not file or not hasattr(file, "read"):
+        raise HTTPException(400, "No file uploaded")
+    content = await file.read()
+    try:
+        wb = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+    except Exception as e:
+        raise HTTPException(400, f"Invalid Excel file: {e}")
+    ws = wb.active
+    rows = list(ws.iter_rows(values_only=True))
+    if len(rows) < 2:
+        raise HTTPException(400, "Excel is empty")
+    headers = [str(h or "").strip().lower().replace(" ", "_") for h in rows[0]]
+
+    if resource == "customers":
+        col_map = {"account": "account", "name": "account", "customer": "account",
+                   "mobile": "mobile", "mobile_number": "mobile", "phone": "mobile",
+                   "email": "email", "gst": "gst", "pan": "pan", "fssai": "fssai",
+                   "cin": "cin", "owner": "owner", "display_name": "display_name",
+                   "address": "address"}
+        col = "customers"
+    elif resource == "agents":
+        col_map = {"name": "name", "agent": "name", "mobile": "mobile", "mobile_number": "mobile",
+                   "phone": "mobile", "email": "email"}
+        col = "agents"
+    else:
+        raise HTTPException(400, "Import supported only for 'customers' or 'agents'")
+
+    inserted = 0
+    skipped = 0
+    errors: List[str] = []
+    for idx, row in enumerate(rows[1:], start=2):
+        record: Dict[str, Any] = {}
+        for h, v in zip(headers, row):
+            k = col_map.get(h)
+            if k and v is not None:
+                record[k] = str(v).strip() if not isinstance(v, (int, float)) else v
+        # Required field
+        key_field = "account" if resource == "customers" else "name"
+        if not record.get(key_field):
+            skipped += 1
+            continue
+        # Mobile validation
+        mobile = str(record.get("mobile") or "").strip().replace(" ", "")
+        if mobile:
+            mobile = "".join(ch for ch in mobile if ch.isdigit())[-10:]
+            if len(mobile) != 10:
+                errors.append(f"Row {idx}: invalid mobile — {record.get('mobile')}")
+                skipped += 1
+                continue
+            record["mobile"] = mobile
+        record["id"] = new_id()
+        record["active"] = True
+        record["created_at"] = now_iso()
+        await db[col].insert_one(record)
+        inserted += 1
+
+    return {"inserted": inserted, "skipped": skipped, "errors": errors[:20]}
 
 # ---------- Root ----------
 @api.get("/")

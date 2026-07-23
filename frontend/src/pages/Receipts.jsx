@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import api, { formatErr } from "@/lib/api";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
-import { Pencil, Trash2, Plus } from "lucide-react";
+import { usePermission } from "@/lib/permissions";
+import { Pencil, Trash2, Plus, PackageCheck, IndianRupee, Search, Save } from "lucide-react";
 import { PageToolbar, EmptyState } from "@/components/PageToolbar";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -61,10 +62,13 @@ function QuickAddDialog({ open, setOpen, title, nameLabel, onSave }) {
 
 export default function Receipts() {
   const { user: currentUser } = useAuth();
+  const canDeliver = usePermission("Receipt", "deliver");
+  const canAdd = usePermission("Receipt", "add");
   const [rows, setRows] = useState([]);
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [balanceOpen, setBalanceOpen] = useState(false);
   const [customers, setCustomers] = useState([]);
   const [agents, setAgents] = useState([]);
   const [services, setServices] = useState([]);
@@ -189,6 +193,14 @@ export default function Receipts() {
     } catch (e) { toast.error(formatErr(e?.response?.data?.detail)); }
   };
 
+  const markDelivered = async (r) => {
+    try {
+      await api.patch(`/receipts/${r.id}/status`, { status: "Delivered" });
+      toast.success(`Marked ${r.doc_no} as Delivered`);
+      await load();
+    } catch (e) { toast.error(formatErr(e?.response?.data?.detail)); }
+  };
+
   const inr = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
   return (
@@ -199,6 +211,16 @@ export default function Receipts() {
         exportName="receipts"
         searchValue={q}
         onSearchChange={setQ}
+        extra={
+          <Button
+            type="button"
+            onClick={() => setBalanceOpen(true)}
+            className="h-9 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+            data-testid="collect-balance-btn"
+          >
+            <IndianRupee className="h-4 w-4 mr-1.5" /> Collect Balance
+          </Button>
+        }
       />
       <div className="bg-white border border-slate-200 rounded-md overflow-hidden">
         <div className="overflow-x-auto">
@@ -248,6 +270,14 @@ export default function Receipts() {
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex justify-end gap-1">
+                      {canDeliver && r.status === "Completed" && (
+                        <button
+                          data-testid="mark-delivered-btn"
+                          onClick={() => markDelivered(r)}
+                          className="p-1.5 hover:bg-purple-50 rounded text-purple-700"
+                          title="Mark as Delivered"
+                        ><PackageCheck className="h-4 w-4" /></button>
+                      )}
                       <button data-testid="edit-btn" onClick={() => { setEditing(r); setOpen(true); }} className="p-1.5 hover:bg-slate-100 rounded text-[color:var(--brand-teal)]"><Pencil className="h-4 w-4" /></button>
                       <button data-testid="delete-btn" onClick={() => del(r)} className="p-1.5 hover:bg-red-50 rounded text-red-600"><Trash2 className="h-4 w-4" /></button>
                     </div>
@@ -358,6 +388,12 @@ export default function Receipts() {
         nameLabel="Agent Name"
         onSave={quickAddAgent}
       />
+      <CollectBalanceDialog
+        open={balanceOpen}
+        setOpen={setBalanceOpen}
+        ptypes={ptypes}
+        onDone={load}
+      />
     </div>
   );
 }
@@ -447,5 +483,194 @@ function SelectField({ label, value, onChange, options, required, placeholder, t
         </SelectContent>
       </Select>
     </div>
+  );
+}
+
+
+function CollectBalanceDialog({ open, setOpen, ptypes, onDone }) {
+  const [q, setQ] = useState("");
+  const [results, setResults] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [paid, setPaid] = useState(0);
+  const [payment, setPayment] = useState("");
+  const [remark, setRemark] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [docDate, setDocDate] = useState(new Date().toISOString().slice(0, 10));
+
+  useEffect(() => {
+    if (open) {
+      setQ(""); setResults([]); setSelected(null);
+      setPaid(0); setPayment(""); setRemark("");
+      setDocDate(new Date().toISOString().slice(0, 10));
+    }
+  }, [open]);
+
+  const search = async () => {
+    if (!q.trim()) return;
+    try {
+      const { data } = await api.get("/receipts/search-outstanding", { params: { q } });
+      setResults(data);
+      if (data.length === 0) toast.info("No outstanding balances match your search");
+    } catch (e) { toast.error(formatErr(e?.response?.data?.detail)); }
+  };
+
+  const outstanding = Number(selected?.balance || 0);
+  const balanceLeft = Math.max(0, outstanding - Number(paid || 0));
+
+  const save = async (e) => {
+    e.preventDefault();
+    if (!selected) { toast.error("Select an outstanding service first"); return; }
+    if (Number(paid) <= 0) { toast.error("Paid amount must be greater than zero"); return; }
+    if (Number(paid) > outstanding + 0.01) { toast.error("Paid cannot exceed outstanding"); return; }
+    setSaving(true);
+    try {
+      await api.post("/receipts/balance-payment", {
+        parent_doc_id: selected.id,
+        paid_amount: Number(paid),
+        payment_type: payment,
+        doc_date: docDate,
+        remark,
+      });
+      toast.success(`Balance payment of ${paid} recorded`);
+      setOpen(false);
+      onDone && onDone();
+    } catch (err) {
+      toast.error(formatErr(err?.response?.data?.detail));
+    } finally { setSaving(false); }
+  };
+
+  const inr = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent className="max-w-2xl bg-white" data-testid="collect-balance-dialog">
+        <DialogHeader>
+          <DialogTitle className="font-display text-2xl tracking-tight">Collect Balance Payment</DialogTitle>
+        </DialogHeader>
+
+        {/* Search */}
+        <div className="space-y-1.5">
+          <Label className="text-xs font-semibold uppercase tracking-wider">Search by Customer Name / Mobile / Doc No</Label>
+          <div className="flex gap-2">
+            <Input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); search(); } }}
+              placeholder="e.g. Amit or 9876543210"
+              className="h-10 flex-1"
+              data-testid="balance-search-input"
+              autoFocus
+            />
+            <Button type="button" onClick={search} className="h-10 bg-[color:var(--brand-navy)] hover:bg-[color:var(--brand-navy-2)] text-white" data-testid="balance-search-btn">
+              <Search className="h-4 w-4 mr-1.5" /> Search
+            </Button>
+          </div>
+        </div>
+
+        {/* Results dropdown */}
+        {results.length > 0 && !selected && (
+          <div className="border border-slate-200 rounded-md max-h-56 overflow-y-auto bg-white" data-testid="balance-results">
+            {results.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => { setSelected(r); setPaid(r.balance); }}
+                className="w-full text-left px-3 py-2 hover:bg-slate-50 border-b border-slate-100 last:border-0"
+                data-testid={`balance-result-${r.id}`}
+              >
+                <div className="flex items-baseline justify-between gap-3">
+                  <div>
+                    <div className="font-semibold text-slate-800 text-sm">{r.customer_name} <span className="font-mono-num text-slate-500 text-xs">({r.mobile})</span></div>
+                    <div className="text-xs text-slate-500">
+                      <span className="font-mono-num">{r.doc_no}</span> • {r.service_name} • {r.doc_date}
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-[9px] uppercase tracking-widest text-slate-500 font-semibold">Outstanding</div>
+                    <div className="font-mono-num font-bold text-red-600">{inr(r.balance)}</div>
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Selected + Form */}
+        {selected && (
+          <form onSubmit={save} className="space-y-4 border-t border-slate-200 pt-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold uppercase tracking-wider">Document No</Label>
+                <Input value="AUTO" disabled className="h-10 bg-slate-50 font-mono-num text-slate-500" />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold uppercase tracking-wider">Date <span className="text-red-500">*</span></Label>
+                <Input type="date" required value={docDate} onChange={(e) => setDocDate(e.target.value)} className="h-10" data-testid="balance-date" />
+              </div>
+              <div className="col-span-2 space-y-1.5">
+                <Label className="text-xs font-semibold uppercase tracking-wider">Service <span className="text-red-500">*</span></Label>
+                <Input
+                  value={`${selected.doc_no} — ${selected.customer_name} (${selected.mobile})`}
+                  disabled
+                  className="h-10 bg-slate-50 font-mono-num text-slate-700"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold uppercase tracking-wider">Outstanding</Label>
+                <div className="h-10 flex items-center px-3 bg-slate-100 rounded-md border border-slate-200 font-mono-num font-bold text-red-600" data-testid="balance-outstanding">
+                  {inr(outstanding)}
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold uppercase tracking-wider">Payment Type <span className="text-red-500">*</span></Label>
+                <Select value={payment} onValueChange={setPayment}>
+                  <SelectTrigger className="h-10" data-testid="balance-payment-type"><SelectValue placeholder="--- Select Payment Type ---" /></SelectTrigger>
+                  <SelectContent className="bg-white">
+                    {ptypes.map((p) => <SelectItem key={p.id} value={p.payment_type}>{p.payment_type}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold uppercase tracking-wider">Paid <span className="text-red-500">*</span></Label>
+                <div className="relative">
+                  <Input
+                    type="number"
+                    step="0.01"
+                    required
+                    value={paid}
+                    onChange={(e) => setPaid(e.target.value)}
+                    className="h-10 pr-9 border-emerald-400 ring-emerald-200 focus:ring-emerald-300"
+                    data-testid="balance-paid"
+                  />
+                  {Number(paid) > 0 && Number(paid) <= outstanding && (
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-600">✓</span>
+                  )}
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold uppercase tracking-wider">Balance</Label>
+                <div className={`h-10 flex items-center justify-between px-3 rounded-md border font-mono-num font-bold ${
+                  balanceLeft === 0 ? "bg-emerald-50 border-emerald-300 text-emerald-700"
+                  : "bg-white border-emerald-300 text-slate-800"
+                }`} data-testid="balance-remaining">
+                  {inr(balanceLeft)}
+                  {balanceLeft === 0 && <span className="text-emerald-600">✓</span>}
+                </div>
+              </div>
+              <div className="col-span-2 space-y-1.5">
+                <Label className="text-xs font-semibold uppercase tracking-wider">Remark</Label>
+                <Input value={remark} onChange={(e) => setRemark(e.target.value)} className="h-10" data-testid="balance-remark" />
+              </div>
+            </div>
+            <DialogFooter className="flex gap-2">
+              <Button type="button" variant="outline" onClick={() => setSelected(null)} className="bg-slate-500 hover:bg-slate-600 text-white border-0">Change Service</Button>
+              <Button type="submit" disabled={saving} className="bg-[color:var(--brand-navy)] hover:bg-[color:var(--brand-navy-2)] text-white font-semibold" data-testid="balance-save">
+                <Save className="h-4 w-4 mr-1.5" /> Save Payment
+              </Button>
+            </DialogFooter>
+          </form>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

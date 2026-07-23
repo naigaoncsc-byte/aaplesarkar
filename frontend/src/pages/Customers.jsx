@@ -4,8 +4,11 @@ import { toast } from "sonner";
 import { Pencil, Trash2 } from "lucide-react";
 import { PageToolbar, EmptyState, StatusPill } from "@/components/PageToolbar";
 import CrudDialog from "@/components/CrudDialog";
+import ImportButton from "@/components/ImportButton";
+import { usePermission } from "@/lib/permissions";
 
 export default function Customers() {
+  const canImport = usePermission("Customer", "import");
   const [rows, setRows] = useState([]);
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
@@ -61,6 +64,7 @@ export default function Customers() {
         exportName="customers"
         searchValue={q}
         onSearchChange={setQ}
+        extra={canImport ? <ImportButton resource="customers" onDone={load} /> : null}
       />
       <div className="bg-white border border-slate-200 rounded-md overflow-hidden">
         <div className="overflow-x-auto">

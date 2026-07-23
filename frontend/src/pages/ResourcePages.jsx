@@ -4,9 +4,12 @@ import { toast } from "sonner";
 import { Pencil, Trash2 } from "lucide-react";
 import { PageToolbar, EmptyState, StatusPill } from "@/components/PageToolbar";
 import CrudDialog from "@/components/CrudDialog";
+import ImportButton from "@/components/ImportButton";
+import { usePermission } from "@/lib/permissions";
 
-export function makeResourcePage({ resource, testid, title, columns, fields, exportName }) {
+export function makeResourcePage({ resource, testid, title, columns, fields, exportName, importable, permissionModule }) {
   return function ResourcePage() {
+    const canImport = usePermission(permissionModule || title, "import");
     const [rows, setRows] = useState([]);
     const [q, setQ] = useState("");
     const [open, setOpen] = useState(false);
@@ -93,6 +96,8 @@ export const Agents = makeResourcePage({
   resource: "agents",
   testid: "agents-page",
   title: "Agent",
+  importable: true,
+  permissionModule: "Agent",
   columns: [
     { key: "name", label: "Name" },
     { key: "mobile", label: "Mobile Number", mono: true },
