@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import api, { formatErr } from "@/lib/api";
 import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
 import { Pencil, Trash2, Plus } from "lucide-react";
 import { PageToolbar, EmptyState } from "@/components/PageToolbar";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -54,6 +55,7 @@ function QuickAddDialog({ open, setOpen, title, nameLabel, onSave }) {
 }
 
 export default function Receipts() {
+  const { user: currentUser } = useAuth();
   const [rows, setRows] = useState([]);
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
@@ -63,17 +65,20 @@ export default function Receipts() {
   const [services, setServices] = useState([]);
   const [ptypes, setPtypes] = useState([]);
   const [users, setUsers] = useState([]);
+  const [branches, setBranches] = useState([]);
 
   const load = async () => {
-    const [r, c, a, s, p, u] = await Promise.all([
+    const [r, c, a, s, p, u, b] = await Promise.all([
       api.get("/receipts", { params: q ? { q } : {} }),
       api.get("/customers"),
       api.get("/agents"),
       api.get("/services"),
       api.get("/payment-types"),
       api.get("/users").catch(() => ({ data: [] })),
+      api.get("/branches").catch(() => ({ data: [] })),
     ]);
-    setRows(r.data); setCustomers(c.data); setAgents(a.data); setServices(s.data); setPtypes(p.data); setUsers(u.data);
+    setRows(r.data); setCustomers(c.data); setAgents(a.data); setServices(s.data);
+    setPtypes(p.data); setUsers(u.data); setBranches(b.data);
   };
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [q]);
 
@@ -89,7 +94,10 @@ export default function Receipts() {
     remark_1: "", remark_2: "", remark_3: "",
     status: "Pending",
     active: true,
-    operator: "",
+    operator: currentUser?.name || currentUser?.email || "",
+    supervisor: "",
+    branch_id: "",
+    branch_name: "",
   };
   const [form, setForm] = useState(empty);
   const [addCustomerOpen, setAddCustomerOpen] = useState(false);
@@ -136,12 +144,14 @@ export default function Receipts() {
     const cust = customers.find((c) => c.id === form.customer_id);
     const svc = services.find((s) => s.id === form.service_id);
     const ag = agents.find((a) => a.id === form.agent_id);
+    const br = branches.find((b) => b.id === form.branch_id);
     const payload = {
       ...form,
       customer_name: cust?.account || form.customer_name || "",
       mobile: cust?.mobile || form.mobile || "",
       service_name: svc?.name || form.service_name || "",
       agent_name: ag?.name || form.agent_name || "",
+      branch_name: br?.name || form.branch_name || "",
       amount: Number(form.amount || 0),
       fee: Number(form.fee || 0),
       advance: Number(form.advance || 0),
@@ -285,11 +295,16 @@ export default function Receipts() {
 
             <div className="md:col-span-3">
               <Label className="text-xs font-semibold uppercase tracking-wider">Cash Denominations</Label>
-              <div className="mt-1.5 grid grid-cols-4 gap-3">
-                <F label="500" type="number" value={form.cur_500} onChange={(v) => set("cur_500", v)} noLabel testid="rec-cur500" />
-                <F label="200" type="number" value={form.cur_200} onChange={(v) => set("cur_200", v)} noLabel />
-                <F label="100" type="number" value={form.cur_100} onChange={(v) => set("cur_100", v)} noLabel />
-                <F label="50" type="number" value={form.cur_50} onChange={(v) => set("cur_50", v)} noLabel />
+              <div className="mt-1.5 grid grid-cols-2 md:grid-cols-4 gap-3">
+                <DenomInput denom="500" value={form.cur_500} onChange={(v) => set("cur_500", v)} testid="rec-cur500" />
+                <DenomInput denom="200" value={form.cur_200} onChange={(v) => set("cur_200", v)} testid="rec-cur200" />
+                <DenomInput denom="100" value={form.cur_100} onChange={(v) => set("cur_100", v)} testid="rec-cur100" />
+                <DenomInput denom="50" value={form.cur_50} onChange={(v) => set("cur_50", v)} testid="rec-cur50" />
+              </div>
+              <div className="mt-2 text-xs text-slate-500 text-right">
+                Cash Total: <span className="font-mono-num font-bold text-slate-800">
+                  ₹{(Number(form.cur_500 || 0) * 500 + Number(form.cur_200 || 0) * 200 + Number(form.cur_100 || 0) * 100 + Number(form.cur_50 || 0) * 50).toLocaleString("en-IN")}
+                </span>
               </div>
             </div>
 
@@ -299,10 +314,13 @@ export default function Receipts() {
 
             <SelectField label="Status" required value={form.status} onChange={(v) => set("status", v)} options={["Pending", "In Progress", "Completed"].map(s => ({ value: s, label: s }))} testid="rec-status" />
             <SelectField label="Active" required value={form.active ? "true" : "false"} onChange={(v) => set("active", v === "true")} options={[{ value: "true", label: "Yes" }, { value: "false", label: "No" }]} />
-            <SelectField label="Operator" required value={form.operator} onChange={(v) => set("operator", v)} options={users.map(u => ({ value: u.name, label: u.name }))} placeholder="--- Select User ---" />
+            <SelectField label="Branch" required value={form.branch_id} onChange={(v) => set("branch_id", v)} options={branches.map(b => ({ value: b.id, label: b.name }))} placeholder="--- Select Branch ---" testid="rec-branch" />
 
-            <div className="md:col-span-3">
-              <Label className="text-xs font-semibold uppercase tracking-wider">Entry Type</Label>
+            <SelectField label="Operator (Worker)" required value={form.operator} onChange={(v) => set("operator", v)} options={users.map(u => ({ value: u.name, label: `${u.name} — ${u.role}` }))} placeholder="--- Select Operator ---" testid="rec-operator" />
+            <SelectField label="Supervisor (Manager)" value={form.supervisor} onChange={(v) => set("supervisor", v)} options={users.map(u => ({ value: u.name, label: `${u.name} — ${u.role}` }))} placeholder="--- Select Supervisor ---" testid="rec-supervisor" />
+
+            <div>
+              <Label className="text-xs font-semibold uppercase tracking-wider">Entry Type <span className="text-red-500">*</span></Label>
               <Select value={form.type} onValueChange={(v) => set("type", v)}>
                 <SelectTrigger className="h-10 mt-1.5" data-testid="rec-type"><SelectValue /></SelectTrigger>
                 <SelectContent className="bg-white">
@@ -388,6 +406,27 @@ function F({ label, value, onChange, type = "text", required, disabled, noLabel,
     </div>
   );
 }
+
+function DenomInput({ denom, value, onChange, testid }) {
+  return (
+    <div className="flex items-center h-10 border border-slate-300 rounded-md overflow-hidden bg-white focus-within:ring-2 focus-within:ring-[color:var(--brand-teal)]/40 focus-within:border-[color:var(--brand-teal)]">
+      <div className="h-full px-3 flex items-center justify-center font-bold text-sm text-white shrink-0 min-w-[64px]" style={{ background: "var(--brand-navy)" }}>
+        <span className="font-mono-num">₹{denom}</span>
+      </div>
+      <input
+        type="number"
+        min="0"
+        value={value ?? 0}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="flex-1 h-full px-3 outline-none text-right font-mono-num text-slate-800 min-w-0"
+        placeholder="0"
+        data-testid={testid}
+      />
+      <div className="h-full px-2 text-[10px] uppercase tracking-wider text-slate-400 border-l border-slate-200 flex items-center bg-slate-50">Qty</div>
+    </div>
+  );
+}
+
 
 function SelectField({ label, value, onChange, options, required, placeholder, testid }) {
   return (

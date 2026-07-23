@@ -6,7 +6,7 @@ import Layout from "@/components/Layout";
 import Login from "@/pages/Login";
 import Dashboard from "@/pages/Dashboard";
 import Customers from "@/pages/Customers";
-import { Agents, Services, PaymentTypes, DailyStatus } from "@/pages/ResourcePages";
+import { Agents, Services, PaymentTypes, DailyStatus, Branches } from "@/pages/ResourcePages";
 import Receipts from "@/pages/Receipts";
 import MISReport from "@/pages/MISReport";
 import Company from "@/pages/Company";
@@ -48,6 +48,7 @@ function App() {
             <Route path="daily-status" element={<DailyStatus />} />
             <Route path="mis-report" element={<MISReport />} />
             <Route path="payment-types" element={<PaymentTypes />} />
+            <Route path="branches" element={<Branches />} />
             <Route path="company" element={<AdminOnly><Company /></AdminOnly>} />
             <Route path="users" element={<AdminOnly><Users /></AdminOnly>} />
             <Route path="role-permissions" element={<AdminOnly><RolePermissions /></AdminOnly>} />

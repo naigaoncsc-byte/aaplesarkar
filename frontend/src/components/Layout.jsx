@@ -12,6 +12,7 @@ const TITLES = {
   "/daily-status": "Daily Status",
   "/mis-report": "MIS Report",
   "/payment-types": "Payment Type",
+  "/branches": "Branches",
   "/company": "Company Info",
   "/users": "Staff / Users",
   "/role-permissions": "Role Permissions",

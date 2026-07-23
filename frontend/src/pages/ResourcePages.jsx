@@ -95,16 +95,12 @@ export const Agents = makeResourcePage({
   title: "Agent",
   columns: [
     { key: "name", label: "Name" },
-    { key: "mobile", label: "Mobile", mono: true },
-    { key: "email", label: "Email" },
-    { key: "commission_pct", label: "Commission %", mono: true },
+    { key: "mobile", label: "Mobile Number", mono: true },
     { key: "active", label: "Status" },
   ],
   fields: [
     { name: "name", label: "Name", required: true },
-    { name: "mobile", label: "Mobile" },
-    { name: "email", label: "Email", type: "email" },
-    { name: "commission_pct", label: "Commission %", type: "number" },
+    { name: "mobile", label: "Mobile Number", required: true },
     { name: "active", label: "Status", type: "boolean" },
   ],
 });
@@ -115,16 +111,30 @@ export const Services = makeResourcePage({
   title: "Service",
   columns: [
     { key: "name", label: "Service Name" },
-    { key: "code", label: "Code", mono: true },
-    { key: "rate", label: "Rate", mono: true },
-    { key: "sac_code", label: "SAC Code", mono: true },
     { key: "active", label: "Status" },
   ],
   fields: [
     { name: "name", label: "Service Name", required: true },
+    { name: "active", label: "Status", type: "boolean" },
+  ],
+});
+
+export const Branches = makeResourcePage({
+  resource: "branches",
+  testid: "branches-page",
+  title: "Branch",
+  columns: [
+    { key: "name", label: "Branch Name" },
+    { key: "code", label: "Code", mono: true },
+    { key: "address", label: "Address" },
+    { key: "phone", label: "Phone", mono: true },
+    { key: "active", label: "Status" },
+  ],
+  fields: [
+    { name: "name", label: "Branch Name", required: true },
     { name: "code", label: "Code" },
-    { name: "rate", label: "Rate", type: "number" },
-    { name: "sac_code", label: "SAC Code" },
+    { name: "address", label: "Address" },
+    { name: "phone", label: "Phone" },
     { name: "active", label: "Status", type: "boolean" },
   ],
 });

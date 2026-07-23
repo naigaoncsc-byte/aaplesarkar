@@ -158,6 +158,16 @@ class Service(BaseModel):
     active: bool = True
     created_at: str = Field(default_factory=now_iso)
 
+class Branch(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=new_id)
+    name: str
+    code: Optional[str] = ""
+    address: Optional[str] = ""
+    phone: Optional[str] = ""
+    active: bool = True
+    created_at: str = Field(default_factory=now_iso)
+
 class PaymentType(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=new_id)
@@ -199,7 +209,10 @@ class Receipt(BaseModel):
     remark: Optional[str] = ""    # legacy
     status: Optional[str] = "Pending"  # Pending | In Progress | Completed
     active: bool = True
-    operator: Optional[str] = ""
+    operator: Optional[str] = ""      # Worker (does the service)
+    supervisor: Optional[str] = ""    # Supervisor (collects & manages)
+    branch_id: Optional[str] = ""
+    branch_name: Optional[str] = ""
     created_at: str = Field(default_factory=now_iso)
 
 class DailyStatus(BaseModel):
@@ -427,6 +440,23 @@ async def update_ptype(item_id: str, body: PaymentType, user: dict = Depends(get
 @api.delete("/payment-types/{item_id}")
 async def delete_ptype(item_id: str, user: dict = Depends(get_current_user)):
     return await delete_col("payment_types", item_id)
+
+# ---------- BRANCH ----------
+@api.get("/branches")
+async def list_branches(user: dict = Depends(get_current_user)):
+    return await list_col("branches")
+
+@api.post("/branches")
+async def create_branch(body: Branch, user: dict = Depends(get_current_user)):
+    return await insert_col("branches", body)
+
+@api.put("/branches/{item_id}")
+async def update_branch(item_id: str, body: Branch, user: dict = Depends(get_current_user)):
+    return await update_col("branches", item_id, body.model_dump(exclude={"id"}))
+
+@api.delete("/branches/{item_id}")
+async def delete_branch(item_id: str, user: dict = Depends(get_current_user)):
+    return await delete_col("branches", item_id)
 
 # ---------- RECEIPT ----------
 async def _next_doc_no() -> str:
@@ -782,6 +812,13 @@ async def startup():
     # Seed a default company
     if await db.company.find_one({"id": "company"}) is None:
         await db.company.insert_one(Company().model_dump())
+    # Seed a default branch
+    if await db.branches.count_documents({}) == 0:
+        await db.branches.insert_one({
+            "id": new_id(), "name": "MAIN BRANCH", "code": "MAIN",
+            "address": "", "phone": "", "active": True,
+            "created_at": now_iso(),
+        })
 
 @app.on_event("shutdown")
 async def shutdown():
