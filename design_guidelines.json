@@ -1,0 +1,99 @@
+{
+  "theme_and_identity": {
+    "brand_name": "SHREESAMARTH CONSULTANCY",
+    "theme": "Light Theme Preferred (High contrast business UI). Do not use dark colors as gradients.",
+    "vibe": "Professional business software, authoritative, crisp, and functional. Avoid standard generic 'SaaS blue' or purple gradients on white. We are mixing Archetype 4 (Swiss & High Contrast) for structure and density with Archetype 1 (Organic & Earthy) for warmth and sophistication.",
+    "core_aesthetic": "Data-heavy but modern. Clean forms, bento-style layout for dashboard overview, and a striking, distinctive permission matrix grid."
+  },
+  "typography": {
+    "rules": "Avoid Inter/Roboto. Use an authoritative pairing.",
+    "heading_font": "Chivo",
+    "body_font": "IBM Plex Sans",
+    "hierarchy": {
+      "h1": "text-3xl sm:text-4xl tracking-tight font-black",
+      "h2": "text-2xl sm:text-3xl tracking-tight font-bold",
+      "h3": "text-xl sm:text-2xl font-bold",
+      "body": "text-sm text-slate-700",
+      "labels": "text-xs font-semibold tracking-wider uppercase text-slate-500"
+    }
+  },
+  "colors": {
+    "strategy": "Deep Navy for sidebar/structure. Off-white for main background to reduce eye strain. Muted Teal and Warm Ochre for accents. No full-screen gradients.",
+    "backgrounds": {
+      "sidebar": "bg-[#0A1124]",
+      "main_canvas": "bg-[#F3F4F6]",
+      "surface_cards": "bg-white",
+      "surface_hover": "hover:bg-slate-50"
+    },
+    "text": {
+      "primary": "text-slate-900",
+      "secondary": "text-slate-500",
+      "on_dark": "text-white/90",
+      "on_dark_muted": "text-white/60"
+    },
+    "accents": {
+      "primary": "bg-[#186A65] hover:bg-[#135450] text-white",
+      "secondary": "bg-[#C87A2C] hover:bg-[#B06722] text-white",
+      "borders": "border-slate-200"
+    }
+  },
+  "layout_and_spacing": {
+    "structure": "Fixed left sidebar navigation. Top header with brand, user profile, logout. Scrollable main content area.",
+    "spacing_scale": "Dense but readable. Tables use p-2 or p-3. Dashboard cards use p-6.",
+    "dashboard_grid": "Bento-style layout. Base Grid: grid-cols-1 md:grid-cols-4. Gap Strategy: gap-4 or gap-6. Summary widgets span 1 col, main charts/tables span 2 or 3 cols.",
+    "surfaces": "Cards should be 'Cardless' or have max 8px border-radius (rounded-lg) with crisp 1px borders (border-slate-200) and very subtle or no shadow (shadow-sm max)."
+  },
+  "components_strategy": {
+    "tables": "Data-dense. Use IBM Plex Sans for tabular numbers. Sticky headers with bg-slate-100. Rows hover state (hover:bg-slate-50). Actions (Edit/Delete) should be icons on the right. 1px borders.",
+    "permission_matrix": "Grid layout. Sticky first column (Modules). Instead of native checkboxes, use custom toggle chips or styled checkboxes. High contrast when checked (Teal bg).",
+    "forms": "Clean, structured. Use Grid layout for form fields. Inputs with subtle borders, focus rings (focus:ring-[#186A65]).",
+    "buttons": "Sharp or slightly rounded (rounded-md). No pills unless for status badges. Solid primary color for main actions.",
+    "sidebar_nav": "Dark theme (bg-[#0A1124]). Active link has a left border highlight (border-l-4 border-[#C87A2C]) and slightly lighter background (bg-white/5)."
+  },
+  "motion": {
+    "rules": "Minimalist. Focus on micro-interactions for feedback.",
+    "hover_states": "Buttons translate slightly or change color. Table rows highlight. Sidebar links brighten.",
+    "transitions": "Use specific transition properties. Example: transition-colors duration-200, transition-transform duration-200."
+  },
+  "accessibility": {
+    "contrast": "Ensure text meets APCA/WCAG standards. Do NOT use transparent backgrounds for dropdowns or modals.",
+    "focus": "All interactive elements must have visible focus rings."
+  },
+  "media": {
+    "icons": "Use lucide-react. Ensure icons align well with dense text.",
+    "images": [
+      {
+        "category": "User Avatars",
+        "url": "https://images.pexels.com/photos/30426363/pexels-photo-30426363.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Professional avatar for user/staff profile."
+      },
+      {
+        "category": "Company Banner / Login Background",
+        "url": "https://images.unsplash.com/photo-1487958449943-2429e8be8625?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzNzl8MHwxfHNlYXJjaHwyfHxtb2Rlcm4lMjBhcmNoaXRlY3R1cmUlMjBidWlsZGluZ3xlbnwwfHx8fDE3ODQ4Mjk2MTh8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Modern architecture building for login page background or company profile."
+      }
+    ]
+  },
+  "testing_attributes": {
+    "rules": "All interactive and key informational elements MUST include a data-testid attribute to facilitate robust automated testing.",
+    "convention": "kebab-case, role-based. Example: data-testid='login-submit-button', data-testid='customer-table-row', data-testid='module-permission-checkbox'"
+  },
+  "instructions_to_main_agent": [
+    "You are building a dense, professional CRM. Avoid 'AI-slop' spacing and massive fonts. Use dense table designs.",
+    "Ensure the sidebar is dark navy (bg-[#0A1124]) and main background is off-white (bg-[#F3F4F6]).",
+    "Use Chivo for headings and IBM Plex Sans for body text. Make sure tabular data looks perfectly aligned.",
+    "Do NOT center align the app container. Left-align dense content.",
+    "Implement the Permission Matrix as a grid (Modules on left, Actions across top). Use distinct styling for checked states.",
+    "Build the dashboard using a bento-grid approach. Do not use generic purple/blue gradients anywhere.",
+    "Ensure Shadcn UI components are customized to match the sharp, professional business aesthetic (radius: 0.25rem to 0.5rem max).",
+    "Since project uses .js files, ensure all Shadcn components and customized logic is written in JS, not TSX."
+  ],
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "Prioritize using pre-existing components from src/components/ui when applicable.",
+    "Never apply universal transitions (e.g., transition: all).",
+    "Never center align the main app wrapper; always respect standard document flow.",
+    "Avoid AI assistant emojis in UI. Use professional icons.",
+    "Use sonner for toast notifications.",
+    "Always apply focus states and explicit hover states to interactive elements."
+  ]
+}
