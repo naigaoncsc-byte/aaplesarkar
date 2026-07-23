@@ -11,6 +11,7 @@ import Receipts from "@/pages/Receipts";
 import MISReport from "@/pages/MISReport";
 import Reports from "@/pages/Reports";
 import ReceiptView from "@/pages/ReceiptView";
+import { DailyAssignedService, DailyLoginService } from "@/pages/AssignedService";
 import Company from "@/pages/Company";
 import Users from "@/pages/Users";
 import RolePermissions from "@/pages/RolePermissions";
@@ -48,6 +49,8 @@ function App() {
             <Route path="agents" element={<Agents />} />
             <Route path="services" element={<Services />} />
             <Route path="receipts" element={<Receipts />} />
+            <Route path="daily-assigned-service" element={<DailyAssignedService />} />
+            <Route path="daily-login-service" element={<DailyLoginService />} />
             <Route path="daily-status" element={<DailyStatus />} />
             <Route path="mis-report" element={<MISReport />} />
             <Route path="reports" element={<Reports />} />

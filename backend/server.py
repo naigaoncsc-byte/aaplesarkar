@@ -1233,6 +1233,52 @@ async def public_receipt(item_id: str):
     }
     return {"receipt": safe, "issuer": issuer or {}}
 
+# ---------- DAILY ASSIGNED / LOGIN SERVICE ----------
+@api.get("/daily-assigned-service")
+async def daily_assigned_service(
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    rng: str = "Today",
+    operator: Optional[str] = None,
+    user: dict = Depends(get_current_user),
+):
+    """Services assigned to an operator during first-payment entry.
+    Branch users see only their branch. Non-admin users see only their own work by default."""
+    df, dt = _range_dates(rng, date_from, date_to)
+    query: Dict[str, Any] = {"doc_date": {"$gte": df, "$lte": dt}, "type": "Service"}
+    if operator and operator != "all":
+        query["operator"] = operator
+    elif user.get("role") not in ("admin", "branch"):
+        query["operator"] = user.get("name") or user.get("email")
+    query = branch_scope_query(user, query)
+    docs = await db.receipts.find(query).sort("created_at", -1).to_list(2000)
+    return [clean_doc(d) for d in docs]
+
+@api.get("/daily-login-service")
+async def daily_login_service(
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    rng: str = "Today",
+    operator: Optional[str] = None,
+    user: dict = Depends(get_current_user),
+):
+    """Assigned services that the operator has actioned — application_id filled
+    AND status moved to In Progress."""
+    df, dt = _range_dates(rng, date_from, date_to)
+    query: Dict[str, Any] = {
+        "doc_date": {"$gte": df, "$lte": dt},
+        "type": "Service",
+        "status": "In Progress",
+        "application_id": {"$nin": [None, ""]},
+    }
+    if operator and operator != "all":
+        query["operator"] = operator
+    elif user.get("role") not in ("admin", "branch"):
+        query["operator"] = user.get("name") or user.get("email")
+    query = branch_scope_query(user, query)
+    docs = await db.receipts.find(query).sort("created_at", -1).to_list(2000)
+    return [clean_doc(d) for d in docs]
+
 # ---------- Root ----------
 @api.get("/")
 async def root():

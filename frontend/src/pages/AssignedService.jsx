@@ -1,0 +1,216 @@
+import { useEffect, useState } from "react";
+import api, { formatErr } from "@/lib/api";
+import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { RefreshCw, Play, PackageCheck } from "lucide-react";
+
+const RANGES = ["Today", "Yesterday", "Last 7 Days", "Last 30 Days", "Custom"];
+
+// Reusable "assigned/login" listing page
+export function AssignedListPage({
+  endpoint, testid, title, subtitle, emptyLabel, showActionButton,
+}) {
+  const { user } = useAuth();
+  const isPrivileged = user?.role === "admin" || user?.role === "branch";
+  const today = new Date().toISOString().slice(0, 10);
+  const [rows, setRows] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [operator, setOperator] = useState("all");
+  const [rng, setRng] = useState("Today");
+  const [dateFrom, setDateFrom] = useState(today);
+  const [dateTo, setDateTo] = useState(today);
+  const [loading, setLoading] = useState(false);
+  const [appIdEdit, setAppIdEdit] = useState({});
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const { data } = await api.get(endpoint, {
+        params: { rng, date_from: dateFrom, date_to: dateTo, operator },
+      });
+      setRows(data);
+    } finally { setLoading(false); }
+  };
+  useEffect(() => {
+    if (isPrivileged) api.get("/users").then((r) => setUsers(r.data)).catch(() => {});
+    load();
+    /* eslint-disable-next-line */
+  }, [rng, operator]);
+
+  const takeAction = async (r) => {
+    const appId = (appIdEdit[r.id] ?? r.application_id ?? "").trim();
+    if (!appId) {
+      toast.error("Enter Application ID before starting work");
+      return;
+    }
+    try {
+      await api.put(`/receipts/${r.id}`, { ...r, application_id: appId, status: "In Progress" });
+      toast.success(`Work started on ${r.doc_no}`);
+      await load();
+    } catch (e) { toast.error(formatErr(e?.response?.data?.detail)); }
+  };
+
+  const markCompleted = async (r) => {
+    try {
+      await api.patch(`/receipts/${r.id}/status`, { status: "Completed" });
+      toast.success(`Marked ${r.doc_no} as Completed`);
+      await load();
+    } catch (e) { toast.error(formatErr(e?.response?.data?.detail)); }
+  };
+
+  return (
+    <div className="space-y-4" data-testid={testid}>
+      <div className="bg-white border border-slate-200 rounded-md p-4 flex flex-wrap items-end gap-3">
+        <div className="space-y-1">
+          <Label className="text-[10px] font-semibold uppercase tracking-wider">Range</Label>
+          <Select value={rng} onValueChange={setRng}>
+            <SelectTrigger className="h-9 w-36" data-testid="assigned-range"><SelectValue /></SelectTrigger>
+            <SelectContent className="bg-white">
+              {RANGES.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1">
+          <Label className="text-[10px] font-semibold uppercase tracking-wider">From</Label>
+          <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="h-9 w-40" />
+        </div>
+        <div className="space-y-1">
+          <Label className="text-[10px] font-semibold uppercase tracking-wider">To</Label>
+          <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="h-9 w-40" />
+        </div>
+        {isPrivileged && (
+          <div className="space-y-1">
+            <Label className="text-[10px] font-semibold uppercase tracking-wider">Operator</Label>
+            <Select value={operator} onValueChange={setOperator}>
+              <SelectTrigger className="h-9 w-56" data-testid="assigned-operator"><SelectValue /></SelectTrigger>
+              <SelectContent className="bg-white max-h-72">
+                <SelectItem value="all">— All Operators —</SelectItem>
+                {users.map((u) => <SelectItem key={u.id} value={u.name}>{u.name} — {u.role}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+        <Button onClick={load} disabled={loading} className="h-9 bg-amber-500 hover:bg-amber-600 text-white font-semibold" data-testid="assigned-refresh">
+          <RefreshCw className={`h-4 w-4 mr-1.5 ${loading ? "animate-spin" : ""}`} /> Refresh
+        </Button>
+        <div className="flex-1" />
+        <div className="text-right">
+          <div className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold">Records</div>
+          <div className="font-display font-black text-2xl font-mono-num">{rows.length}</div>
+        </div>
+      </div>
+
+      <div className="bg-white border border-slate-200 rounded-md overflow-hidden">
+        <div className="px-4 py-2.5 border-b-2 border-[color:var(--brand-teal)] bg-slate-50">
+          <div className="font-display font-bold text-slate-900 tracking-tight">{title}</div>
+          {subtitle && <div className="text-xs text-slate-500 mt-0.5">{subtitle}</div>}
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm crm-table">
+            <thead className="bg-slate-100 text-slate-700 text-[10px] uppercase tracking-wider">
+              <tr>
+                <th className="px-3 py-2 text-left font-semibold w-10">Sr.</th>
+                <th className="px-3 py-2 text-left font-semibold">Doc No</th>
+                <th className="px-3 py-2 text-left font-semibold">Date</th>
+                <th className="px-3 py-2 text-left font-semibold">Customer</th>
+                <th className="px-3 py-2 text-left font-semibold">Service</th>
+                <th className="px-3 py-2 text-left font-semibold">Application ID</th>
+                <th className="px-3 py-2 text-left font-semibold">Operator</th>
+                <th className="px-3 py-2 text-left font-semibold">Status</th>
+                <th className="px-3 py-2 text-right font-semibold w-40">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {rows.map((r, i) => (
+                <tr key={r.id} data-testid="assigned-row">
+                  <td className="px-3 py-2 text-slate-500 font-mono-num">{i + 1}</td>
+                  <td className="px-3 py-2 font-mono-num font-semibold">{r.doc_no}</td>
+                  <td className="px-3 py-2 font-mono-num text-slate-600">{r.doc_date}</td>
+                  <td className="px-3 py-2">
+                    {r.customer_name}
+                    <div className="text-[10px] text-slate-400 font-mono-num">{r.mobile}</div>
+                  </td>
+                  <td className="px-3 py-2 text-slate-700">{r.service_name}</td>
+                  <td className="px-3 py-2">
+                    {showActionButton && r.status === "Pending" ? (
+                      <Input
+                        value={appIdEdit[r.id] ?? r.application_id ?? ""}
+                        onChange={(e) => setAppIdEdit((s) => ({ ...s, [r.id]: e.target.value }))}
+                        placeholder="Enter App ID"
+                        className="h-8 text-xs font-mono-num w-36"
+                        data-testid={`app-id-input-${r.id}`}
+                      />
+                    ) : (
+                      <span className="font-mono-num text-slate-700">{r.application_id || "—"}</span>
+                    )}
+                  </td>
+                  <td className="px-3 py-2 text-xs text-slate-500">{r.operator}</td>
+                  <td className="px-3 py-2">
+                    <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border ${
+                      r.status === "Delivered" ? "bg-purple-50 text-purple-700 border-purple-200" :
+                      r.status === "Completed" ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
+                      r.status === "In Progress" ? "bg-blue-50 text-blue-700 border-blue-200" :
+                      "bg-amber-50 text-amber-700 border-amber-200"
+                    }`}>{r.status || "Pending"}</span>
+                  </td>
+                  <td className="px-3 py-2 text-right">
+                    {showActionButton && r.status === "Pending" && (
+                      <button
+                        onClick={() => takeAction(r)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
+                        data-testid={`take-action-btn-${r.id}`}
+                      >
+                        <Play className="h-3 w-3" /> Start Work
+                      </button>
+                    )}
+                    {r.status === "In Progress" && (
+                      <button
+                        onClick={() => markCompleted(r)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+                        data-testid={`mark-completed-btn-${r.id}`}
+                      >
+                        <PackageCheck className="h-3 w-3" /> Mark Completed
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {rows.length === 0 && !loading && (
+            <div className="py-10 text-center text-slate-400 text-sm">{emptyLabel}</div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function DailyAssignedService() {
+  return (
+    <AssignedListPage
+      endpoint="/daily-assigned-service"
+      testid="daily-assigned-page"
+      title="Daily Assigned Service"
+      subtitle="Services assigned to operators during the first-payment entry. Start work here by entering an Application ID."
+      emptyLabel="No services assigned in the selected range"
+      showActionButton
+    />
+  );
+}
+
+export function DailyLoginService() {
+  return (
+    <AssignedListPage
+      endpoint="/daily-login-service"
+      testid="daily-login-page"
+      title="Daily Login Service"
+      subtitle="Assigned services already in progress — Application ID entered and status moved from Pending to In Progress."
+      emptyLabel="No in-progress work in the selected range"
+    />
+  );
+}

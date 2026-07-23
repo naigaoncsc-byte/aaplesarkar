@@ -9,6 +9,8 @@ const TITLES = {
   "/agents": "Agent List",
   "/services": "Service List",
   "/receipts": "Receipts",
+  "/daily-assigned-service": "Daily Assigned Service",
+  "/daily-login-service": "Daily Login Service",
   "/daily-status": "Daily Status",
   "/mis-report": "MIS Report",
   "/reports": "Reports",
