@@ -1279,6 +1279,23 @@ async def daily_login_service(
     docs = await db.receipts.find(query).sort("created_at", -1).to_list(2000)
     return [clean_doc(d) for d in docs]
 
+@api.get("/counts/workload")
+async def workload_counts(user: dict = Depends(get_current_user)):
+    """Return the operator's own pending + in-progress workload counts.
+    Admin & branch see the full scope; others see only their own work."""
+    assigned_q: Dict[str, Any] = {"type": "Service", "status": "Pending"}
+    login_q: Dict[str, Any] = {"type": "Service", "status": "In Progress", "application_id": {"$nin": [None, ""]}}
+    if user.get("role") not in ("admin", "branch"):
+        name = user.get("name") or user.get("email")
+        assigned_q["operator"] = name
+        login_q["operator"] = name
+    assigned_q = branch_scope_query(user, assigned_q)
+    login_q = branch_scope_query(user, login_q)
+    return {
+        "assigned_pending": await db.receipts.count_documents(assigned_q),
+        "login_in_progress": await db.receipts.count_documents(login_q),
+    }
+
 # ---------- Root ----------
 @api.get("/")
 async def root():

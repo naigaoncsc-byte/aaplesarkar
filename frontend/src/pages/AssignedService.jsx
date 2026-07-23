@@ -16,15 +16,26 @@ export function AssignedListPage({
 }) {
   const { user } = useAuth();
   const isPrivileged = user?.role === "admin" || user?.role === "branch";
+  const storageKey = `crm:assigned:${user?.id || "anon"}:${endpoint}`;
+  const savedRaw = typeof window !== "undefined" ? localStorage.getItem(storageKey) : null;
+  const saved = savedRaw ? (() => { try { return JSON.parse(savedRaw); } catch { return {}; } })() : {};
   const today = new Date().toISOString().slice(0, 10);
   const [rows, setRows] = useState([]);
   const [users, setUsers] = useState([]);
-  const [operator, setOperator] = useState("all");
-  const [rng, setRng] = useState("Today");
-  const [dateFrom, setDateFrom] = useState(today);
-  const [dateTo, setDateTo] = useState(today);
+  const [operator, setOperator] = useState(saved.operator || "all");
+  const [rng, setRng] = useState(saved.rng || "Today");
+  const [dateFrom, setDateFrom] = useState(saved.dateFrom || today);
+  const [dateTo, setDateTo] = useState(saved.dateTo || today);
   const [loading, setLoading] = useState(false);
   const [appIdEdit, setAppIdEdit] = useState({});
+  const [lastSync, setLastSync] = useState(null);
+
+  // Persist filters
+  useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ operator, rng, dateFrom, dateTo }));
+    } catch {}
+  }, [storageKey, operator, rng, dateFrom, dateTo]);
 
   const load = async () => {
     setLoading(true);
@@ -33,13 +44,24 @@ export function AssignedListPage({
         params: { rng, date_from: dateFrom, date_to: dateTo, operator },
       });
       setRows(data);
+      setLastSync(new Date());
     } finally { setLoading(false); }
   };
   useEffect(() => {
     if (isPrivileged) api.get("/users").then((r) => setUsers(r.data)).catch(() => {});
+    /* eslint-disable-next-line */
+  }, [isPrivileged]);
+  useEffect(() => {
     load();
     /* eslint-disable-next-line */
-  }, [rng, operator]);
+  }, [rng, operator, dateFrom, dateTo]);
+
+  // Auto-refresh every 30s
+  useEffect(() => {
+    const iv = setInterval(() => load(), 30000);
+    return () => clearInterval(iv);
+    /* eslint-disable-next-line */
+  }, [rng, operator, dateFrom, dateTo]);
 
   const takeAction = async (r) => {
     const appId = (appIdEdit[r.id] ?? r.application_id ?? "").trim();
@@ -99,8 +121,11 @@ export function AssignedListPage({
         </Button>
         <div className="flex-1" />
         <div className="text-right">
-          <div className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold">Records</div>
-          <div className="font-display font-black text-2xl font-mono-num">{rows.length}</div>
+          <div className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold">
+            Auto-refresh 30s
+            {lastSync && <span className="ml-1 text-slate-400 normal-case">· {lastSync.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"})}</span>}
+          </div>
+          <div className="font-display font-black text-2xl font-mono-num" data-testid="assigned-records-count">{rows.length}</div>
         </div>
       </div>
 

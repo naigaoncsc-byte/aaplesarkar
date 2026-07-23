@@ -1,4 +1,6 @@
 import { NavLink, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import api from "@/lib/api";
 import {
   LayoutDashboard, Users, UserCog, Briefcase, Receipt, ClipboardList,
   BarChart3, Settings2, Building2, ShieldCheck, LogOut, UserSquare2, Wallet, Store, FileBarChart2,
@@ -28,6 +30,23 @@ export default function Sidebar() {
   const { user, logout } = useAuth();
   const nav = useNavigate();
   const isAdmin = user?.role === "admin";
+  const [counts, setCounts] = useState({ assigned_pending: 0, login_in_progress: 0 });
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = () => api.get("/counts/workload")
+      .then((r) => { if (!cancelled) setCounts(r.data); })
+      .catch(() => {});
+    load();
+    const iv = setInterval(load, 30000);
+    return () => { cancelled = true; clearInterval(iv); };
+  }, []);
+
+  const badgeFor = (label) => {
+    if (label === "Daily Assigned Service") return counts.assigned_pending;
+    if (label === "Daily Login Service") return counts.login_in_progress;
+    return 0;
+  };
 
   const handleLogout = async () => {
     await logout();
@@ -68,22 +87,37 @@ export default function Sidebar() {
       </div>
 
       <nav className="flex-1 overflow-y-auto py-2">
-        {NAV.filter((n) => !n.admin || isAdmin).map((n) => (
-          <NavLink
-            key={n.to}
-            to={n.to}
-            end={n.to === "/"}
-            data-testid={`nav-${n.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
-            className={({ isActive }) =>
-              `flex items-center gap-3 px-5 py-2.5 text-[13px] hover:bg-white/5 transition-colors ${
-                isActive ? "nav-item-active text-white" : "text-white/75"
-              }`
-            }
-          >
-            <n.icon className="h-4 w-4 shrink-0" />
-            <span className="truncate">{n.label}</span>
-          </NavLink>
-        ))}
+        {NAV.filter((n) => !n.admin || isAdmin).map((n) => {
+          const b = badgeFor(n.label);
+          return (
+            <NavLink
+              key={n.to}
+              to={n.to}
+              end={n.to === "/"}
+              data-testid={`nav-${n.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-5 py-2.5 text-[13px] hover:bg-white/5 transition-colors ${
+                  isActive ? "nav-item-active text-white" : "text-white/75"
+                }`
+              }
+            >
+              <n.icon className="h-4 w-4 shrink-0" />
+              <span className="truncate flex-1">{n.label}</span>
+              {b > 0 && (
+                <span
+                  data-testid={`nav-badge-${n.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+                  className={`inline-flex items-center justify-center h-5 min-w-[20px] px-1.5 rounded-full text-[10px] font-black font-mono-num ${
+                    n.label === "Daily Assigned Service"
+                      ? "bg-[color:var(--brand-ochre)] text-white"
+                      : "bg-blue-500 text-white"
+                  }`}
+                >
+                  {b > 99 ? "99+" : b}
+                </span>
+              )}
+            </NavLink>
+          );
+        })}
       </nav>
 
       <button
