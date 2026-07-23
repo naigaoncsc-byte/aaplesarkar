@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { RefreshCw, Wrench, Receipt as ReceiptIcon, Users, UserSquare2, Search, BarChart3, Store, AlertTriangle } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
 import PendingRemindersDialog, { shouldAutoShowReminders } from "@/components/PendingRemindersDialog";
+import AgingBucketsWidget from "@/components/AgingBucketsWidget";
 
 function StatCard({ icon: Icon, label, value, color, testid }) {
   return (
@@ -34,6 +35,7 @@ export default function Dashboard() {
   const [branchId, setBranchId] = useState("all");
   const [reminderOpen, setReminderOpen] = useState(false);
   const [reminderAuto, setReminderAuto] = useState(false);
+  const [reminderMinDays, setReminderMinDays] = useState(15);
   const [pendingCount, setPendingCount] = useState(0);
   const canSeeReminders = ["admin", "branch", "manager"].includes(currentUser?.role);
 
@@ -122,7 +124,7 @@ export default function Dashboard() {
           </div>
           {canSeeReminders && (
             <Button
-              onClick={() => { setReminderAuto(false); setReminderOpen(true); }}
+              onClick={() => { setReminderAuto(false); setReminderMinDays(15); setReminderOpen(true); }}
               className="h-8 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold relative"
               data-testid="open-pending-reminders-btn"
               title="Pending Payments (15+ days overdue)"
@@ -152,6 +154,7 @@ export default function Dashboard() {
           open={reminderOpen}
           onOpenChange={setReminderOpen}
           autoTriggered={reminderAuto}
+          minDays={reminderMinDays}
         />
       )}
 
@@ -164,6 +167,17 @@ export default function Dashboard() {
         <StatCard icon={Wrench} label="Daily Service" value={data?.totals.daily_service ?? 0} color="#E8A93A" testid="stat-daily-service" />
         <StatCard icon={ReceiptIcon} label="Daily Receipt" value={data?.totals.daily_receipt ?? 0} color="#64748B" testid="stat-daily-receipt" />
       </div>
+
+      {/* Aging Buckets — Collection Health */}
+      {canSeeReminders && (
+        <AgingBucketsWidget
+          onBucketClick={(minDays) => {
+            setReminderAuto(false);
+            setReminderMinDays(minDays);
+            setReminderOpen(true);
+          }}
+        />
+      )}
 
       {/* Search Service */}
       <div className="bg-white border border-slate-200 rounded-md overflow-hidden" data-testid="search-service-card">

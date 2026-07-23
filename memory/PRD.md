@@ -28,7 +28,8 @@
 ## Implemented (v2 — 2026-07-23)
 - **15-Day Pending Reminders Popup** (Dashboard): auto-triggers every 15 days per user (localStorage-gated) for Admin/Branch/Manager roles. Lists customers with balance > 0 and doc_date older than 15 days. Row actions: WhatsApp deep-link, Mark Contacted (7-day suppression), Snooze 15 days.
 - Header button "Pending Reminders" with live count badge for manual open.
-- Backend: `GET /api/dashboard/pending-reminders` and `POST /api/dashboard/pending-reminders/{id}/action` (branch-scoped, role-gated).
+- **Aging Buckets Widget** (Dashboard): shows outstanding balance grouped by 0-15 / 15-30 / 30-60 / 60+ day buckets with counts + amounts + Total Outstanding. Buckets ≥15d are clickable and open the Pending Reminders dialog pre-filtered to that bucket's min_days threshold.
+- Backend: `GET /api/dashboard/pending-reminders`, `POST /api/dashboard/pending-reminders/{id}/action`, `GET /api/dashboard/aging-buckets` (all branch-scoped, role-gated).
 
 ## Implemented (v1 — 2026-02-23)
 - JWT auth with seeded admin (`admin@shreesamarth.com / admin123`)

@@ -801,6 +801,47 @@ async def dashboard_overview(branch_id: Optional[str] = None, user: dict = Depen
         "scope": "personal" if user.get("role") not in ("admin", "branch") else "full",
     }
 
+# ---------- AGING BUCKETS (Collection Health) ----------
+@api.get("/dashboard/aging-buckets")
+async def aging_buckets(user: dict = Depends(get_current_user)):
+    """Aggregate pending balances into aging buckets: 0-15, 15-30, 30-60, 60+ days."""
+    if not user_has_perm(user, "Receipt", "view") and user.get("role") not in ("admin", "branch", "manager"):
+        raise HTTPException(status_code=403, detail="Not permitted")
+
+    today = datetime.now(timezone.utc).date()
+    query: Dict[str, Any] = {"balance": {"$gt": 0}, "type": {"$ne": "Receipt"}}
+    query = branch_scope_query(user, query)
+    docs = await db.receipts.find(query).to_list(5000)
+
+    buckets = {
+        "0-15":  {"label": "0-15 Days",  "count": 0, "amount": 0.0, "min": 0,  "max": 14},
+        "15-30": {"label": "15-30 Days", "count": 0, "amount": 0.0, "min": 15, "max": 29},
+        "30-60": {"label": "30-60 Days", "count": 0, "amount": 0.0, "min": 30, "max": 59},
+        "60+":   {"label": "60+ Days",   "count": 0, "amount": 0.0, "min": 60, "max": 99999},
+    }
+    total_count = 0
+    total_amount = 0.0
+    for d in docs:
+        try:
+            age = (today - datetime.fromisoformat(d.get("doc_date", "")).date()).days
+        except Exception:
+            continue
+        bal = float(d.get("balance") or 0)
+        total_count += 1
+        total_amount += bal
+        for key, cfg in buckets.items():
+            if cfg["min"] <= age <= cfg["max"]:
+                cfg["count"] += 1
+                cfg["amount"] += bal
+                break
+    return {
+        "buckets": [
+            {"key": k, "label": v["label"], "count": v["count"], "amount": v["amount"], "min_days": v["min"]}
+            for k, v in buckets.items()
+        ],
+        "total": {"count": total_count, "amount": total_amount},
+    }
+
 # ---------- PENDING REMINDERS (15+ days overdue) ----------
 def _can_view_reminders(user: dict) -> bool:
     role = user.get("role")

@@ -18,7 +18,7 @@ function daysSinceISO(iso) {
   return Math.floor((Date.now() - then) / (1000 * 60 * 60 * 24));
 }
 
-export default function PendingRemindersDialog({ open, onOpenChange, autoTriggered }) {
+export default function PendingRemindersDialog({ open, onOpenChange, autoTriggered, minDays = 15 }) {
   const { user } = useAuth();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -27,14 +27,14 @@ export default function PendingRemindersDialog({ open, onOpenChange, autoTrigger
   const fetchList = useCallback(async () => {
     setLoading(true);
     try {
-      const { data } = await api.get("/dashboard/pending-reminders", { params: { min_days: 15 } });
+      const { data } = await api.get("/dashboard/pending-reminders", { params: { min_days: minDays } });
       setItems(data?.items || []);
     } catch {
       setItems([]);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [minDays]);
 
   useEffect(() => {
     if (open) fetchList();
@@ -74,7 +74,7 @@ export default function PendingRemindersDialog({ open, onOpenChange, autoTrigger
         <DialogHeader className="px-6 pt-6 pb-4 border-b border-amber-200 bg-gradient-to-r from-amber-50 to-white">
           <DialogTitle className="flex items-center gap-2 text-amber-900">
             <AlertTriangle className="h-5 w-5 text-amber-600" />
-            Pending Payments — 15+ Days Overdue
+            Pending Payments — {minDays}+ Days Overdue
           </DialogTitle>
           <DialogDescription className="text-slate-600">
             {items.length > 0
