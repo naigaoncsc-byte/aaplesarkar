@@ -351,9 +351,7 @@ export default function Receipts() {
             />
             <SelectField label="Service Type" required value={form.service_id} onChange={(v) => { const svc = services.find(s => s.id === v); set("service_id", v); if (svc?.rate && !form.amount) set("amount", svc.rate); }} options={services.map(s => ({ value: s.id, label: s.name }))} placeholder="--- Service Type ---" testid="rec-service" />
 
-            <F label="Completion Date" type="date" value={form.completion_date} onChange={(v) => set("completion_date", v)} />
             <F label="Amount" required type="number" value={form.amount} onChange={(v) => set("amount", v)} testid="rec-amount" />
-            <F label="Fee" type="number" value={form.fee} onChange={(v) => set("fee", v)} />
 
             <F label="Balance" type="number" value={form.balance} onChange={(v) => set("balance", v)} disabled />
             <SelectField label="Payment Type" required value={form.payment_type} onChange={(v) => set("payment_type", v)} options={ptypes.map(p => ({ value: p.payment_type, label: p.payment_type }))} placeholder="--- Select Payment Type ---" testid="rec-payment" />
@@ -374,27 +372,12 @@ export default function Receipts() {
               </div>
             </div>
 
-            <F label="Remark 1" value={form.remark_1} onChange={(v) => set("remark_1", v)} />
-            <F label="Remark 2" value={form.remark_2} onChange={(v) => set("remark_2", v)} />
-            <F label="Remark 3" value={form.remark_3} onChange={(v) => set("remark_3", v)} />
+            <F label="Remark" value={form.remark_1} onChange={(v) => set("remark_1", v)} />
 
             <SelectField label="Status" required value={form.status} onChange={(v) => set("status", v)} options={["Pending", "In Progress", "Completed", "Delivered"].map(s => ({ value: s, label: s }))} testid="rec-status" />
-            <SelectField label="Active" required value={form.active ? "true" : "false"} onChange={(v) => set("active", v === "true")} options={[{ value: "true", label: "Yes" }, { value: "false", label: "No" }]} />
-            <SelectField label="Branch" required value={form.branch_id} onChange={(v) => set("branch_id", v)} options={branches.map(b => ({ value: b.id, label: b.name }))} placeholder="--- Select Branch ---" testid="rec-branch" />
 
             <SelectField label="Operator (Worker)" required value={form.operator} onChange={(v) => set("operator", v)} options={users.map(u => ({ value: u.name, label: `${u.name} — ${u.role}` }))} placeholder="--- Select Operator ---" testid="rec-operator" />
             <SelectField label="Supervisor (Manager)" value={form.supervisor} onChange={(v) => set("supervisor", v)} options={users.map(u => ({ value: u.name, label: `${u.name} — ${u.role}` }))} placeholder="--- Select Supervisor ---" testid="rec-supervisor" />
-
-            <div>
-              <Label className="text-xs font-semibold uppercase tracking-wider">Entry Type <span className="text-red-500">*</span></Label>
-              <Select value={form.type} onValueChange={(v) => set("type", v)}>
-                <SelectTrigger className="h-10 mt-1.5" data-testid="rec-type"><SelectValue /></SelectTrigger>
-                <SelectContent className="bg-white">
-                  <SelectItem value="Service">Service</SelectItem>
-                  <SelectItem value="Receipt">Receipt</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
 
             <DialogFooter className="md:col-span-3 pt-2 flex gap-2">
               <Button type="submit" className="bg-[color:var(--brand-navy)] hover:bg-[color:var(--brand-navy-2)] text-white" data-testid="rec-save">Save Data</Button>
