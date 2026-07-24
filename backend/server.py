@@ -578,7 +578,7 @@ async def receipt_pdf(item_id: str, user: dict = Depends(get_current_user)):
     story.append(Spacer(1, 2*mm))
 
     # Payment Receipt banner
-    banner = Table([[Paragraph("PAYMENT RECEIPT", receipt_tag)]], colWidths=[128*mm])
+    banner = Table([[Paragraph("RECEIPT", receipt_tag)]], colWidths=[128*mm])
     banner.setStyle(TableStyle([
         ("BACKGROUND", (0,0), (-1,-1), colors.HexColor("#186A65")),
         ("TOPPADDING", (0,0), (-1,-1), 4),
@@ -590,12 +590,12 @@ async def receipt_pdf(item_id: str, user: dict = Depends(get_current_user)):
     # -------- Receipt / customer / service block --------
     short_no = _short_doc_no(r.get("doc_no"))
     info_data = [
-        ["Receipt No",        short_no,                             "Date",   r.get("doc_date") or "-"],
-        ["Customer Name",     r.get("customer_name") or "-",        "Mobile", r.get("mobile") or "-"],
-        ["Service",           r.get("service_name") or "-",         "Status", r.get("status") or "Pending"],
+        ["Receipt No",     short_no,                              "Date",   r.get("doc_date") or "-"],
+        ["Customer Name",  r.get("customer_name") or "-",         "Mobile", r.get("mobile") or "-"],
+        ["Service",        r.get("service_name") or "-",          "",       ""],
     ]
     if r.get("application_id"):
-        info_data.append(["Application ID", r.get("application_id"), "Type", r.get("type") or "Service"])
+        info_data.append(["Application ID", r.get("application_id"), "", ""])
     tbl = Table(info_data, colWidths=[26*mm, 45*mm, 20*mm, 37*mm])
     tbl.setStyle(TableStyle([
         ("FONTNAME", (0,0), (-1,-1), "Helvetica"),
@@ -606,51 +606,19 @@ async def receipt_pdf(item_id: str, user: dict = Depends(get_current_user)):
         ("FONTNAME", (3,0), (3,-1), "Helvetica-Bold"),
         ("FONTSIZE", (1,0), (1,0), 12),
         ("TEXTCOLOR", (1,0), (1,0), colors.HexColor("#B45309")),
+        # Merge service row across all 4 cols
+        ("SPAN", (1,2), (3,2)),
         ("BOTTOMPADDING", (0,0), (-1,-1), 5),
         ("TOPPADDING", (0,0), (-1,-1), 5),
         ("BOX", (0,0), (-1,-1), 0.5, colors.HexColor("#CBD5E1")),
         ("INNERGRID", (0,0), (-1,-1), 0.3, colors.HexColor("#E2E8F0")),
     ]))
     story.append(tbl)
-    story.append(Spacer(1, 3*mm))
-
-    # -------- Amount block --------
-    def _inr(v):
-        try:
-            return "Rs. " + f"{float(v or 0):,.2f}"
-        except Exception:
-            return "Rs. 0.00"
-    amt_data = [
-        ["Description", "Amount"],
-        ["Service Amount", _inr(r.get("amount"))],
-        ["Advance", _inr(r.get("advance"))],
-        ["Paid (this transaction)", _inr(r.get("paid_amount"))],
-        ["Balance Due", _inr(r.get("balance"))],
-    ]
-    if r.get("payment_type"):
-        amt_data.insert(1, ["Payment Type", r.get("payment_type")])
-    tbl3 = Table(amt_data, colWidths=[82*mm, 46*mm])
-    tbl3.setStyle(TableStyle([
-        ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
-        ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#0A1124")),
-        ("TEXTCOLOR", (0,0), (-1,0), colors.white),
-        ("FONTSIZE", (0,0), (-1,-1), 9),
-        ("ALIGN", (1,0), (1,-1), "RIGHT"),
-        ("FONTNAME", (0,-1), (-1,-1), "Helvetica-Bold"),
-        ("TEXTCOLOR", (0,-1), (-1,-1), colors.HexColor("#B91C1C")),
-        ("BACKGROUND", (0,-1), (-1,-1), colors.HexColor("#FEF2F2")),
-        ("BOTTOMPADDING", (0,0), (-1,-1), 5),
-        ("TOPPADDING", (0,0), (-1,-1), 5),
-        ("BOX", (0,0), (-1,-1), 0.5, colors.HexColor("#CBD5E1")),
-        ("INNERGRID", (0,0), (-1,-1), 0.3, colors.HexColor("#E2E8F0")),
-    ]))
-    story.append(tbl3)
-    story.append(Spacer(1, 3*mm))
+    story.append(Spacer(1, 4*mm))
 
     # -------- Footer --------
     story.append(Paragraph("Note: Documents/certificates/cards will not be issued without providing this receipt.", small))
     story.append(Spacer(1, 1*mm))
-    story.append(Paragraph(f"Operator: {r.get('operator') or '-'}   |   Supervisor: {r.get('supervisor') or '-'}", small))
     story.append(Paragraph(f"Generated on: {datetime.now(timezone.utc).strftime('%d %b %Y %H:%M UTC')}", small))
     story.append(Spacer(1, 2*mm))
     story.append(Paragraph("Thank you for choosing " + issuer["name"], brand_meta))
