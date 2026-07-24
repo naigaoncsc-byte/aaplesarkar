@@ -44,7 +44,7 @@ export default function Login() {
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-md flex items-center justify-center font-black text-lg" style={{ background: "var(--brand-ochre)" }}>SS</div>
             <div>
-              <div className="font-display font-black text-lg tracking-tight">SHREESAMARTH</div>
+              <div className="font-display font-black text-lg tracking-tight">SHREE SAMARTH</div>
               <div className="text-[10px] uppercase tracking-[0.25em] text-white/70">Consultancy CRM</div>
             </div>
           </div>
@@ -58,7 +58,7 @@ export default function Login() {
             </p>
           </div>
           <div className="text-[11px] text-white/50 uppercase tracking-widest">
-            © {new Date().getFullYear()} SHREESAMARTH CONSULTANCY
+            © {new Date().getFullYear()} SHREE SAMARTH CONSULTANCY
           </div>
         </div>
       </div>
@@ -67,7 +67,7 @@ export default function Login() {
         <form onSubmit={submit} className="w-full max-w-sm space-y-5" data-testid="login-form">
           <div className="flex lg:hidden items-center gap-2 mb-6">
             <Building2 className="h-5 w-5 text-[color:var(--brand-teal)]" />
-            <div className="font-display font-black text-lg">SHREESAMARTH</div>
+            <div className="font-display font-black text-lg">SHREE SAMARTH</div>
           </div>
           <div>
             <div className="text-xs uppercase tracking-widest text-slate-500 font-semibold">Sign in</div>

@@ -1,4 +1,4 @@
-# SHREESAMARTH CONSULTANCY CRM — PRD
+# SHREE SAMARTH CONSULTANCY CRM — PRD
 
 ## Original Problem Statement
 "Make CRM like this and add staff." Screenshots referenced Radiance ERP with modules for Customer List, MIS Report, Payment Type, Company Info, and a Role-Permission matrix.
@@ -7,7 +7,7 @@
 - Modules: Customers, Agents, Services, Receipts, Daily Status, MIS Report, Payment Types, Company, Staff/Users, Role Permissions
 - Auth: JWT-based (Admin + Staff roles)
 - Permissions: Granular per-module (View / Add / Edit / Delete / Print / Message / Email)
-- Brand: **SHREESAMARTH CONSULTANCY**
+- Brand: **SHREE SAMARTH CONSULTANCY**
 - Export: **Excel** (openpyxl)
 
 ## Architecture

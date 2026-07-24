@@ -32,7 +32,7 @@ export default function Layout() {
       <div className="flex-1 flex flex-col min-w-0">
         <header className="h-14 sticky top-0 z-30 bg-white border-b border-slate-200 flex items-center px-6 gap-6">
           <div className="font-display font-bold text-[15px] tracking-tight text-slate-900">
-            SHREESAMARTH CONSULTANCY
+            SHREE SAMARTH CONSULTANCY
           </div>
           <div className="flex-1" />
           <div className="text-xs text-slate-500 hidden sm:block">

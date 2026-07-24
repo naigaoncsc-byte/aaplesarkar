@@ -84,7 +84,7 @@ export default function ReceiptView() {
             </div>
             <div className="flex-1 min-w-0">
               <h1 className="font-display text-2xl font-black tracking-tight text-slate-900 leading-tight">
-                {i.name || "SHREESAMARTH CONSULTANCY"}
+                {i.name || "SHREE SAMARTH CONSULTANCY"}
               </h1>
               {i.phone && (
                 <div className="text-sm text-slate-600 mt-1">

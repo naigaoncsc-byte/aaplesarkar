@@ -76,7 +76,7 @@ export default function Sidebar() {
         </div>
         <div>
           <div className="font-display font-black text-[13px] leading-tight tracking-tight">
-            SHREESAMARTH
+            SHREE SAMARTH
           </div>
           <div className="text-[10px] uppercase tracking-widest text-white/50">Consultancy CRM</div>
         </div>

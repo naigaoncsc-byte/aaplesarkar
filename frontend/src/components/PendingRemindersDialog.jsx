@@ -54,7 +54,7 @@ export default function PendingRemindersDialog({ open, onOpenChange, autoTrigger
     const raw = String(row.mobile || "").replace(/\D/g, "");
     if (!raw) return;
     const phone = raw.length === 10 ? `91${raw}` : raw;
-    const msg = `Hello ${row.customer_name || "Sir/Madam"},%0A%0AThis is a payment reminder from SHREESAMARTH CONSULTANCY.%0A%0AApplication: ${row.application_id || row.doc_no || ""}%0AService: ${row.service_name || ""}%0AOutstanding Balance: ${inr(row.balance)}%0ADays Overdue: ${row.days_overdue}%0A%0AKindly clear the balance at your earliest convenience.%0A%0AThank you.`;
+    const msg = `Hello ${row.customer_name || "Sir/Madam"},%0A%0AThis is a payment reminder from SHREE SAMARTH CONSULTANCY.%0A%0AApplication: ${row.application_id || row.doc_no || ""}%0AService: ${row.service_name || ""}%0AOutstanding Balance: ${inr(row.balance)}%0ADays Overdue: ${row.days_overdue}%0A%0AKindly clear the balance at your earliest convenience.%0A%0AThank you.`;
     window.open(`https://wa.me/${phone}?text=${msg}`, "_blank");
   };
 

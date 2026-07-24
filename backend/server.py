@@ -29,7 +29,7 @@ JWT_SECRET = os.environ["JWT_SECRET"]
 JWT_ALGO = "HS256"
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:3000")
 
-app = FastAPI(title="SHREESAMARTH CONSULTANCY CRM")
+app = FastAPI(title="SHREE SAMARTH CONSULTANCY CRM")
 api = APIRouter(prefix="/api")
 
 logging.basicConfig(level=logging.INFO)
@@ -271,7 +271,7 @@ class DailyStatus(BaseModel):
 class Company(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = "company"
-    company: str = "SHREESAMARTH CONSULTANCY"
+    company: str = "SHREE SAMARTH CONSULTANCY"
     code: Optional[str] = ""
     active: str = "ACTIVE"
     gst_no: Optional[str] = ""
@@ -529,8 +529,8 @@ async def receipt_pdf(item_id: str, user: dict = Depends(get_current_user)):
         c = await db.company.find_one({"id": "company"})
         if c:
             c = clean_doc(c)
-            issuer = {"name": c.get("company") or "SHREESAMARTH CONSULTANCY", "phone": c.get("mobile") or c.get("phone") or "", "email": c.get("email") or "", "address": c.get("address") or "", "working_hours": c.get("working_hours") or ""}
-    issuer = issuer or {"name": "SHREESAMARTH CONSULTANCY", "phone": "", "email": "", "address": "", "working_hours": ""}
+            issuer = {"name": c.get("company") or "SHREE SAMARTH CONSULTANCY", "phone": c.get("mobile") or c.get("phone") or "", "email": c.get("email") or "", "address": c.get("address") or "", "working_hours": c.get("working_hours") or ""}
+    issuer = issuer or {"name": "SHREE SAMARTH CONSULTANCY", "phone": "", "email": "", "address": "", "working_hours": ""}
 
     buf = io.BytesIO()
     pdf = SimpleDocTemplate(buf, pagesize=A5, leftMargin=12*mm, rightMargin=12*mm, topMargin=10*mm, bottomMargin=10*mm)
@@ -1428,7 +1428,7 @@ async def export_pdf(
         raise HTTPException(400, "PDF not supported for this resource")
     rows = [[d.get(f, "") for f in fields] for d in docs]
     subtitle = f"Range: {date_from or 'ALL'} to {date_to or 'ALL'}  •  Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}  •  Records: {len(rows)}"
-    pdf = _write_pdf("SHREESAMARTH CONSULTANCY — MIS Report", subtitle, headers, rows)
+    pdf = _write_pdf("SHREE SAMARTH CONSULTANCY — MIS Report", subtitle, headers, rows)
     filename = f"{resource}-{datetime.now().strftime('%Y%m%d-%H%M%S')}.pdf"
     return StreamingResponse(
         io.BytesIO(pdf),
@@ -1716,7 +1716,7 @@ async def public_receipt(item_id: str):
         if c:
             c = clean_doc(c)
             issuer = {
-                "name": c.get("company") or "SHREESAMARTH CONSULTANCY",
+                "name": c.get("company") or "SHREE SAMARTH CONSULTANCY",
                 "phone": c.get("mobile") or c.get("phone") or "",
                 "email": c.get("email") or "",
                 "address": c.get("address") or "",
@@ -1800,7 +1800,7 @@ async def workload_counts(user: dict = Depends(get_current_user)):
 # ---------- Root ----------
 @api.get("/")
 async def root():
-    return {"app": "SHREESAMARTH CONSULTANCY CRM", "status": "ok"}
+    return {"app": "SHREE SAMARTH CONSULTANCY CRM", "status": "ok"}
 
 # ---------- Startup ----------
 @app.on_event("startup")
