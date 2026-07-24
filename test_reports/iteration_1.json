@@ -1,0 +1,32 @@
+{
+  "summary": "Backend-only verification of the MIS Report export fix. Wrote pytest suite hitting /api/export-pdf/mis-report and /api/export/mis-report against the public REACT_APP_BACKEND_URL. Verified: (1) PDF respects rng=Today, rng=Yesterday, rng=This Month, rng=Last 90 Days, rng=Custom with date_from/date_to; (2) PDF subtitle 'Range: <df> to <dt>' matches the shared _range_dates() helper; (3) PDF contains exactly one TOTALS row and a 'Records: N' summary line; (4) Last 90 Days record count >= Today; (5) Excel export with rng=Today&type=Service returns only today Service rows and a trailing TOTALS row whose amount equals the sum of visible rows; (6) branch_id filter param is honored on PDF endpoint by admin. Seeded 3 test receipts (2 today Service+Receipt, 1 yesterday Service) via POST /api/receipts and cleaned them up in fixture teardown. 7/7 executed tests pass, 1 test intentionally skipped (branch-session scoping) because /app/memory/test_credentials.md does not list any branch login credential.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_mis_report_export.py",
+    "/app/test_reports/pytest/mis_report_export.xml"
+  ],
+  "action_items": [
+    "Consider adding a branch test account (plaintext credentials) to /app/memory/test_credentials.md so future testing agents can validate branch-session receipt scoping end-to-end (currently only admin-driven branch_id filter is covered)."
+  ],
+  "critical_code_review_comments": [
+    "server.py is 1936 lines — approaching the 700-line guideline hard limit. Consider splitting into modules (auth, receipts, exports, reports).",
+    "_range_dates() default branch (line 966) always returns a 30-day window when rng is unrecognized AND date_from/date_to are missing — an unfiltered PDF request (no params at all) will silently apply a 30-day filter. Fine as intended, but the PDF subtitle will not indicate this default clearly.",
+    "In /api/export/{resource} (Excel), only mis-report/receipts rows get the TOTALS row; that is correct per fix, no issue.",
+    "In /api/export-pdf/{resource}, when there are 0 rows, TOTALS row is still appended with zeros — acceptable but could be conditionally skipped for cleaner empty PDFs."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100% (7/7 executed, 1 skipped)", "frontend": "not tested"},
+  "test_credentials": "admin@shreesamarth.com / admin123 (only admin creds available; no branch creds)",
+  "seed_data_creation": "Created 3 receipts prefixed TEST_MIS_ (2 today, 1 yesterday) via POST /api/receipts and DELETED them in fixture teardown. Verified DB is clean.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Regression suite lives at /app/backend/tests/test_mis_report_export.py — safe to re-run any time. It self-seeds and self-cleans. If branch credentials are added to test_credentials.md, un-skip TestBranchSessionScoping and add a branch login + assert that the branch's PDF returns only receipts with branch_id == branch's own id regardless of branch_id query param."
+}

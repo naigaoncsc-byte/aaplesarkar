@@ -1314,7 +1314,15 @@ def _write_xlsx(sheet_name: str, headers: List[str], rows: List[List[Any]]) -> b
     return stream.getvalue()
 
 @api.get("/export/{resource}")
-async def export_resource(resource: str, user: dict = Depends(get_current_user)):
+async def export_resource(
+    resource: str,
+    rng: Optional[str] = None,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    type: Optional[str] = None,
+    branch_id: Optional[str] = None,
+    user: dict = Depends(get_current_user),
+):
     resource_map = {
         "customers": ("customers", ["account", "mobile", "gst", "pan", "fssai", "cin", "email", "owner", "display_name"]),
         "agents": ("agents", ["name", "mobile", "email", "commission_pct", "active"]),
@@ -1327,8 +1335,36 @@ async def export_resource(resource: str, user: dict = Depends(get_current_user))
     if resource not in resource_map:
         raise HTTPException(400, "Unknown resource")
     col, fields = resource_map[resource]
-    docs = await db[col].find({}).sort("created_at", -1).to_list(10000)
+
+    # Apply date/type/branch filters for mis-report & receipts
+    query: Dict[str, Any] = {}
+    if resource in ("mis-report", "receipts") and (rng or date_from or date_to or type or branch_id):
+        df, dt = _range_dates(rng or "Custom", date_from, date_to)
+        query["doc_date"] = {"$gte": df, "$lte": dt}
+        if type and type not in ("", "All"):
+            query["type"] = type
+        if branch_id and branch_id != "all":
+            query["branch_id"] = branch_id
+        query = branch_scope_query(user, query)
+
+    docs = await db[col].find(query).sort("created_at", -1).to_list(10000)
     rows = [[d.get(f, "") for f in fields] for d in docs]
+
+    # Add totals row for mis-report / receipts
+    if resource in ("mis-report", "receipts") and rows:
+        idx = {f: i for i, f in enumerate(fields)}
+        totals = {"amount": 0.0, "advance": 0.0, "paid_amount": 0.0, "balance": 0.0}
+        for r in rows:
+            for k in totals:
+                try: totals[k] += float(r[idx[k]] or 0)
+                except Exception: pass
+        totals_row = ["" for _ in fields]
+        totals_row[idx.get("doc_no", 0)] = "TOTALS"
+        for k, v in totals.items():
+            if k in idx:
+                totals_row[idx[k]] = round(v, 2)
+        rows.append(totals_row)
+
     xlsx = _write_xlsx(resource, fields, rows)
     filename = f"{resource}-{datetime.now().strftime('%Y%m%d-%H%M%S')}.xlsx"
     return StreamingResponse(
@@ -1338,7 +1374,7 @@ async def export_resource(resource: str, user: dict = Depends(get_current_user))
     )
 
 # ---------- PDF Export ----------
-def _write_pdf(title: str, subtitle: str, headers: List[str], rows: List[List[Any]]) -> bytes:
+def _write_pdf(title: str, subtitle: str, headers: List[str], rows: List[List[Any]], totals: Optional[Dict[str, Any]] = None) -> bytes:
     from reportlab.lib.pagesizes import A4, landscape
     from reportlab.lib import colors
     from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -1352,8 +1388,21 @@ def _write_pdf(title: str, subtitle: str, headers: List[str], rows: List[List[An
     story = [Paragraph(title, h1), Paragraph(subtitle, sub), Spacer(1, 8)]
 
     data = [headers] + [[str(c) if c is not None else "" for c in r] for r in rows]
+
+    # Optional totals row
+    if totals:
+        totals_row = [""] * len(headers)
+        totals_row[0] = "TOTALS"
+        for key, col_idx in totals.get("cols", {}).items():
+            v = totals["values"].get(key, 0)
+            try:
+                totals_row[col_idx] = f"Rs. {float(v):,.2f}"
+            except Exception:
+                totals_row[col_idx] = str(v)
+        data.append(totals_row)
+
     table = Table(data, repeatRows=1)
-    table.setStyle(TableStyle([
+    style_cmds = [
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0A1124")),
         ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
         ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
@@ -1363,8 +1412,34 @@ def _write_pdf(title: str, subtitle: str, headers: List[str], rows: List[List[An
         ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#E5E7EB")),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-    ]))
+    ]
+    if totals:
+        # style the last row (totals)
+        last = len(data) - 1
+        style_cmds += [
+            ("BACKGROUND", (0, last), (-1, last), colors.HexColor("#186A65")),
+            ("TEXTCOLOR", (0, last), (-1, last), colors.white),
+            ("FONTNAME", (0, last), (-1, last), "Helvetica-Bold"),
+            ("FONTSIZE", (0, last), (-1, last), 9),
+            ("TOPPADDING", (0, last), (-1, last), 6),
+            ("BOTTOMPADDING", (0, last), (-1, last), 6),
+        ]
+    table.setStyle(TableStyle(style_cmds))
     story.append(table)
+
+    # Summary bar under the table
+    if totals:
+        story.append(Spacer(1, 10))
+        summary_style = ParagraphStyle("sm", parent=styles["Normal"], fontSize=10, textColor=colors.HexColor("#0A1124"), fontName="Helvetica-Bold")
+        bits = []
+        for k, v in totals["values"].items():
+            try:
+                bits.append(f"<b>{k.replace('_',' ').title()}:</b> Rs. {float(v):,.2f}")
+            except Exception:
+                bits.append(f"<b>{k}:</b> {v}")
+        bits.append(f"<b>Records:</b> {totals.get('records', '-')}")
+        story.append(Paragraph("   |   ".join(bits), summary_style))
+
     doc.build(story)
     buf.seek(0)
     return buf.getvalue()
@@ -1372,24 +1447,59 @@ def _write_pdf(title: str, subtitle: str, headers: List[str], rows: List[List[An
 @api.get("/export-pdf/{resource}")
 async def export_pdf(
     resource: str,
+    rng: Optional[str] = None,
     date_from: Optional[str] = None,
     date_to: Optional[str] = None,
+    type: Optional[str] = None,
+    branch_id: Optional[str] = None,
     user: dict = Depends(get_current_user),
 ):
     if resource in ("mis-report", "receipts"):
         col = "receipts"
         fields = ["doc_no", "doc_date", "type", "service_name", "customer_name", "mobile", "payment_type", "amount", "advance", "paid_amount", "balance"]
         headers = ["Doc No", "Date", "Type", "Service", "Customer", "Mobile", "Payment", "Amount", "Advance", "Paid", "Balance"]
-        query: Dict[str, Any] = {}
-        if date_from and date_to:
-            query["doc_date"] = {"$gte": date_from, "$lte": date_to}
+
+        # Resolve effective date range using shared helper (Today / Yesterday / Custom / etc.)
+        df, dt = _range_dates(rng or "Custom", date_from, date_to)
+        query: Dict[str, Any] = {"doc_date": {"$gte": df, "$lte": dt}}
+        if type and type not in ("", "All"):
+            query["type"] = type
+        if branch_id and branch_id != "all":
+            query["branch_id"] = branch_id
+        query = branch_scope_query(user, query)
+
         docs = await db[col].find(query).sort("doc_date", -1).to_list(5000)
     else:
         raise HTTPException(400, "PDF not supported for this resource")
+
     rows = [[d.get(f, "") for f in fields] for d in docs]
-    subtitle = f"Range: {date_from or 'ALL'} to {date_to or 'ALL'}  •  Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}  •  Records: {len(rows)}"
-    pdf = _write_pdf("SHREE SAMARTH CONSULTANCY — MIS Report", subtitle, headers, rows)
-    filename = f"{resource}-{datetime.now().strftime('%Y%m%d-%H%M%S')}.pdf"
+
+    # Compute totals
+    total_amount = sum(float(d.get("amount") or 0) for d in docs)
+    total_advance = sum(float(d.get("advance") or 0) for d in docs)
+    total_paid = sum(float(d.get("paid_amount") or 0) for d in docs)
+    total_balance = sum(float(d.get("balance") or 0) for d in docs)
+    totals = {
+        "cols": {
+            "amount":       fields.index("amount"),
+            "advance":      fields.index("advance"),
+            "paid_amount":  fields.index("paid_amount"),
+            "balance":      fields.index("balance"),
+        },
+        "values": {
+            "amount":       total_amount,
+            "advance":      total_advance,
+            "paid_amount":  total_paid,
+            "balance":      total_balance,
+        },
+        "records": len(rows),
+    }
+    subtitle = (
+        f"Range: {df} to {dt}  •  Type: {type or 'All'}  •  Branch: {branch_id or 'All'}  •  "
+        f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}  •  Records: {len(rows)}"
+    )
+    pdf = _write_pdf("SHREE SAMARTH CONSULTANCY — MIS Report", subtitle, headers, rows, totals=totals)
+    filename = f"{resource}-{df}_to_{dt}-{datetime.now().strftime('%H%M%S')}.pdf"
     return StreamingResponse(
         io.BytesIO(pdf),
         media_type="application/pdf",

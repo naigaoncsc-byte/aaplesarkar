@@ -10,6 +10,21 @@ import api2 from "@/lib/api";
 
 const RANGES = ["Today", "Yesterday", "Last 7 Days", "Last 30 Days", "Last 90 Days", "This Month", "Custom"];
 
+function rangeToDates(rng) {
+  const today = new Date();
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const start = new Date(today);
+  switch (rng) {
+    case "Today":         return { from: iso(today), to: iso(today) };
+    case "Yesterday":     start.setDate(today.getDate() - 1); return { from: iso(start), to: iso(start) };
+    case "Last 7 Days":   start.setDate(today.getDate() - 6); return { from: iso(start), to: iso(today) };
+    case "Last 30 Days":  start.setDate(today.getDate() - 29); return { from: iso(start), to: iso(today) };
+    case "Last 90 Days":  start.setDate(today.getDate() - 89); return { from: iso(start), to: iso(today) };
+    case "This Month":    return { from: iso(new Date(today.getFullYear(), today.getMonth(), 1)), to: iso(today) };
+    default:              return null;
+  }
+}
+
 export default function MISReport() {
   const { user: currentUser } = useAuth();
   const isBranch = currentUser?.role === "branch";
@@ -25,6 +40,13 @@ export default function MISReport() {
   const [loading, setLoading] = useState(false);
   const [branches, setBranches] = useState([]);
   const [branchId, setBranchId] = useState("all");
+
+  // When user picks a preset range, auto-sync the date pickers so they match
+  useEffect(() => {
+    const d = rangeToDates(rng);
+    if (d) { setDateFrom(d.from); setDateTo(d.to); }
+    // "Custom" keeps whatever dates the user typed
+  }, [rng]);
 
   const load = async () => {
     setLoading(true);
@@ -43,12 +65,24 @@ export default function MISReport() {
 
   const downloadPdf = async () => {
     const res = await api2.get(`/export-pdf/mis-report`, {
-      params: { date_from: dateFrom, date_to: dateTo },
+      params: { rng, date_from: dateFrom, date_to: dateTo, type, branch_id: branchId },
+      responseType: "blob",
+    });
+    const url = window.URL.createObjectURL(new Blob([res.data], { type: "application/pdf" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = `mis-report-${dateFrom}_to_${dateTo}.pdf`;
+    document.body.appendChild(a); a.click(); a.remove();
+    window.URL.revokeObjectURL(url);
+  };
+
+  const downloadExcel = async () => {
+    const res = await api2.get(`/export/mis-report`, {
+      params: { rng, date_from: dateFrom, date_to: dateTo, type, branch_id: branchId },
       responseType: "blob",
     });
     const url = window.URL.createObjectURL(new Blob([res.data]));
     const a = document.createElement("a");
-    a.href = url; a.download = `mis-report.pdf`;
+    a.href = url; a.download = `mis-report-${dateFrom}_to_${dateTo}.xlsx`;
     document.body.appendChild(a); a.click(); a.remove();
     window.URL.revokeObjectURL(url);
   };
@@ -102,7 +136,7 @@ export default function MISReport() {
         <Button onClick={load} disabled={loading} className="h-9 bg-amber-500 hover:bg-amber-600 text-white font-semibold" data-testid="mis-refresh">
           <RefreshCw className={`h-4 w-4 mr-1.5 ${loading ? "animate-spin" : ""}`} /> Refresh
         </Button>
-        <Button onClick={() => downloadExport("mis-report")} className="h-9 bg-[color:var(--brand-teal)] hover:bg-[color:var(--brand-teal-hover)] text-white font-semibold" data-testid="mis-excel">
+        <Button onClick={downloadExcel} className="h-9 bg-[color:var(--brand-teal)] hover:bg-[color:var(--brand-teal-hover)] text-white font-semibold" data-testid="mis-excel">
           <FileSpreadsheet className="h-4 w-4 mr-1.5" /> Excel
         </Button>
         <Button onClick={downloadPdf} className="h-9 bg-red-500 hover:bg-red-600 text-white font-semibold" data-testid="mis-pdf">
