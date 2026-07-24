@@ -26,7 +26,7 @@
 - **Staff (operator)**: creates customers/receipts, enters daily status, according to granted permissions.
 
 ## Implemented (v3 — 2026-07-24)
-- **Receipt PDF Download**: `GET /api/receipts/{id}/pdf` streams A5 PDF (reportlab) with issuer header, receipt/customer/service, service amount, advance, paid, balance-due (red), denomination breakdown, and footer. Frontend adds a blue Download-PDF button on every Receipts row + a save-time prompt "Download the receipt PDF now?".
+- **Receipt PDF Download** (A5 = A4 half-page): `GET /api/receipts/{id}/pdf`. Header auto-picks the *branch* details (name / address / mobile / email / working hours) when the receipt has a `branch_id` OR when a branch user is downloading; falls back to company profile. Shows short receipt number (`0014` instead of `CSC/2026/0014`), customer name, mobile, service, status, amount table (Service / Advance / Paid / Balance Due), and payment type. Frontend Receipts row has a blue Download-PDF button + auto-prompt after save. Public ReceiptView + WhatsApp share also use the short receipt number.
 - **Login Hours Report**: new sidebar item "Login Hours" (admin/manager/branch). Tracks all logins in `login_sessions` collection with `login_at`, `last_active_at`, `logout_at`, `duration_seconds`. AuthContext heartbeats every 60s so still-open sessions keep ticking. `GET /api/reports/login-hours?date_from&date_to` returns per-user per-day aggregation with role filter tabs, live ONLINE badge, and 30s auto-refresh.
 
 ## Implemented (v2 — 2026-07-23)

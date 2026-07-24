@@ -499,9 +499,17 @@ async def login_hours_report(
     return {"range": {"from": df, "to": dt}, "rows": rows}
 
 # ---------- RECEIPT PDF ----------
+def _short_doc_no(doc_no: str) -> str:
+    """Strip 'CSC/YYYY/' prefix from doc_no, returning just the trailing number.
+    'CSC/2026/0012' -> '0012'  |  'CSC/R/2026/0009' -> '0009'"""
+    if not doc_no:
+        return "-"
+    parts = str(doc_no).split("/")
+    return parts[-1] if parts else str(doc_no)
+
 @api.get("/receipts/{item_id}/pdf")
 async def receipt_pdf(item_id: str, user: dict = Depends(get_current_user)):
-    """Generate a printable receipt PDF."""
+    """Generate a printable receipt PDF sized for A4 half-page (A5)."""
     from reportlab.lib.pagesizes import A5
     from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
     from reportlab.lib.units import mm
@@ -518,44 +526,77 @@ async def receipt_pdf(item_id: str, user: dict = Depends(get_current_user)):
     if user.get("role") == "branch" and r.get("branch_id") and r.get("branch_id") != user.get("id"):
         raise HTTPException(403, "Not permitted")
 
-    # Load issuer info
+    # Resolve issuer: prefer receipt's branch → fallback to logged-in user's branch → fallback to company
     issuer = None
-    if r.get("branch_id"):
-        b = await db.branches.find_one({"id": r["branch_id"]})
+    branch_id = r.get("branch_id") or (user.get("id") if user.get("role") == "branch" else user.get("branch_id"))
+    if branch_id:
+        b = await db.branches.find_one({"id": branch_id})
         if b:
             b = clean_doc(b)
-            issuer = {"name": b.get("name") or "", "phone": b.get("phone") or "", "email": b.get("email") or "", "address": b.get("address") or "", "working_hours": b.get("working_hours") or ""}
+            issuer = {
+                "name": b.get("name") or "",
+                "phone": b.get("phone") or b.get("mobile") or "",
+                "email": b.get("email") or "",
+                "address": b.get("address") or "",
+                "working_hours": b.get("working_hours") or "",
+            }
     if not issuer:
         c = await db.company.find_one({"id": "company"})
         if c:
             c = clean_doc(c)
-            issuer = {"name": c.get("company") or "SHREE SAMARTH CONSULTANCY", "phone": c.get("mobile") or c.get("phone") or "", "email": c.get("email") or "", "address": c.get("address") or "", "working_hours": c.get("working_hours") or ""}
+            issuer = {
+                "name": c.get("company") or "SHREE SAMARTH CONSULTANCY",
+                "phone": c.get("mobile") or c.get("phone") or "",
+                "email": c.get("email") or "",
+                "address": c.get("address") or "",
+                "working_hours": c.get("working_hours") or "",
+            }
     issuer = issuer or {"name": "SHREE SAMARTH CONSULTANCY", "phone": "", "email": "", "address": "", "working_hours": ""}
 
     buf = io.BytesIO()
-    pdf = SimpleDocTemplate(buf, pagesize=A5, leftMargin=12*mm, rightMargin=12*mm, topMargin=10*mm, bottomMargin=10*mm)
+    pdf = SimpleDocTemplate(buf, pagesize=A5, leftMargin=10*mm, rightMargin=10*mm, topMargin=8*mm, bottomMargin=8*mm)
     styles = getSampleStyleSheet()
-    title_style = ParagraphStyle("t", parent=styles["Heading1"], fontSize=16, alignment=TA_CENTER, textColor=colors.HexColor("#0A1124"), spaceAfter=2)
-    sub_style = ParagraphStyle("s", parent=styles["Normal"], fontSize=8, alignment=TA_CENTER, textColor=colors.HexColor("#475569"), spaceAfter=4)
-    receipt_style = ParagraphStyle("r", parent=styles["Heading2"], fontSize=11, alignment=TA_CENTER, textColor=colors.HexColor("#186A65"), spaceAfter=6)
-    small = ParagraphStyle("sm", parent=styles["Normal"], fontSize=8, textColor=colors.HexColor("#64748B"), alignment=TA_CENTER)
+    brand_name  = ParagraphStyle("bn", parent=styles["Heading1"], fontName="Helvetica-Bold", fontSize=17, alignment=TA_CENTER, textColor=colors.HexColor("#0A1124"), spaceAfter=1, leading=19)
+    brand_addr  = ParagraphStyle("ba", parent=styles["Normal"],   fontName="Helvetica",       fontSize=8.5, alignment=TA_CENTER, textColor=colors.HexColor("#334155"), spaceAfter=1, leading=11)
+    brand_meta  = ParagraphStyle("bm", parent=styles["Normal"],   fontName="Helvetica-Bold",  fontSize=9, alignment=TA_CENTER, textColor=colors.HexColor("#186A65"), spaceAfter=1, leading=11)
+    receipt_tag = ParagraphStyle("rt", parent=styles["Heading2"], fontName="Helvetica-Bold", fontSize=10, alignment=TA_CENTER, textColor=colors.white, spaceAfter=0, leading=12)
+    small       = ParagraphStyle("sm", parent=styles["Normal"],   fontName="Helvetica",       fontSize=7.5, textColor=colors.HexColor("#64748B"), alignment=TA_CENTER, leading=9)
 
     story = []
-    story.append(Paragraph(issuer["name"], title_style))
-    meta_bits = []
-    if issuer.get("address"): meta_bits.append(issuer["address"])
-    if issuer.get("phone"): meta_bits.append(f"Contact: {issuer['phone']}")
-    if issuer.get("email"): meta_bits.append(issuer["email"])
-    if meta_bits:
-        story.append(Paragraph(" | ".join(meta_bits), sub_style))
-    story.append(Paragraph("PAYMENT RECEIPT", receipt_style))
 
-    # Header row
-    header_data = [
-        ["Receipt No", r.get("doc_no") or "-", "Date", r.get("doc_date") or "-"],
-        ["Type", r.get("type") or "Service", "Status", r.get("status") or "Pending"],
+    # -------- Branch header (auto-picked) --------
+    story.append(Paragraph(issuer["name"].upper(), brand_name))
+    if issuer.get("address"):
+        story.append(Paragraph(issuer["address"], brand_addr))
+    meta_line = []
+    if issuer.get("phone"):   meta_line.append(f"Mobile: {issuer['phone']}")
+    if issuer.get("email"):   meta_line.append(issuer["email"])
+    if meta_line:
+        story.append(Paragraph("  |  ".join(meta_line), brand_meta))
+    if issuer.get("working_hours"):
+        story.append(Paragraph(f"Working Hours: {issuer['working_hours']}", brand_addr))
+    story.append(Spacer(1, 2*mm))
+
+    # Payment Receipt banner
+    banner = Table([[Paragraph("PAYMENT RECEIPT", receipt_tag)]], colWidths=[128*mm])
+    banner.setStyle(TableStyle([
+        ("BACKGROUND", (0,0), (-1,-1), colors.HexColor("#186A65")),
+        ("TOPPADDING", (0,0), (-1,-1), 4),
+        ("BOTTOMPADDING", (0,0), (-1,-1), 4),
+    ]))
+    story.append(banner)
+    story.append(Spacer(1, 3*mm))
+
+    # -------- Receipt / customer / service block --------
+    short_no = _short_doc_no(r.get("doc_no"))
+    info_data = [
+        ["Receipt No",        short_no,                             "Date",   r.get("doc_date") or "-"],
+        ["Customer Name",     r.get("customer_name") or "-",        "Mobile", r.get("mobile") or "-"],
+        ["Service",           r.get("service_name") or "-",         "Status", r.get("status") or "Pending"],
     ]
-    tbl = Table(header_data, colWidths=[26*mm, 45*mm, 20*mm, 35*mm])
+    if r.get("application_id"):
+        info_data.append(["Application ID", r.get("application_id"), "Type", r.get("type") or "Service"])
+    tbl = Table(info_data, colWidths=[26*mm, 45*mm, 20*mm, 37*mm])
     tbl.setStyle(TableStyle([
         ("FONTNAME", (0,0), (-1,-1), "Helvetica"),
         ("FONTSIZE", (0,0), (-1,-1), 9),
@@ -563,41 +604,17 @@ async def receipt_pdf(item_id: str, user: dict = Depends(get_current_user)):
         ("TEXTCOLOR", (2,0), (2,-1), colors.HexColor("#64748B")),
         ("FONTNAME", (1,0), (1,-1), "Helvetica-Bold"),
         ("FONTNAME", (3,0), (3,-1), "Helvetica-Bold"),
-        ("BOTTOMPADDING", (0,0), (-1,-1), 4),
-        ("TOPPADDING", (0,0), (-1,-1), 4),
-        ("BOX", (0,0), (-1,-1), 0.4, colors.HexColor("#CBD5E1")),
+        ("FONTSIZE", (1,0), (1,0), 12),
+        ("TEXTCOLOR", (1,0), (1,0), colors.HexColor("#B45309")),
+        ("BOTTOMPADDING", (0,0), (-1,-1), 5),
+        ("TOPPADDING", (0,0), (-1,-1), 5),
+        ("BOX", (0,0), (-1,-1), 0.5, colors.HexColor("#CBD5E1")),
         ("INNERGRID", (0,0), (-1,-1), 0.3, colors.HexColor("#E2E8F0")),
     ]))
     story.append(tbl)
-    story.append(Spacer(1, 4*mm))
+    story.append(Spacer(1, 3*mm))
 
-    # Customer
-    cust_data = [
-        ["Customer", r.get("customer_name") or "-"],
-        ["Mobile", r.get("mobile") or "-"],
-        ["Service", r.get("service_name") or "-"],
-    ]
-    if r.get("application_id"):
-        cust_data.append(["Application ID", r.get("application_id")])
-    if r.get("agent_name"):
-        cust_data.append(["Agent", r.get("agent_name")])
-    if r.get("payment_type"):
-        cust_data.append(["Payment Type", r.get("payment_type")])
-    tbl2 = Table(cust_data, colWidths=[35*mm, 91*mm])
-    tbl2.setStyle(TableStyle([
-        ("FONTNAME", (0,0), (0,-1), "Helvetica"),
-        ("FONTNAME", (1,0), (1,-1), "Helvetica-Bold"),
-        ("FONTSIZE", (0,0), (-1,-1), 9),
-        ("TEXTCOLOR", (0,0), (0,-1), colors.HexColor("#64748B")),
-        ("BOTTOMPADDING", (0,0), (-1,-1), 4),
-        ("TOPPADDING", (0,0), (-1,-1), 4),
-        ("BOX", (0,0), (-1,-1), 0.4, colors.HexColor("#CBD5E1")),
-        ("INNERGRID", (0,0), (-1,-1), 0.3, colors.HexColor("#E2E8F0")),
-    ]))
-    story.append(tbl2)
-    story.append(Spacer(1, 4*mm))
-
-    # Amount block
+    # -------- Amount block --------
     def _inr(v):
         try:
             return "Rs. " + f"{float(v or 0):,.2f}"
@@ -610,7 +627,9 @@ async def receipt_pdf(item_id: str, user: dict = Depends(get_current_user)):
         ["Paid (this transaction)", _inr(r.get("paid_amount"))],
         ["Balance Due", _inr(r.get("balance"))],
     ]
-    tbl3 = Table(amt_data, colWidths=[80*mm, 46*mm])
+    if r.get("payment_type"):
+        amt_data.insert(1, ["Payment Type", r.get("payment_type")])
+    tbl3 = Table(amt_data, colWidths=[82*mm, 46*mm])
     tbl3.setStyle(TableStyle([
         ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
         ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#0A1124")),
@@ -622,50 +641,23 @@ async def receipt_pdf(item_id: str, user: dict = Depends(get_current_user)):
         ("BACKGROUND", (0,-1), (-1,-1), colors.HexColor("#FEF2F2")),
         ("BOTTOMPADDING", (0,0), (-1,-1), 5),
         ("TOPPADDING", (0,0), (-1,-1), 5),
-        ("BOX", (0,0), (-1,-1), 0.4, colors.HexColor("#CBD5E1")),
+        ("BOX", (0,0), (-1,-1), 0.5, colors.HexColor("#CBD5E1")),
         ("INNERGRID", (0,0), (-1,-1), 0.3, colors.HexColor("#E2E8F0")),
     ]))
     story.append(tbl3)
-    story.append(Spacer(1, 4*mm))
+    story.append(Spacer(1, 3*mm))
 
-    # Denominations (only if any)
-    denom = [
-        ("500 x", r.get("cur_500") or 0, 500),
-        ("200 x", r.get("cur_200") or 0, 200),
-        ("100 x", r.get("cur_100") or 0, 100),
-        ("50 x",  r.get("cur_50") or 0, 50),
-    ]
-    if any(int(x[1]) > 0 for x in denom):
-        drows = [["Denomination", "Count", "Total"]]
-        for label, cnt, val in denom:
-            if int(cnt) > 0:
-                drows.append([label, str(cnt), _inr(int(cnt) * val)])
-        tbl4 = Table(drows, colWidths=[45*mm, 30*mm, 51*mm])
-        tbl4.setStyle(TableStyle([
-            ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
-            ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#F1F5F9")),
-            ("FONTSIZE", (0,0), (-1,-1), 8),
-            ("ALIGN", (1,0), (-1,-1), "RIGHT"),
-            ("ALIGN", (0,0), (0,-1), "LEFT"),
-            ("BOTTOMPADDING", (0,0), (-1,-1), 4),
-            ("TOPPADDING", (0,0), (-1,-1), 4),
-            ("BOX", (0,0), (-1,-1), 0.4, colors.HexColor("#CBD5E1")),
-            ("INNERGRID", (0,0), (-1,-1), 0.3, colors.HexColor("#E2E8F0")),
-        ]))
-        story.append(tbl4)
-        story.append(Spacer(1, 4*mm))
-
-    # Footer notes
+    # -------- Footer --------
     story.append(Paragraph("Note: Documents/certificates/cards will not be issued without providing this receipt.", small))
-    if issuer.get("working_hours"):
-        story.append(Paragraph(f"Working Hours: {issuer['working_hours']}", small))
+    story.append(Spacer(1, 1*mm))
+    story.append(Paragraph(f"Operator: {r.get('operator') or '-'}   |   Supervisor: {r.get('supervisor') or '-'}", small))
+    story.append(Paragraph(f"Generated on: {datetime.now(timezone.utc).strftime('%d %b %Y %H:%M UTC')}", small))
     story.append(Spacer(1, 2*mm))
-    story.append(Paragraph(f"Operator: {r.get('operator') or '-'}  |  Supervisor: {r.get('supervisor') or '-'}", small))
-    story.append(Paragraph(f"Generated: {datetime.now(timezone.utc).strftime('%d %b %Y %H:%M UTC')}", small))
+    story.append(Paragraph("Thank you for choosing " + issuer["name"], brand_meta))
 
     pdf.build(story)
     buf.seek(0)
-    filename = f"Receipt-{r.get('doc_no') or item_id}.pdf".replace("/", "_")
+    filename = f"Receipt-{short_no}.pdf"
     return StreamingResponse(
         buf,
         media_type="application/pdf",

@@ -37,7 +37,7 @@ export default function ReceiptView() {
       i.phone ? `Contact: ${i.phone}` : "",
       i.address ? `Address: ${i.address}` : "",
       ``,
-      `*Receipt No:* ${r.doc_no}`,
+      `*Receipt No:* ${shortDocNo(r.doc_no)}`,
       `*Date:* ${formatDate(r.doc_date)}`,
       `*Customer:* ${r.customer_name || "-"}`,
       `*Mobile:* ${r.mobile || "-"}`,
@@ -155,10 +155,18 @@ function formatDate(iso) {
     return d.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
   } catch { return iso; }
 }
+function shortDocNo(v) {
+  if (!v) return "-";
+  const parts = String(v).split("/");
+  return parts[parts.length - 1] || String(v);
+}
 function formatDateTime(iso) {
   if (!iso) return "-";
   try {
     const d = new Date(iso);
     return d.toLocaleString(undefined, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  } catch { return iso; }
+}
+);
   } catch { return iso; }
 }
