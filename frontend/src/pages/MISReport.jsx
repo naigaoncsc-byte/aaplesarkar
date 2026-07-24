@@ -88,10 +88,15 @@ export default function MISReport() {
   };
 
   const inr = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  // Paid semantics: Service rows treat the initial cash as Advance only; Paid shows only balance collections (Receipt-type rows).
+  const displayPaid = (r) => (r.type === "Service" ? 0 : Number(r.paid_amount || 0));
+  // Outstanding = current balance owed per row (helps operator spot pending accounts)
+  const outstanding = (r) => Number(r.balance || 0);
   const totalAmount = rows.reduce((s, r) => s + Number(r.amount || 0), 0);
-  const totalPaid = rows.reduce((s, r) => s + Number(r.paid_amount || 0), 0);
+  const totalPaid = rows.reduce((s, r) => s + displayPaid(r), 0);
   const totalAdvance = rows.reduce((s, r) => s + Number(r.advance || 0), 0);
   const totalBalance = rows.reduce((s, r) => s + Number(r.balance || 0), 0);
+  const totalOutstanding = rows.reduce((s, r) => s + outstanding(r), 0);
 
   return (
     <div data-testid="mis-report-page">
