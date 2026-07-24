@@ -1516,7 +1516,7 @@ async def startup():
             )
     # Seed some default payment types if empty
     if await db.payment_types.count_documents({}) == 0:
-        for i, name in enumerate(["CASH", "UPI", "PHONE PAY", "GPAY"]):
+        for i, name in enumerate(["CASH", "UPI", "PHONE PAY", "GPAY", "SIR GPAY"]):
             await db.payment_types.insert_one({
                 "id": new_id(), "payment_type": name, "code": "",
                 "abbreviation": "", "sort_order": i, "active": True,
