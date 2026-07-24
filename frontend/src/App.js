@@ -16,6 +16,7 @@ import { DailyAssignedService, DailyLoginService } from "@/pages/AssignedService
 import Company from "@/pages/Company";
 import Users from "@/pages/Users";
 import RolePermissions from "@/pages/RolePermissions";
+import LoginHours from "@/pages/LoginHours";
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
@@ -46,6 +47,12 @@ function RequireView({ module, children }) {
   );
 }
 
+function ManagerOrAdmin({ children }) {
+  const { user } = useAuth();
+  if (!["admin", "manager", "branch"].includes(user?.role)) return <Navigate to="/" replace />;
+  return children;
+}
+
 function App() {
   return (
     <BrowserRouter>
@@ -71,6 +78,7 @@ function App() {
             <Route path="daily-status" element={<RequireView module="Daily Status"><DailyStatus /></RequireView>} />
             <Route path="mis-report" element={<RequireView module="MIS Report"><MISReport /></RequireView>} />
             <Route path="reports" element={<RequireView module="MIS Report"><Reports /></RequireView>} />
+            <Route path="login-hours" element={<ManagerOrAdmin><LoginHours /></ManagerOrAdmin>} />
             <Route path="payment-types" element={<RequireView module="Master"><PaymentTypes /></RequireView>} />
             <Route path="branches" element={<AdminOnly><Branches /></AdminOnly>} />
             <Route path="company" element={<AdminOnly><Company /></AdminOnly>} />

@@ -3,7 +3,7 @@ import api, { formatErr } from "@/lib/api";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { usePermission } from "@/lib/permissions";
-import { Pencil, Trash2, Plus, PackageCheck, IndianRupee, Search, Save, MessageCircle } from "lucide-react";
+import { Pencil, Trash2, Plus, PackageCheck, IndianRupee, Search, Save, MessageCircle, FileDown } from "lucide-react";
 import { PageToolbar, EmptyState } from "@/components/PageToolbar";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -172,15 +172,22 @@ export default function Receipts() {
       cur_50: Number(form.cur_50 || 0),
     };
     try {
+      let savedRow;
       if (editing) {
-        await api.put(`/receipts/${editing.id}`, { ...editing, ...payload });
+        const res = await api.put(`/receipts/${editing.id}`, { ...editing, ...payload });
+        savedRow = res.data;
         toast.success("Receipt updated");
       } else {
-        await api.post("/receipts", payload);
+        const res = await api.post("/receipts", payload);
+        savedRow = res.data;
         toast.success("Receipt created");
       }
       setOpen(false);
       await load();
+      // Prompt to download PDF right after save
+      if (savedRow?.id && window.confirm("Download the receipt PDF now?")) {
+        downloadPdf(savedRow);
+      }
     } catch (err) { toast.error(formatErr(err?.response?.data?.detail)); }
   };
 
@@ -223,6 +230,23 @@ export default function Receipts() {
     ].filter(Boolean).join("\n");
     const url = `https://wa.me/91${number}?text=${encodeURIComponent(msg)}`;
     window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  const downloadPdf = async (r) => {
+    try {
+      const res = await api.get(`/receipts/${r.id}/pdf`, { responseType: "blob" });
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: "application/pdf" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `Receipt-${(r.doc_no || r.id).replace(/[^A-Za-z0-9._-]+/g, "_")}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success("Receipt PDF downloaded");
+    } catch (err) {
+      toast.error("Failed to download PDF");
+    }
   };
 
   const inr = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
@@ -300,6 +324,12 @@ export default function Receipts() {
                         className="p-1.5 hover:bg-emerald-50 rounded text-[#25D366]"
                         title="Send receipt via WhatsApp"
                       ><MessageCircle className="h-4 w-4" /></button>
+                      <button
+                        data-testid="download-pdf-btn"
+                        onClick={() => downloadPdf(r)}
+                        className="p-1.5 hover:bg-blue-50 rounded text-[#2E77E6]"
+                        title="Download PDF"
+                      ><FileDown className="h-4 w-4" /></button>
                       {canDeliver && r.status === "Completed" && (
                         <button
                           data-testid="mark-delivered-btn"

@@ -25,6 +25,10 @@
 - **Admin (owner)**: full access, manages staff, permissions, company info.
 - **Staff (operator)**: creates customers/receipts, enters daily status, according to granted permissions.
 
+## Implemented (v3 — 2026-07-24)
+- **Receipt PDF Download**: `GET /api/receipts/{id}/pdf` streams A5 PDF (reportlab) with issuer header, receipt/customer/service, service amount, advance, paid, balance-due (red), denomination breakdown, and footer. Frontend adds a blue Download-PDF button on every Receipts row + a save-time prompt "Download the receipt PDF now?".
+- **Login Hours Report**: new sidebar item "Login Hours" (admin/manager/branch). Tracks all logins in `login_sessions` collection with `login_at`, `last_active_at`, `logout_at`, `duration_seconds`. AuthContext heartbeats every 60s so still-open sessions keep ticking. `GET /api/reports/login-hours?date_from&date_to` returns per-user per-day aggregation with role filter tabs, live ONLINE badge, and 30s auto-refresh.
+
 ## Implemented (v2 — 2026-07-23)
 - **15-Day Pending Reminders Popup** (Dashboard): auto-triggers every 15 days per user (localStorage-gated) for Admin/Branch/Manager roles. Lists customers with balance > 0 and doc_date older than 15 days. Row actions: WhatsApp deep-link, Mark Contacted (7-day suppression), Snooze 15 days.
 - Header button "Pending Reminders" with live count badge for manual open.

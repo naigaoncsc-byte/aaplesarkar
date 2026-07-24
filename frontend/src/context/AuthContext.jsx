@@ -1,11 +1,28 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import api from "@/lib/api";
 
 const AuthContext = createContext(null);
 
+// Heartbeat every 60s to keep login session duration accurate
+const HEARTBEAT_MS = 60_000;
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const heartbeatRef = useRef(null);
+
+  const startHeartbeat = () => {
+    if (heartbeatRef.current) return;
+    heartbeatRef.current = setInterval(() => {
+      api.post("/auth/heartbeat").catch(() => {});
+    }, HEARTBEAT_MS);
+  };
+  const stopHeartbeat = () => {
+    if (heartbeatRef.current) {
+      clearInterval(heartbeatRef.current);
+      heartbeatRef.current = null;
+    }
+  };
 
   useEffect(() => {
     const token = localStorage.getItem("crm_token");
@@ -15,12 +32,13 @@ export function AuthProvider({ children }) {
     }
     api
       .get("/auth/me")
-      .then((r) => setUser(r.data))
+      .then((r) => { setUser(r.data); startHeartbeat(); })
       .catch(() => {
         localStorage.removeItem("crm_token");
         localStorage.removeItem("crm_user");
       })
       .finally(() => setLoading(false));
+    return () => stopHeartbeat();
   }, []);
 
   const login = async (email, password) => {
@@ -28,6 +46,7 @@ export function AuthProvider({ children }) {
     localStorage.setItem("crm_token", data.token);
     localStorage.setItem("crm_user", JSON.stringify(data.user));
     setUser(data.user);
+    startHeartbeat();
     return data.user;
   };
 
@@ -35,6 +54,7 @@ export function AuthProvider({ children }) {
     try {
       await api.post("/auth/logout");
     } catch {}
+    stopHeartbeat();
     localStorage.removeItem("crm_token");
     localStorage.removeItem("crm_user");
     setUser(null);

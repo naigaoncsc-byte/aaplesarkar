@@ -4,7 +4,7 @@ import api from "@/lib/api";
 import {
   LayoutDashboard, Users, UserCog, Briefcase, Receipt, ClipboardList,
   BarChart3, Settings2, Building2, ShieldCheck, LogOut, UserSquare2, Wallet, Store, FileBarChart2,
-  ClipboardCheck, PlayCircle,
+  ClipboardCheck, PlayCircle, Clock3,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
@@ -19,6 +19,7 @@ const NAV = [
   { to: "/daily-login-service", icon: PlayCircle, label: "Daily Login Service", perm: "Daily Login Service" },
   { to: "/mis-report", icon: BarChart3, label: "MIS Report", perm: "MIS Report" },
   { to: "/reports", icon: FileBarChart2, label: "Reports", perm: "MIS Report" },
+  { to: "/login-hours", icon: Clock3, label: "Login Hours", managerOrAdmin: true },
   { to: "/payment-types", icon: Wallet, label: "Payment Types", perm: "Master" },
   { to: "/branches", icon: Store, label: "Branches", admin: true },
   { to: "/company", icon: Building2, label: "Company", admin: true },
@@ -44,6 +45,7 @@ export default function Sidebar() {
 
   const canView = (n) => {
     if (n.admin) return isAdmin;
+    if (n.managerOrAdmin) return ["admin", "manager", "branch"].includes(user?.role);
     if (isAdmin || user?.role === "branch") return true;
     if (!n.perm) return true;
     const p = user?.permissions?.[n.perm];

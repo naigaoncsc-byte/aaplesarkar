@@ -325,6 +325,23 @@ async def delete_col(col: str, item_id: str):
     return {"ok": True}
 
 # ---------- AUTH ROUTES ----------
+async def _open_login_session(entity_id: str, name: str, role: str, email: str, branch_id: Optional[str] = None) -> str:
+    sid = new_id()
+    await db.login_sessions.insert_one({
+        "id": sid,
+        "user_id": entity_id,
+        "user_name": name or email,
+        "user_email": email,
+        "user_role": role,
+        "branch_id": branch_id or "",
+        "login_at": now_iso(),
+        "last_active_at": now_iso(),
+        "logout_at": None,
+        "duration_seconds": 0,
+        "date": datetime.now(timezone.utc).date().isoformat(),
+    })
+    return sid
+
 @api.post("/auth/login")
 async def login(body: LoginBody, response: Response):
     email = body.email.lower().strip()
@@ -335,7 +352,10 @@ async def login(body: LoginBody, response: Response):
             raise HTTPException(status_code=403, detail="Account disabled")
         token = create_access_token(user["id"], user["email"], user["role"])
         response.set_cookie("access_token", value=token, httponly=True, secure=True, samesite="none", max_age=12 * 3600, path="/")
-        return {"token": token, "user": clean_doc(user)}
+        sid = await _open_login_session(user["id"], user.get("name") or user["email"], user["role"], user["email"])
+        u = clean_doc(user)
+        u["session_id"] = sid
+        return {"token": token, "user": u, "session_id": sid}
     # Then: check branch logins
     branch = await db.branches.find_one({"email": email})
     if branch and verify_password(body.password, branch.get("password_hash", "")):
@@ -343,17 +363,314 @@ async def login(body: LoginBody, response: Response):
             raise HTTPException(status_code=403, detail="Branch disabled")
         token = create_access_token(branch["id"], branch["email"], "branch", branch_id=branch["id"])
         response.set_cookie("access_token", value=token, httponly=True, secure=True, samesite="none", max_age=12 * 3600, path="/")
+        sid = await _open_login_session(branch["id"], branch.get("name") or "Branch", "branch", branch["email"], branch_id=branch["id"])
         b = clean_doc(branch)
         b["role"] = "branch"
         b["name"] = b.get("name", "Branch")
         b["branch_id"] = b["id"]
-        return {"token": token, "user": b}
+        b["session_id"] = sid
+        return {"token": token, "user": b, "session_id": sid}
     raise HTTPException(status_code=401, detail="Invalid email or password")
 
 @api.post("/auth/logout")
-async def logout(response: Response):
+async def logout(request: Request, response: Response, user: Optional[dict] = None):
+    # Try to close latest open session for this user
+    try:
+        payload_user = await get_current_user(request)
+    except Exception:
+        payload_user = None
+    if payload_user:
+        sess = await db.login_sessions.find_one(
+            {"user_id": payload_user["id"], "logout_at": None},
+            sort=[("login_at", -1)],
+        )
+        if sess:
+            now_dt = datetime.now(timezone.utc)
+            try:
+                login_dt = datetime.fromisoformat(sess["login_at"])
+                dur = int((now_dt - login_dt).total_seconds())
+            except Exception:
+                dur = 0
+            await db.login_sessions.update_one(
+                {"id": sess["id"]},
+                {"$set": {"logout_at": now_dt.isoformat(), "duration_seconds": max(0, dur), "last_active_at": now_dt.isoformat()}},
+            )
     response.delete_cookie("access_token", path="/")
     return {"ok": True}
+
+@api.post("/auth/heartbeat")
+async def auth_heartbeat(user: dict = Depends(get_current_user)):
+    """Update last_active_at on the most recent open session to keep the duration
+    accurate if user closes tab without logging out."""
+    sess = await db.login_sessions.find_one(
+        {"user_id": user["id"], "logout_at": None},
+        sort=[("login_at", -1)],
+    )
+    now_dt = datetime.now(timezone.utc)
+    if not sess:
+        # Recreate a session if none open (e.g. after backend restart)
+        await _open_login_session(
+            user["id"], user.get("name") or user.get("email") or "",
+            user.get("role") or "staff", user.get("email") or "",
+            branch_id=user.get("branch_id"),
+        )
+        return {"ok": True, "recreated": True}
+    try:
+        login_dt = datetime.fromisoformat(sess["login_at"])
+        dur = int((now_dt - login_dt).total_seconds())
+    except Exception:
+        dur = sess.get("duration_seconds") or 0
+    await db.login_sessions.update_one(
+        {"id": sess["id"]},
+        {"$set": {"last_active_at": now_dt.isoformat(), "duration_seconds": max(0, dur)}},
+    )
+    return {"ok": True}
+
+@api.get("/reports/login-hours")
+async def login_hours_report(
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    user: dict = Depends(get_current_user),
+):
+    """Aggregated login duration per user per day. Admin & manager only."""
+    if user.get("role") not in ("admin", "manager", "branch"):
+        raise HTTPException(status_code=403, detail="Admin/Manager/Branch only")
+    today = datetime.now(timezone.utc).date()
+    df = date_from or today.isoformat()
+    dt = date_to or today.isoformat()
+
+    q: Dict[str, Any] = {"date": {"$gte": df, "$lte": dt}}
+    # Branch users only see their own branch sessions
+    if user.get("role") == "branch":
+        q["branch_id"] = user.get("id")
+
+    sessions = await db.login_sessions.find(q).sort("login_at", -1).to_list(5000)
+
+    # Live-compute duration for still-open sessions
+    now_dt = datetime.now(timezone.utc)
+    def _dur(s):
+        if s.get("logout_at"):
+            return int(s.get("duration_seconds") or 0)
+        try:
+            return max(0, int((now_dt - datetime.fromisoformat(s["login_at"])).total_seconds()))
+        except Exception:
+            return int(s.get("duration_seconds") or 0)
+
+    # Group by user + date
+    from collections import defaultdict
+    buckets = defaultdict(lambda: {"seconds": 0, "sessions": 0, "user_name": "", "user_email": "", "user_role": "", "branch_id": "", "date": "", "first_login": None, "last_active": None, "still_online": False})
+    for s in sessions:
+        key = (s.get("user_id"), s.get("date"))
+        b = buckets[key]
+        b["seconds"] += _dur(s)
+        b["sessions"] += 1
+        b["user_name"] = s.get("user_name") or s.get("user_email") or ""
+        b["user_email"] = s.get("user_email") or ""
+        b["user_role"] = s.get("user_role") or ""
+        b["branch_id"] = s.get("branch_id") or ""
+        b["date"] = s.get("date") or ""
+        # first login (min)
+        if b["first_login"] is None or (s.get("login_at") and s["login_at"] < b["first_login"]):
+            b["first_login"] = s.get("login_at")
+        # last active (max)
+        la = s.get("last_active_at") or s.get("logout_at") or s.get("login_at")
+        if b["last_active"] is None or (la and la > b["last_active"]):
+            b["last_active"] = la
+        if not s.get("logout_at"):
+            b["still_online"] = True
+
+    rows = []
+    for (uid, dt_key), v in buckets.items():
+        rows.append({
+            "user_id": uid,
+            "date": v["date"],
+            "user_name": v["user_name"],
+            "user_email": v["user_email"],
+            "user_role": v["user_role"],
+            "branch_id": v["branch_id"],
+            "total_seconds": v["seconds"],
+            "total_hours": round(v["seconds"] / 3600.0, 2),
+            "sessions": v["sessions"],
+            "first_login": v["first_login"],
+            "last_active": v["last_active"],
+            "still_online": v["still_online"],
+        })
+    rows.sort(key=lambda x: (x["date"], -x["total_seconds"]))
+    return {"range": {"from": df, "to": dt}, "rows": rows}
+
+# ---------- RECEIPT PDF ----------
+@api.get("/receipts/{item_id}/pdf")
+async def receipt_pdf(item_id: str, user: dict = Depends(get_current_user)):
+    """Generate a printable receipt PDF."""
+    from reportlab.lib.pagesizes import A5
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.units import mm
+    from reportlab.lib import colors
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+    from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
+
+    doc = await db.receipts.find_one({"id": item_id})
+    if not doc:
+        raise HTTPException(404, "Receipt not found")
+    r = clean_doc(doc)
+
+    # Branch scope: branch user can only download their own
+    if user.get("role") == "branch" and r.get("branch_id") and r.get("branch_id") != user.get("id"):
+        raise HTTPException(403, "Not permitted")
+
+    # Load issuer info
+    issuer = None
+    if r.get("branch_id"):
+        b = await db.branches.find_one({"id": r["branch_id"]})
+        if b:
+            b = clean_doc(b)
+            issuer = {"name": b.get("name") or "", "phone": b.get("phone") or "", "email": b.get("email") or "", "address": b.get("address") or "", "working_hours": b.get("working_hours") or ""}
+    if not issuer:
+        c = await db.company.find_one({"id": "company"})
+        if c:
+            c = clean_doc(c)
+            issuer = {"name": c.get("company") or "SHREESAMARTH CONSULTANCY", "phone": c.get("mobile") or c.get("phone") or "", "email": c.get("email") or "", "address": c.get("address") or "", "working_hours": c.get("working_hours") or ""}
+    issuer = issuer or {"name": "SHREESAMARTH CONSULTANCY", "phone": "", "email": "", "address": "", "working_hours": ""}
+
+    buf = io.BytesIO()
+    pdf = SimpleDocTemplate(buf, pagesize=A5, leftMargin=12*mm, rightMargin=12*mm, topMargin=10*mm, bottomMargin=10*mm)
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle("t", parent=styles["Heading1"], fontSize=16, alignment=TA_CENTER, textColor=colors.HexColor("#0A1124"), spaceAfter=2)
+    sub_style = ParagraphStyle("s", parent=styles["Normal"], fontSize=8, alignment=TA_CENTER, textColor=colors.HexColor("#475569"), spaceAfter=4)
+    receipt_style = ParagraphStyle("r", parent=styles["Heading2"], fontSize=11, alignment=TA_CENTER, textColor=colors.HexColor("#186A65"), spaceAfter=6)
+    small = ParagraphStyle("sm", parent=styles["Normal"], fontSize=8, textColor=colors.HexColor("#64748B"), alignment=TA_CENTER)
+
+    story = []
+    story.append(Paragraph(issuer["name"], title_style))
+    meta_bits = []
+    if issuer.get("address"): meta_bits.append(issuer["address"])
+    if issuer.get("phone"): meta_bits.append(f"Contact: {issuer['phone']}")
+    if issuer.get("email"): meta_bits.append(issuer["email"])
+    if meta_bits:
+        story.append(Paragraph(" | ".join(meta_bits), sub_style))
+    story.append(Paragraph("PAYMENT RECEIPT", receipt_style))
+
+    # Header row
+    header_data = [
+        ["Receipt No", r.get("doc_no") or "-", "Date", r.get("doc_date") or "-"],
+        ["Type", r.get("type") or "Service", "Status", r.get("status") or "Pending"],
+    ]
+    tbl = Table(header_data, colWidths=[26*mm, 45*mm, 20*mm, 35*mm])
+    tbl.setStyle(TableStyle([
+        ("FONTNAME", (0,0), (-1,-1), "Helvetica"),
+        ("FONTSIZE", (0,0), (-1,-1), 9),
+        ("TEXTCOLOR", (0,0), (0,-1), colors.HexColor("#64748B")),
+        ("TEXTCOLOR", (2,0), (2,-1), colors.HexColor("#64748B")),
+        ("FONTNAME", (1,0), (1,-1), "Helvetica-Bold"),
+        ("FONTNAME", (3,0), (3,-1), "Helvetica-Bold"),
+        ("BOTTOMPADDING", (0,0), (-1,-1), 4),
+        ("TOPPADDING", (0,0), (-1,-1), 4),
+        ("BOX", (0,0), (-1,-1), 0.4, colors.HexColor("#CBD5E1")),
+        ("INNERGRID", (0,0), (-1,-1), 0.3, colors.HexColor("#E2E8F0")),
+    ]))
+    story.append(tbl)
+    story.append(Spacer(1, 4*mm))
+
+    # Customer
+    cust_data = [
+        ["Customer", r.get("customer_name") or "-"],
+        ["Mobile", r.get("mobile") or "-"],
+        ["Service", r.get("service_name") or "-"],
+    ]
+    if r.get("application_id"):
+        cust_data.append(["Application ID", r.get("application_id")])
+    if r.get("agent_name"):
+        cust_data.append(["Agent", r.get("agent_name")])
+    if r.get("payment_type"):
+        cust_data.append(["Payment Type", r.get("payment_type")])
+    tbl2 = Table(cust_data, colWidths=[35*mm, 91*mm])
+    tbl2.setStyle(TableStyle([
+        ("FONTNAME", (0,0), (0,-1), "Helvetica"),
+        ("FONTNAME", (1,0), (1,-1), "Helvetica-Bold"),
+        ("FONTSIZE", (0,0), (-1,-1), 9),
+        ("TEXTCOLOR", (0,0), (0,-1), colors.HexColor("#64748B")),
+        ("BOTTOMPADDING", (0,0), (-1,-1), 4),
+        ("TOPPADDING", (0,0), (-1,-1), 4),
+        ("BOX", (0,0), (-1,-1), 0.4, colors.HexColor("#CBD5E1")),
+        ("INNERGRID", (0,0), (-1,-1), 0.3, colors.HexColor("#E2E8F0")),
+    ]))
+    story.append(tbl2)
+    story.append(Spacer(1, 4*mm))
+
+    # Amount block
+    def _inr(v):
+        try:
+            return "Rs. " + f"{float(v or 0):,.2f}"
+        except Exception:
+            return "Rs. 0.00"
+    amt_data = [
+        ["Description", "Amount"],
+        ["Service Amount", _inr(r.get("amount"))],
+        ["Advance", _inr(r.get("advance"))],
+        ["Paid (this transaction)", _inr(r.get("paid_amount"))],
+        ["Balance Due", _inr(r.get("balance"))],
+    ]
+    tbl3 = Table(amt_data, colWidths=[80*mm, 46*mm])
+    tbl3.setStyle(TableStyle([
+        ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
+        ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#0A1124")),
+        ("TEXTCOLOR", (0,0), (-1,0), colors.white),
+        ("FONTSIZE", (0,0), (-1,-1), 9),
+        ("ALIGN", (1,0), (1,-1), "RIGHT"),
+        ("FONTNAME", (0,-1), (-1,-1), "Helvetica-Bold"),
+        ("TEXTCOLOR", (0,-1), (-1,-1), colors.HexColor("#B91C1C")),
+        ("BACKGROUND", (0,-1), (-1,-1), colors.HexColor("#FEF2F2")),
+        ("BOTTOMPADDING", (0,0), (-1,-1), 5),
+        ("TOPPADDING", (0,0), (-1,-1), 5),
+        ("BOX", (0,0), (-1,-1), 0.4, colors.HexColor("#CBD5E1")),
+        ("INNERGRID", (0,0), (-1,-1), 0.3, colors.HexColor("#E2E8F0")),
+    ]))
+    story.append(tbl3)
+    story.append(Spacer(1, 4*mm))
+
+    # Denominations (only if any)
+    denom = [
+        ("500 x", r.get("cur_500") or 0, 500),
+        ("200 x", r.get("cur_200") or 0, 200),
+        ("100 x", r.get("cur_100") or 0, 100),
+        ("50 x",  r.get("cur_50") or 0, 50),
+    ]
+    if any(int(x[1]) > 0 for x in denom):
+        drows = [["Denomination", "Count", "Total"]]
+        for label, cnt, val in denom:
+            if int(cnt) > 0:
+                drows.append([label, str(cnt), _inr(int(cnt) * val)])
+        tbl4 = Table(drows, colWidths=[45*mm, 30*mm, 51*mm])
+        tbl4.setStyle(TableStyle([
+            ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
+            ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#F1F5F9")),
+            ("FONTSIZE", (0,0), (-1,-1), 8),
+            ("ALIGN", (1,0), (-1,-1), "RIGHT"),
+            ("ALIGN", (0,0), (0,-1), "LEFT"),
+            ("BOTTOMPADDING", (0,0), (-1,-1), 4),
+            ("TOPPADDING", (0,0), (-1,-1), 4),
+            ("BOX", (0,0), (-1,-1), 0.4, colors.HexColor("#CBD5E1")),
+            ("INNERGRID", (0,0), (-1,-1), 0.3, colors.HexColor("#E2E8F0")),
+        ]))
+        story.append(tbl4)
+        story.append(Spacer(1, 4*mm))
+
+    # Footer notes
+    story.append(Paragraph("Note: Documents/certificates/cards will not be issued without providing this receipt.", small))
+    if issuer.get("working_hours"):
+        story.append(Paragraph(f"Working Hours: {issuer['working_hours']}", small))
+    story.append(Spacer(1, 2*mm))
+    story.append(Paragraph(f"Operator: {r.get('operator') or '-'}  |  Supervisor: {r.get('supervisor') or '-'}", small))
+    story.append(Paragraph(f"Generated: {datetime.now(timezone.utc).strftime('%d %b %Y %H:%M UTC')}", small))
+
+    pdf.build(story)
+    buf.seek(0)
+    filename = f"Receipt-{r.get('doc_no') or item_id}.pdf".replace("/", "_")
+    return StreamingResponse(
+        buf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 @api.get("/auth/me")
 async def me(user: dict = Depends(get_current_user)):
