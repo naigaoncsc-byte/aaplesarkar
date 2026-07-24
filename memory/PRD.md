@@ -25,6 +25,12 @@
 - **Admin (owner)**: full access, manages staff, permissions, company info.
 - **Staff (operator)**: creates customers/receipts, enters daily status, according to granted permissions.
 
+## Implemented (v4 — 2026-07-24 · MIS Report Bug Fix)
+- **Fixed**: MIS Report PDF/Excel export was ignoring the date-range picker and dumping every transaction. Now both endpoints (`/api/export-pdf/{resource}` and `/api/export/{resource}`) accept `rng`, `date_from`, `date_to`, `type`, `branch_id` and apply them via the shared `_range_dates()` helper + `branch_scope_query()`.
+- **Added**: TOTALS row + Total Amount / Advance / Paid / Balance / Records summary line in the PDF footer. Excel now also has a TOTALS row.
+- **Frontend**: MISReport.jsx auto-syncs the date pickers when a preset range (Today, Yesterday, This Month, etc.) is chosen; PDF and Excel download buttons now pass the full filter set.
+- Tested by testing_agent (7/7 pass) against `/app/backend/tests/test_mis_report_export.py` regression suite.
+
 ## Implemented (v3 — 2026-07-24)
 - **Receipt PDF Download** (A5 = A4 half-page): `GET /api/receipts/{id}/pdf`. Header auto-picks the *branch* details (name / address / mobile / email / working hours) when the receipt has a `branch_id` OR when a branch user is downloading; falls back to company profile. Shows short receipt number (`0014` instead of `CSC/2026/0014`), customer name, mobile, service, status, amount table (Service / Advance / Paid / Balance Due), and payment type. Frontend Receipts row has a blue Download-PDF button + auto-prompt after save. Public ReceiptView + WhatsApp share also use the short receipt number.
 - **Login Hours Report**: new sidebar item "Login Hours" (admin/manager/branch). Tracks all logins in `login_sessions` collection with `login_at`, `last_active_at`, `logout_at`, `duration_seconds`. AuthContext heartbeats every 60s so still-open sessions keep ticking. `GET /api/reports/login-hours?date_from&date_to` returns per-user per-day aggregation with role filter tabs, live ONLINE badge, and 30s auto-refresh.
