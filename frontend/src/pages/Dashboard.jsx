@@ -4,10 +4,11 @@ import { useAuth } from "@/context/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { RefreshCw, Wrench, Receipt as ReceiptIcon, Users, UserSquare2, Search, BarChart3, Store, AlertTriangle } from "lucide-react";
+import { RefreshCw, Wrench, Receipt as ReceiptIcon, Users, UserSquare2, Search, BarChart3, Store, AlertTriangle, FileWarning } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
 import PendingRemindersDialog, { shouldAutoShowReminders } from "@/components/PendingRemindersDialog";
 import AgingBucketsWidget from "@/components/AgingBucketsWidget";
+import DocumentPendingDialog from "@/components/DocumentPendingDialog";
 
 function StatCard({ icon: Icon, label, value, color, testid }) {
   return (
@@ -37,6 +38,8 @@ export default function Dashboard() {
   const [reminderAuto, setReminderAuto] = useState(false);
   const [reminderMinDays, setReminderMinDays] = useState(15);
   const [pendingCount, setPendingCount] = useState(0);
+  const [docPendingOpen, setDocPendingOpen] = useState(false);
+  const [docPendingCount, setDocPendingCount] = useState(0);
   const canSeeReminders = ["admin", "branch", "manager"].includes(currentUser?.role);
 
   const load = async () => {
@@ -71,9 +74,13 @@ export default function Dashboard() {
         }
       })
       .catch(() => {});
+    // Document Pending count (branch-scoped)
+    api.get("/dashboard/document-pending")
+      .then((r) => { if (!cancelled) setDocPendingCount(r.data?.count || 0); })
+      .catch(() => {});
     return () => { cancelled = true; };
     // eslint-disable-next-line
-  }, [currentUser?.id]);
+  }, [currentUser?.id, branchId]);
 
   const runSearch = async (e) => {
     e?.preventDefault?.();
@@ -124,6 +131,22 @@ export default function Dashboard() {
           </div>
           {canSeeReminders && (
             <Button
+              onClick={() => setDocPendingOpen(true)}
+              className="h-8 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold relative"
+              data-testid="open-document-pending-btn"
+              title="Documents pending (work on hold with reason)"
+            >
+              <FileWarning className="h-3.5 w-3.5 mr-1.5" />
+              Document Pending
+              {docPendingCount > 0 && (
+                <span className="ml-1.5 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-white text-red-700 text-[10px] font-black" data-testid="document-pending-count">
+                  {docPendingCount}
+                </span>
+              )}
+            </Button>
+          )}
+          {canSeeReminders && (
+            <Button
               onClick={() => { setReminderAuto(false); setReminderMinDays(15); setReminderOpen(true); }}
               className="h-8 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold relative"
               data-testid="open-pending-reminders-btn"
@@ -155,6 +178,12 @@ export default function Dashboard() {
           onOpenChange={setReminderOpen}
           autoTriggered={reminderAuto}
           minDays={reminderMinDays}
+        />
+      )}
+      {canSeeReminders && (
+        <DocumentPendingDialog
+          open={docPendingOpen}
+          onOpenChange={setDocPendingOpen}
         />
       )}
 

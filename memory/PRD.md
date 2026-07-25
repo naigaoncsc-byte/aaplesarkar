@@ -25,6 +25,11 @@
 - **Admin (owner)**: full access, manages staff, permissions, company info.
 - **Staff (operator)**: creates customers/receipts, enters daily status, according to granted permissions.
 
+## Implemented (v6 — 2026-07-25 · Document Pending on Dashboard)
+- New "Document Pending" red button on Dashboard header (admin/branch/manager) with live count badge. Clicking opens a dialog listing every service where an operator has saved a Remark (Pending Reason) on the Daily Assigned Service page and status is still Pending / In Progress. Branch-scoped so each branch sees only its own hold list.
+- Table columns: Date, Doc No, Customer, Mobile, Service, Application ID, Assigned To, Login By, Pending Reason (red-highlighted), Actions (Call / WhatsApp with pre-filled reminder message).
+- Backend: `GET /api/dashboard/document-pending` with `branch_scope_query()`; filters `remark_1` non-empty and status in {Pending, In Progress}, excludes Receipt-type rows.
+
 ## Implemented (v5 — 2026-07-25 · SHREE SAMARTH Marketing Website)
 - Built the public marketing website at `/` — premium corporate design (navy `#0B2E5C`, teal `#186A65`, gold `#C89B4A`, Playfair + Poppins fonts) with sections: Sticky Header, Hero (with CTAs & stats), About+Property Hubs, Legal Services (17 cards), Government Services (17), Property Hubs services (8), Why Choose Us + 5-step Process Timeline, 6 Testimonials, 10-question FAQ, Contact (info + Google Map iframe + form), Footer.
 - Floating WhatsApp/Call/Back-to-Top buttons.

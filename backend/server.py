@@ -1127,6 +1127,39 @@ def _can_view_reminders(user: dict) -> bool:
     # Also permit anyone with explicit Receipt view perm
     return user_has_perm(user, "Receipt", "view")
 
+# ---------- DOCUMENT PENDING (Remark-flagged holds) ----------
+@api.get("/dashboard/document-pending")
+async def document_pending(user: dict = Depends(get_current_user)):
+    """Receipts flagged with a pending-reason remark (remark_1) and still not started/completed.
+    Branch-scoped: each branch sees only its own document-pending items."""
+    query: Dict[str, Any] = {
+        "remark_1": {"$nin": [None, ""]},
+        "status": {"$in": ["Pending", "In Progress"]},
+        "type": {"$ne": "Receipt"},
+    }
+    query = branch_scope_query(user, query)
+    docs = await db.receipts.find(query).sort("doc_date", -1).to_list(500)
+    items = []
+    for d in docs:
+        d = clean_doc(d)
+        items.append({
+            "id": d.get("id"),
+            "doc_no": d.get("doc_no"),
+            "doc_date": d.get("doc_date"),
+            "application_id": d.get("application_id") or "",
+            "customer_name": d.get("customer_name"),
+            "mobile": d.get("mobile"),
+            "service_name": d.get("service_name"),
+            "remark": d.get("remark_1") or "",
+            "status": d.get("status") or "Pending",
+            "operator": d.get("operator") or "",
+            "supervisor": d.get("supervisor") or "",
+            "branch_name": d.get("branch_name") or "",
+            "amount": float(d.get("amount") or 0),
+            "balance": float(d.get("balance") or 0),
+        })
+    return {"count": len(items), "items": items}
+
 @api.get("/dashboard/pending-reminders")
 async def pending_reminders(
     min_days: int = 15,
