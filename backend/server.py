@@ -854,6 +854,23 @@ async def receipt_pdf(item_id: str, user: dict = Depends(get_current_user)):
 
     story = []
 
+    # -------- Logo (top of receipt) --------
+    logo_path = os.path.join(os.path.dirname(__file__), "assets", "logo.png")
+    if os.path.exists(logo_path):
+        try:
+            from reportlab.platypus import Image as RLImage
+            from reportlab.lib.utils import ImageReader
+            img_reader = ImageReader(logo_path)
+            iw, ih = img_reader.getSize()
+            target_w = 22 * mm
+            target_h = target_w * (ih / iw) if iw else target_w
+            logo = RLImage(logo_path, width=target_w, height=target_h)
+            logo.hAlign = "CENTER"
+            story.append(logo)
+            story.append(Spacer(1, 1*mm))
+        except Exception:
+            pass
+
     # -------- Branch header (auto-picked) --------
     story.append(Paragraph(issuer["name"].upper(), brand_name))
     if issuer.get("address"):

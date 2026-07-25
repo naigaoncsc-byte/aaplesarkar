@@ -41,7 +41,7 @@ function Header() {
     <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? "bg-white/95 backdrop-blur-md shadow-md" : "bg-transparent"}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16 sm:h-20">
         <Link to="/" className="flex items-center gap-2.5" data-testid="nav-logo">
-          <div className="h-10 w-10 rounded-md bg-gradient-to-br from-[#0B2E5C] to-[#186A65] text-white flex items-center justify-center font-black shadow-sm">SS</div>
+          <img src="/logo.png" alt="SS Consultancy" className="h-10 w-10 rounded-md object-contain bg-white p-0.5 shadow-sm" />
           <div className="leading-tight">
             <div className={`font-display font-black text-sm tracking-tight ${scrolled ? "text-slate-900" : "text-white"}`}>SHREE SAMARTH</div>
             <div className={`text-[9px] uppercase tracking-widest font-semibold ${scrolled ? "text-[#C89B4A]" : "text-[#F5D77A]"}`}>Consultancy</div>
@@ -533,7 +533,7 @@ function Footer() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-4 gap-8">
         <div className="md:col-span-2">
           <div className="flex items-center gap-2.5 mb-4">
-            <div className="h-10 w-10 rounded-md bg-[#C89B4A] text-white flex items-center justify-center font-black">SS</div>
+            <img src="/logo.png" alt="SS Consultancy" className="h-12 w-12 rounded-md object-contain bg-white p-1" />
             <div>
               <div className="font-display font-black text-white">SHREE SAMARTH</div>
               <div className="text-[10px] uppercase tracking-widest text-[#F5D77A]">Consultancy</div>
