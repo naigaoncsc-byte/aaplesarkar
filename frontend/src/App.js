@@ -17,6 +17,7 @@ import Company from "@/pages/Company";
 import Users from "@/pages/Users";
 import RolePermissions from "@/pages/RolePermissions";
 import LoginHours from "@/pages/LoginHours";
+import ServiceReport from "@/pages/ServiceReport";
 import PublicSite from "@/pages/PublicSite";
 import Inquiries from "@/pages/Inquiries";
 
@@ -83,6 +84,7 @@ function App() {
             <Route path="mis-report" element={<RequireView module="MIS Report"><MISReport /></RequireView>} />
             <Route path="reports" element={<RequireView module="MIS Report"><Reports /></RequireView>} />
             <Route path="login-hours" element={<ManagerOrAdmin><LoginHours /></ManagerOrAdmin>} />
+            <Route path="service-report" element={<RequireView module="MIS Report"><ServiceReport /></RequireView>} />
             <Route path="payment-types" element={<RequireView module="Master"><PaymentTypes /></RequireView>} />
             <Route path="branches" element={<AdminOnly><Branches /></AdminOnly>} />
             <Route path="company" element={<AdminOnly><Company /></AdminOnly>} />

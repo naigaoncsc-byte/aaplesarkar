@@ -4,7 +4,7 @@ import api from "@/lib/api";
 import {
   LayoutDashboard, Users, UserCog, Briefcase, Receipt, ClipboardList,
   BarChart3, Settings2, Building2, ShieldCheck, LogOut, UserSquare2, Wallet, Store, FileBarChart2,
-  ClipboardCheck, PlayCircle, Clock3, Inbox,
+  ClipboardCheck, PlayCircle, Clock3, Inbox, PieChart,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
@@ -18,6 +18,7 @@ const NAV = [
   { to: "/app/daily-assigned-service", icon: ClipboardCheck, label: "Daily Assigned Service", perm: "Daily Assigned Service" },
   { to: "/app/daily-login-service", icon: PlayCircle, label: "Daily Login Service", perm: "Daily Login Service" },
   { to: "/app/mis-report", icon: BarChart3, label: "MIS Report", perm: "MIS Report" },
+  { to: "/app/service-report", icon: PieChart, label: "Service Report", perm: "MIS Report" },
   { to: "/app/reports", icon: FileBarChart2, label: "Reports", perm: "MIS Report" },
   { to: "/app/login-hours", icon: Clock3, label: "Login Hours", managerOrAdmin: true },
   { to: "/app/inquiries", icon: Inbox, label: "Website Inquiries", managerOrAdmin: true },
