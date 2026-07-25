@@ -152,16 +152,11 @@ export const PaymentTypes = makeResourcePage({
   testid: "payment-types-page",
   title: "Payment Type",
   columns: [
-    { key: "payment_type", label: "Payment Type" },
-    { key: "code", label: "Code", mono: true },
-    { key: "abbreviation", label: "Abbreviation" },
-    { key: "sort_order", label: "Sort Order", mono: true },
+    { key: "payment_type", label: "Payment" },
+    { key: "active", label: "Status", render: (v) => (v === false ? "Inactive" : "Active") },
   ],
   fields: [
-    { name: "payment_type", label: "Payment Type", required: true },
-    { name: "code", label: "Code" },
-    { name: "abbreviation", label: "Abbreviation" },
-    { name: "sort_order", label: "Sort Order", type: "number" },
+    { name: "payment_type", label: "Payment", required: true },
     { name: "active", label: "Status", type: "boolean" },
   ],
 });
