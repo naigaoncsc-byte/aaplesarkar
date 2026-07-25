@@ -1367,6 +1367,9 @@ async def export_resource(
     }
     if resource not in resource_map:
         raise HTTPException(400, "Unknown resource")
+    # Restrict customer export to admin only
+    if resource == "customers" and user.get("role") != "admin":
+        raise HTTPException(403, "Admin only")
     col, fields = resource_map[resource]
 
     # Apply date/type/branch filters for mis-report & receipts

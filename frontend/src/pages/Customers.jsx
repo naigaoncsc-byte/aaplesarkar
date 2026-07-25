@@ -5,10 +5,11 @@ import { Pencil, Trash2 } from "lucide-react";
 import { PageToolbar, EmptyState, StatusPill } from "@/components/PageToolbar";
 import CrudDialog from "@/components/CrudDialog";
 import ImportButton from "@/components/ImportButton";
-import { usePermission } from "@/lib/permissions";
+import { useAuth } from "@/context/AuthContext";
 
 export default function Customers() {
-  const canImport = usePermission("Customer", "import");
+  const { user: currentUser } = useAuth();
+  const isAdmin = currentUser?.role === "admin";
   const [rows, setRows] = useState([]);
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
@@ -61,10 +62,10 @@ export default function Customers() {
       <PageToolbar
         onNew={() => { setEditing(null); setOpen(true); }}
         newLabel="New Customer"
-        exportName="customers"
+        exportName={isAdmin ? "customers" : null}
         searchValue={q}
         onSearchChange={setQ}
-        extra={canImport ? <ImportButton resource="customers" onDone={load} /> : null}
+        extra={isAdmin ? <ImportButton resource="customers" onDone={load} /> : null}
       />
       <div className="bg-white border border-slate-200 rounded-md overflow-hidden">
         <div className="overflow-x-auto">
