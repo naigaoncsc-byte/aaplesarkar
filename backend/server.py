@@ -741,6 +741,53 @@ async def login_hours_report(
     rows.sort(key=lambda x: (x["date"], -x["total_seconds"]))
     return {"range": {"from": df, "to": dt}, "rows": rows}
 
+@api.get("/export/login-hours")
+async def export_login_hours(
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    user: dict = Depends(get_current_user),
+):
+    """Excel export of login-hours report — HR attendance sheet."""
+    res = await login_hours_report(date_from=date_from, date_to=date_to, user=user)
+    headers_row = ["Date", "Staff Name", "Email", "Role", "Sessions", "First Login", "Last Active", "Total Time (H:MM)", "Total Seconds", "Status"]
+    def _fmt_dur(s):
+        s = int(s or 0)
+        h = s // 3600; m = (s % 3600) // 60
+        return f"{h}:{m:02d}"
+    def _fmt_time(iso):
+        if not iso: return ""
+        try:
+            return datetime.fromisoformat(iso.replace("Z", "+00:00")).strftime("%H:%M")
+        except Exception:
+            return iso[:16]
+    rows = []
+    for r in res.get("rows", []):
+        rows.append([
+            r.get("date", ""),
+            r.get("user_name", ""),
+            r.get("user_email", ""),
+            (r.get("user_role", "") or "").replace("_", " ").title(),
+            r.get("sessions", 0),
+            _fmt_time(r.get("first_login")),
+            _fmt_time(r.get("last_active")),
+            _fmt_dur(r.get("total_seconds", 0)),
+            int(r.get("total_seconds", 0)),
+            "ONLINE" if r.get("still_online") else "OFFLINE",
+        ])
+    # Add a TOTALS row
+    total_secs = sum(int(r.get("total_seconds", 0)) for r in res.get("rows", []))
+    rows.append(["TOTALS", "", "", "", "", "", "", _fmt_dur(total_secs), total_secs, ""])
+    xlsx = _write_xlsx("login-hours", headers_row, rows)
+    df = date_from or datetime.now(timezone.utc).date().isoformat()
+    dt = date_to or datetime.now(timezone.utc).date().isoformat()
+    filename = f"login-hours-{df}_to_{dt}.xlsx"
+    return StreamingResponse(
+        io.BytesIO(xlsx),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+
 # ---------- RECEIPT PDF ----------
 def _short_doc_no(doc_no: str) -> str:
     """Strip 'CSC/YYYY/' prefix from doc_no, returning just the trailing number.

@@ -3,7 +3,7 @@ import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Clock3, RefreshCw, TrendingUp, Users2 } from "lucide-react";
+import { Clock3, RefreshCw, TrendingUp, Users2, FileSpreadsheet } from "lucide-react";
 
 function fmtDur(seconds) {
   const s = Math.max(0, Math.floor(seconds || 0));
@@ -102,6 +102,20 @@ export default function LoginHours() {
               data-testid="login-hours-to"
             />
           </div>
+          <Button
+            onClick={async () => {
+              const res = await api.get("/export/login-hours", { params: { date_from: dateFrom, date_to: dateTo }, responseType: "blob" });
+              const url = window.URL.createObjectURL(new Blob([res.data]));
+              const a = document.createElement("a");
+              a.href = url; a.download = `login-hours-${dateFrom}_to_${dateTo}.xlsx`;
+              document.body.appendChild(a); a.click(); a.remove();
+              window.URL.revokeObjectURL(url);
+            }}
+            className="h-8 bg-[color:var(--brand-teal)] hover:bg-[color:var(--brand-teal-hover)] text-white text-xs font-semibold"
+            data-testid="login-hours-excel"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5 mr-1.5" /> Excel
+          </Button>
           <Button
             onClick={load}
             disabled={loading}
