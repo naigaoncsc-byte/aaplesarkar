@@ -4,27 +4,28 @@ import api from "@/lib/api";
 import {
   LayoutDashboard, Users, UserCog, Briefcase, Receipt, ClipboardList,
   BarChart3, Settings2, Building2, ShieldCheck, LogOut, UserSquare2, Wallet, Store, FileBarChart2,
-  ClipboardCheck, PlayCircle, Clock3,
+  ClipboardCheck, PlayCircle, Clock3, Inbox,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
 const NAV = [
-  { to: "/", icon: LayoutDashboard, label: "Dashboard", perm: "Dashboard" },
-  { to: "/daily-status", icon: ClipboardList, label: "Daily Status", perm: "Daily Status" },
-  { to: "/receipts", icon: Receipt, label: "Receipts", perm: "Receipt" },
-  { to: "/customers", icon: Users, label: "Customers", perm: "Customer" },
-  { to: "/agents", icon: UserSquare2, label: "Agents", perm: "Agent" },
-  { to: "/services", icon: Briefcase, label: "Services", perm: "Service" },
-  { to: "/daily-assigned-service", icon: ClipboardCheck, label: "Daily Assigned Service", perm: "Daily Assigned Service" },
-  { to: "/daily-login-service", icon: PlayCircle, label: "Daily Login Service", perm: "Daily Login Service" },
-  { to: "/mis-report", icon: BarChart3, label: "MIS Report", perm: "MIS Report" },
-  { to: "/reports", icon: FileBarChart2, label: "Reports", perm: "MIS Report" },
-  { to: "/login-hours", icon: Clock3, label: "Login Hours", managerOrAdmin: true },
-  { to: "/payment-types", icon: Wallet, label: "Payment Types", perm: "Master" },
-  { to: "/branches", icon: Store, label: "Branches", admin: true },
-  { to: "/company", icon: Building2, label: "Company", admin: true },
-  { to: "/users", icon: UserCog, label: "Staff / Users", admin: true },
-  { to: "/role-permissions", icon: ShieldCheck, label: "Role Permissions", admin: true },
+  { to: "/app", icon: LayoutDashboard, label: "Dashboard", perm: "Dashboard" },
+  { to: "/app/daily-status", icon: ClipboardList, label: "Daily Status", perm: "Daily Status" },
+  { to: "/app/receipts", icon: Receipt, label: "Receipts", perm: "Receipt" },
+  { to: "/app/customers", icon: Users, label: "Customers", perm: "Customer" },
+  { to: "/app/agents", icon: UserSquare2, label: "Agents", perm: "Agent" },
+  { to: "/app/services", icon: Briefcase, label: "Services", perm: "Service" },
+  { to: "/app/daily-assigned-service", icon: ClipboardCheck, label: "Daily Assigned Service", perm: "Daily Assigned Service" },
+  { to: "/app/daily-login-service", icon: PlayCircle, label: "Daily Login Service", perm: "Daily Login Service" },
+  { to: "/app/mis-report", icon: BarChart3, label: "MIS Report", perm: "MIS Report" },
+  { to: "/app/reports", icon: FileBarChart2, label: "Reports", perm: "MIS Report" },
+  { to: "/app/login-hours", icon: Clock3, label: "Login Hours", managerOrAdmin: true },
+  { to: "/app/inquiries", icon: Inbox, label: "Website Inquiries", managerOrAdmin: true },
+  { to: "/app/payment-types", icon: Wallet, label: "Payment Types", perm: "Master" },
+  { to: "/app/branches", icon: Store, label: "Branches", admin: true },
+  { to: "/app/company", icon: Building2, label: "Company", admin: true },
+  { to: "/app/users", icon: UserCog, label: "Staff / Users", admin: true },
+  { to: "/app/role-permissions", icon: ShieldCheck, label: "Role Permissions", admin: true },
 ];
 
 export default function Sidebar() {
@@ -103,7 +104,7 @@ export default function Sidebar() {
             <NavLink
               key={n.to}
               to={n.to}
-              end={n.to === "/"}
+              end={n.to === "/app"}
               data-testid={`nav-${n.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
               className={({ isActive }) =>
                 `flex items-center gap-3 px-5 py-2.5 text-[13px] hover:bg-white/5 transition-colors ${

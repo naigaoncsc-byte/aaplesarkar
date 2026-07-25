@@ -25,6 +25,13 @@
 - **Admin (owner)**: full access, manages staff, permissions, company info.
 - **Staff (operator)**: creates customers/receipts, enters daily status, according to granted permissions.
 
+## Implemented (v5 — 2026-07-25 · SHREE SAMARTH Marketing Website)
+- Built the public marketing website at `/` — premium corporate design (navy `#0B2E5C`, teal `#186A65`, gold `#C89B4A`, Playfair + Poppins fonts) with sections: Sticky Header, Hero (with CTAs & stats), About+Property Hubs, Legal Services (17 cards), Government Services (17), Property Hubs services (8), Why Choose Us + 5-step Process Timeline, 6 Testimonials, 10-question FAQ, Contact (info + Google Map iframe + form), Footer.
+- Floating WhatsApp/Call/Back-to-Top buttons.
+- SEO: updated `index.html` with title, description, keywords, OG tags, Playfair/Poppins Google fonts.
+- CRM moved from `/` to `/app/*` (all sidebar links, Layout, Login redirect updated). Marketing site now lives at `/`. Public `/receipt/:id` and `/login` unchanged. Fallback `*` redirects to `/app`.
+- Backend: added `POST /api/inquiries` (public, no auth) and admin `GET/PATCH /api/inquiries` for Website Inquiries inbox. New sidebar item "Website Inquiries" (admin/manager/branch) at `/app/inquiries` with filter tabs (new/contacted/closed/all), Call/WhatsApp/Email quick-actions, Mark Contacted / Close buttons.
+
 ## Implemented (v4 — 2026-07-24 · MIS Report Bug Fix)
 - **Fixed**: MIS Report PDF/Excel export was ignoring the date-range picker and dumping every transaction. Now both endpoints (`/api/export-pdf/{resource}` and `/api/export/{resource}`) accept `rng`, `date_from`, `date_to`, `type`, `branch_id` and apply them via the shared `_range_dates()` helper + `branch_scope_query()`.
 - **Added**: TOTALS row + Total Amount / Advance / Paid / Balance / Records summary line in the PDF footer. Excel now also has a TOTALS row.

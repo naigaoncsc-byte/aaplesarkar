@@ -1773,6 +1773,55 @@ async def import_excel(resource: str, request: Request, admin: dict = Depends(re
 
     return {"inserted": inserted, "skipped": skipped, "errors": errors[:20]}
 
+# ---------- WEBSITE INQUIRIES (Public Contact Form) ----------
+class InquiryCreate(BaseModel):
+    name: str
+    mobile: str
+    email: Optional[str] = ""
+    service: Optional[str] = ""
+    message: Optional[str] = ""
+
+@api.post("/inquiries")
+async def create_inquiry(body: InquiryCreate):
+    """Public — no auth required. Receives contact-form submissions from the website."""
+    name = (body.name or "").strip()
+    mobile = "".join(ch for ch in (body.mobile or "") if ch.isdigit())
+    if not name or len(mobile) < 10:
+        raise HTTPException(400, "Name and 10-digit mobile are required")
+    doc = {
+        "id": new_id(),
+        "name": name,
+        "mobile": mobile[:10],
+        "email": (body.email or "").strip(),
+        "service": (body.service or "").strip(),
+        "message": (body.message or "").strip(),
+        "status": "new",
+        "created_at": now_iso(),
+    }
+    await db.inquiries.insert_one(doc.copy())
+    logger.info(f"Inquiry received from {name} ({mobile}) — {body.service}")
+    return {"ok": True, "id": doc["id"]}
+
+@api.get("/inquiries")
+async def list_inquiries(status: Optional[str] = None, user: dict = Depends(get_current_user)):
+    if user.get("role") not in ("admin", "manager", "branch"):
+        raise HTTPException(403, "Admin/Manager only")
+    query: Dict[str, Any] = {}
+    if status and status != "all":
+        query["status"] = status
+    docs = await db.inquiries.find(query).sort("created_at", -1).to_list(500)
+    return [clean_doc(d) for d in docs]
+
+@api.patch("/inquiries/{item_id}")
+async def update_inquiry(item_id: str, body: Dict[str, Any], user: dict = Depends(get_current_user)):
+    if user.get("role") not in ("admin", "manager", "branch"):
+        raise HTTPException(403, "Admin/Manager only")
+    status = (body or {}).get("status")
+    if status not in ("new", "contacted", "closed"):
+        raise HTTPException(400, "Invalid status")
+    await db.inquiries.update_one({"id": item_id}, {"$set": {"status": status, "updated_at": now_iso()}})
+    return {"ok": True}
+
 # ---------- PUBLIC RECEIPT VIEW ----------
 @api.get("/public/receipts/{item_id}")
 async def public_receipt(item_id: str):

@@ -17,6 +17,8 @@ import Company from "@/pages/Company";
 import Users from "@/pages/Users";
 import RolePermissions from "@/pages/RolePermissions";
 import LoginHours from "@/pages/LoginHours";
+import PublicSite from "@/pages/PublicSite";
+import Inquiries from "@/pages/Inquiries";
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
@@ -58,10 +60,11 @@ function App() {
     <BrowserRouter>
       <AuthProvider>
         <Routes>
+          <Route path="/" element={<PublicSite />} />
           <Route path="/login" element={<Login />} />
           <Route path="/receipt/:id" element={<ReceiptView />} />
           <Route
-            path="/"
+            path="/app"
             element={
               <Protected>
                 <Layout />
@@ -69,6 +72,7 @@ function App() {
             }
           >
             <Route index element={<Dashboard />} />
+            <Route path="inquiries" element={<ManagerOrAdmin><Inquiries /></ManagerOrAdmin>} />
             <Route path="customers" element={<RequireView module="Customer"><Customers /></RequireView>} />
             <Route path="agents" element={<RequireView module="Agent"><Agents /></RequireView>} />
             <Route path="services" element={<RequireView module="Service"><Services /></RequireView>} />

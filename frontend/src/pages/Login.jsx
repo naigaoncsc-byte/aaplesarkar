@@ -21,7 +21,7 @@ export default function Login() {
     try {
       await login(email, password);
       toast.success("Welcome back");
-      nav("/");
+      nav("/app");
     } catch (err) {
       toast.error(formatErr(err?.response?.data?.detail) || "Login failed");
     } finally {
