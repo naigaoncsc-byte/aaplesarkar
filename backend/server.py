@@ -1976,8 +1976,8 @@ async def startup():
     await db.customers.create_index("account")
     await db.receipts.create_index("doc_date")
 
-    admin_email = os.environ.get("ADMIN_EMAIL", "admin@shreesamarth.com").lower()
-    admin_password = os.environ.get("ADMIN_PASSWORD", "admin123")
+    admin_email = os.environ.get("ADMIN_EMAIL", "digital2csc@gmail.com").lower()
+    admin_password = os.environ.get("ADMIN_PASSWORD", "laptopM@459")
     existing = await db.users.find_one({"email": admin_email})
     if existing is None:
         await db.users.insert_one({

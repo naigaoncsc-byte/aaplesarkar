@@ -11,8 +11,8 @@ import { Building2, Loader2 } from "lucide-react";
 export default function Login() {
   const { login } = useAuth();
   const nav = useNavigate();
-  const [email, setEmail] = useState("admin@shreesamarth.com");
-  const [password, setPassword] = useState("admin123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
   const submit = async (e) => {
@@ -90,9 +90,6 @@ export default function Login() {
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Sign in"}
           </Button>
-          <div className="text-[11px] text-slate-400 text-center pt-4">
-            Default admin: <span className="font-mono-num text-slate-600">admin@shreesamarth.com / admin123</span>
-          </div>
         </form>
       </div>
     </div>
