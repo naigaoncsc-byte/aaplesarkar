@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { RefreshCw, Play, PackageCheck } from "lucide-react";
+import { RefreshCw, Play, PackageCheck, ShieldAlert } from "lucide-react";
 
 const RANGES = ["Today", "Yesterday", "Last 7 Days", "Last 30 Days", "Custom"];
 
@@ -101,6 +101,24 @@ export function AssignedListPage({
     try {
       await api.patch(`/receipts/${r.id}/status`, { status: "Completed" });
       toast.success(`Marked ${r.doc_no} as Completed`);
+      await load();
+    } catch (e) { toast.error(formatErr(e?.response?.data?.detail)); }
+  };
+
+  // Admin/Branch override — fix mistaken status clicks or reassign to another staff when someone is on leave
+  const overrideStatus = async (r, newStatus) => {
+    if (newStatus === r.status) return;
+    try {
+      await api.patch(`/receipts/${r.id}/status`, { status: newStatus });
+      toast.success(`Status changed to ${newStatus}`);
+      await load();
+    } catch (e) { toast.error(formatErr(e?.response?.data?.detail)); }
+  };
+  const overrideOperator = async (r, newOperatorName) => {
+    if (newOperatorName === r.operator) return;
+    try {
+      await api.put(`/receipts/${r.id}`, { ...r, operator: newOperatorName });
+      toast.success(`Reassigned to ${newOperatorName}`);
       await load();
     } catch (e) { toast.error(formatErr(e?.response?.data?.detail)); }
   };
@@ -208,14 +226,41 @@ export function AssignedListPage({
                       <span className="text-xs text-slate-500 italic">{r.remark_1 || "—"}</span>
                     )}
                   </td>
-                  <td className="px-3 py-2 text-xs text-slate-500">{r.operator}</td>
+                  <td className="px-3 py-2 text-xs text-slate-500">
+                    {isPrivileged ? (
+                      <Select value={r.operator || ""} onValueChange={(v) => overrideOperator(r, v)}>
+                        <SelectTrigger className="h-7 text-xs w-40" data-testid={`override-operator-${r.id}`} title="Reassign (admin override)"><SelectValue placeholder="—" /></SelectTrigger>
+                        <SelectContent className="bg-white">
+                          {users.map((u) => <SelectItem key={u.id} value={u.name}>{u.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      r.operator || "—"
+                    )}
+                  </td>
                   <td className="px-3 py-2">
-                    <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border ${
-                      r.status === "Delivered" ? "bg-purple-50 text-purple-700 border-purple-200" :
-                      r.status === "Completed" ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
-                      r.status === "In Progress" ? "bg-blue-50 text-blue-700 border-blue-200" :
-                      "bg-amber-50 text-amber-700 border-amber-200"
-                    }`}>{r.status || "Pending"}</span>
+                    {isPrivileged ? (
+                      <Select value={r.status || "Pending"} onValueChange={(v) => overrideStatus(r, v)}>
+                        <SelectTrigger className={`h-7 text-[10px] w-32 font-semibold uppercase tracking-wider ${
+                          r.status === "Delivered" ? "bg-purple-50 text-purple-700 border-purple-200" :
+                          r.status === "Completed" ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
+                          r.status === "In Progress" ? "bg-blue-50 text-blue-700 border-blue-200" :
+                          "bg-amber-50 text-amber-700 border-amber-200"
+                        }`} data-testid={`override-status-${r.id}`} title="Override status (admin only)"><SelectValue /></SelectTrigger>
+                        <SelectContent className="bg-white">
+                          {["Pending", "In Progress", "Completed", "Delivered"].map((s) => (
+                            <SelectItem key={s} value={s}>{s}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border ${
+                        r.status === "Delivered" ? "bg-purple-50 text-purple-700 border-purple-200" :
+                        r.status === "Completed" ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
+                        r.status === "In Progress" ? "bg-blue-50 text-blue-700 border-blue-200" :
+                        "bg-amber-50 text-amber-700 border-amber-200"
+                      }`}>{r.status || "Pending"}</span>
+                    )}
                   </td>
                   <td className="px-3 py-2 text-right">
                     <div className="inline-flex items-center gap-1.5">
