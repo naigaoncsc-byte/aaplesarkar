@@ -28,6 +28,7 @@ export function AssignedListPage({
   const [dateTo, setDateTo] = useState(saved.dateTo || today);
   const [loading, setLoading] = useState(false);
   const [appIdEdit, setAppIdEdit] = useState({});
+  const [remarkEdit, setRemarkEdit] = useState({});
   const [lastSync, setLastSync] = useState(null);
 
   // Persist filters
@@ -69,9 +70,29 @@ export function AssignedListPage({
       toast.error("Enter Application ID before starting work");
       return;
     }
+    const remark = (remarkEdit[r.id] ?? r.remark_1 ?? "").trim();
     try {
-      await api.put(`/receipts/${r.id}`, { ...r, application_id: appId, status: "In Progress" });
+      await api.put(`/receipts/${r.id}`, { ...r, application_id: appId, remark_1: remark, status: "In Progress" });
       toast.success(`Work started on ${r.doc_no}`);
+      setAppIdEdit((s) => { const n = { ...s }; delete n[r.id]; return n; });
+      setRemarkEdit((s) => { const n = { ...s }; delete n[r.id]; return n; });
+      await load();
+    } catch (e) { toast.error(formatErr(e?.response?.data?.detail)); }
+  };
+
+  // Save remark (and optional app id) WITHOUT starting work — used when work is on hold and
+  // the operator needs to note down the reason (missing document, customer callback, etc.)
+  const savePending = async (r) => {
+    const remark = (remarkEdit[r.id] ?? r.remark_1 ?? "").trim();
+    if (!remark) {
+      toast.error("Please enter a remark explaining why the work is pending");
+      return;
+    }
+    const appId = (appIdEdit[r.id] ?? r.application_id ?? "").trim();
+    try {
+      await api.put(`/receipts/${r.id}`, { ...r, application_id: appId, remark_1: remark });
+      toast.success(`Remark saved for ${r.doc_no}`);
+      setRemarkEdit((s) => { const n = { ...s }; delete n[r.id]; return n; });
       await load();
     } catch (e) { toast.error(formatErr(e?.response?.data?.detail)); }
   };
@@ -144,9 +165,10 @@ export function AssignedListPage({
                 <th className="px-3 py-2 text-left font-semibold">Customer</th>
                 <th className="px-3 py-2 text-left font-semibold">Service</th>
                 <th className="px-3 py-2 text-left font-semibold">Application ID</th>
+                <th className="px-3 py-2 text-left font-semibold">Remark (Pending Reason)</th>
                 <th className="px-3 py-2 text-left font-semibold">Operator</th>
                 <th className="px-3 py-2 text-left font-semibold">Status</th>
-                <th className="px-3 py-2 text-right font-semibold w-40">Action</th>
+                <th className="px-3 py-2 text-right font-semibold w-52">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -173,6 +195,19 @@ export function AssignedListPage({
                       <span className="font-mono-num text-slate-700">{r.application_id || "—"}</span>
                     )}
                   </td>
+                  <td className="px-3 py-2">
+                    {showActionButton && r.status === "Pending" ? (
+                      <Input
+                        value={remarkEdit[r.id] ?? r.remark_1 ?? ""}
+                        onChange={(e) => setRemarkEdit((s) => ({ ...s, [r.id]: e.target.value }))}
+                        placeholder="Reason if pending…"
+                        className="h-8 text-xs w-48"
+                        data-testid={`remark-input-${r.id}`}
+                      />
+                    ) : (
+                      <span className="text-xs text-slate-500 italic">{r.remark_1 || "—"}</span>
+                    )}
+                  </td>
                   <td className="px-3 py-2 text-xs text-slate-500">{r.operator}</td>
                   <td className="px-3 py-2">
                     <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border ${
@@ -183,24 +218,36 @@ export function AssignedListPage({
                     }`}>{r.status || "Pending"}</span>
                   </td>
                   <td className="px-3 py-2 text-right">
-                    {showActionButton && r.status === "Pending" && (
-                      <button
-                        onClick={() => takeAction(r)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
-                        data-testid={`take-action-btn-${r.id}`}
-                      >
-                        <Play className="h-3 w-3" /> Start Work
-                      </button>
-                    )}
-                    {r.status === "In Progress" && (
-                      <button
-                        onClick={() => markCompleted(r)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
-                        data-testid={`mark-completed-btn-${r.id}`}
-                      >
-                        <PackageCheck className="h-3 w-3" /> Mark Completed
-                      </button>
-                    )}
+                    <div className="inline-flex items-center gap-1.5">
+                      {showActionButton && r.status === "Pending" && (
+                        <>
+                          <button
+                            onClick={() => savePending(r)}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-600 hover:bg-slate-700 text-white text-xs font-semibold"
+                            data-testid={`save-remark-btn-${r.id}`}
+                            title="Save remark without starting work"
+                          >
+                            Save
+                          </button>
+                          <button
+                            onClick={() => takeAction(r)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
+                            data-testid={`take-action-btn-${r.id}`}
+                          >
+                            <Play className="h-3 w-3" /> Start Work
+                          </button>
+                        </>
+                      )}
+                      {r.status === "In Progress" && (
+                        <button
+                          onClick={() => markCompleted(r)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+                          data-testid={`mark-completed-btn-${r.id}`}
+                        >
+                          <PackageCheck className="h-3 w-3" /> Mark Completed
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

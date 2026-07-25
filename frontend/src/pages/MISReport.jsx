@@ -188,7 +188,8 @@ export default function MISReport() {
                 <th className="px-3 py-2.5 text-right font-semibold">Advance</th>
                 <th className="px-3 py-2.5 text-right font-semibold">Paid</th>
                 <th className="px-3 py-2.5 text-right font-semibold">Balance</th>
-                <th className="px-3 py-2.5 text-left font-semibold">Operator</th>
+                <th className="px-3 py-2.5 text-right font-semibold">Outstanding</th>
+                <th className="px-3 py-2.5 text-left font-semibold">Login By</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -203,9 +204,10 @@ export default function MISReport() {
                   <td className="px-3 py-2 text-slate-600">{r.payment_type}</td>
                   <td className="px-3 py-2 text-right font-mono-num">{inr(r.amount)}</td>
                   <td className="px-3 py-2 text-right font-mono-num">{inr(r.advance)}</td>
-                  <td className="px-3 py-2 text-right font-mono-num font-semibold">{inr(r.paid_amount)}</td>
+                  <td className="px-3 py-2 text-right font-mono-num font-semibold">{inr(displayPaid(r))}</td>
                   <td className="px-3 py-2 text-right font-mono-num">{inr(r.balance)}</td>
-                  <td className="px-3 py-2 text-xs text-slate-500">{r.operator}</td>
+                  <td className={`px-3 py-2 text-right font-mono-num font-bold ${outstanding(r) > 0 ? "text-red-600" : "text-emerald-600"}`}>{inr(outstanding(r))}</td>
+                  <td className="px-3 py-2 text-xs text-slate-500">{r.supervisor || r.operator || "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -217,6 +219,7 @@ export default function MISReport() {
                   <td className="px-3 py-3 text-right font-mono-num text-sm text-amber-300">{inr(totalAdvance)}</td>
                   <td className="px-3 py-3 text-right font-mono-num text-sm text-emerald-300">{inr(totalPaid)}</td>
                   <td className="px-3 py-3 text-right font-mono-num text-sm text-red-300">{inr(totalBalance)}</td>
+                  <td className="px-3 py-3 text-right font-mono-num text-sm text-red-200">{inr(totalOutstanding)}</td>
                   <td className="px-3 py-3 text-right text-[10px] uppercase tracking-widest text-slate-300">{rows.length} rec.</td>
                 </tr>
               </tfoot>
