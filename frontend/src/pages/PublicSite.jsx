@@ -51,6 +51,7 @@ function Header() {
           {NAV_ITEMS.map((n) => (
             <a key={n.href} href={n.href} className={`px-3 py-2 rounded-md text-[13px] font-semibold transition-colors ${scrolled ? "text-slate-700 hover:text-[#0B2E5C] hover:bg-slate-100" : "text-white/90 hover:text-white hover:bg-white/10"}`}>{n.label}</a>
           ))}
+          <Link to="/login" className={`px-3 py-2 rounded-md text-[13px] font-semibold transition-colors ${scrolled ? "text-[#0B2E5C] hover:bg-slate-100 border border-[#0B2E5C]/20" : "text-white/90 hover:text-white hover:bg-white/10 border border-white/30"}`} data-testid="header-staff-login">Staff Login</Link>
           <a href={`tel:${PHONE}`} className="ml-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#C89B4A] hover:bg-[#B08536] text-white font-semibold text-sm shadow-sm transition" data-testid="header-call-btn">
             <Phone className="h-4 w-4" /> Call Now
           </a>
@@ -65,6 +66,7 @@ function Header() {
             {NAV_ITEMS.map((n) => (
               <a key={n.href} href={n.href} onClick={() => setOpen(false)} className="block px-3 py-2 rounded-md text-sm font-semibold text-slate-700 hover:bg-slate-100">{n.label}</a>
             ))}
+            <Link to="/login" onClick={() => setOpen(false)} className="block px-3 py-2 rounded-md text-sm font-semibold text-[#0B2E5C] hover:bg-slate-100 border border-[#0B2E5C]/20">Staff Login</Link>
             <a href={`tel:${PHONE}`} className="block mt-2 px-3 py-2.5 rounded-md bg-[#C89B4A] text-white font-semibold text-sm text-center">📞 Call {PHONE_DISPLAY}</a>
           </div>
         </div>
@@ -556,7 +558,6 @@ function Footer() {
             <li className="flex items-start gap-2"><MapPin className="h-4 w-4 shrink-0 mt-0.5 text-[#F5D77A]" /><span>{ADDRESS}</span></li>
             <li><a href={`tel:${PHONE}`} className="flex items-center gap-2 hover:text-[#F5D77A]"><Phone className="h-4 w-4 text-[#F5D77A]" /> {PHONE_DISPLAY}</a></li>
             <li><a href={`mailto:${EMAIL}`} className="flex items-center gap-2 hover:text-[#F5D77A]"><Mail className="h-4 w-4 text-[#F5D77A]" /> {EMAIL}</a></li>
-            <li><Link to="/login" className="inline-flex items-center gap-1.5 mt-2 text-[#F5D77A] font-semibold hover:underline">Staff Portal <ArrowRight className="h-3.5 w-3.5" /></Link></li>
           </ul>
         </div>
       </div>
