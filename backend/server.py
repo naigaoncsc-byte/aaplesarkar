@@ -545,6 +545,129 @@ async def export_service_summary_excel(
         headers={"Content-Disposition": f"attachment; filename={filename}"},
     )
 
+# ---------- STAFF REPORT (staff-wise, service-wise counts) ----------
+@api.get("/reports/staff-summary")
+async def staff_summary_report(
+    rng: Optional[str] = None,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    branch_id: Optional[str] = None,
+    user: dict = Depends(get_current_user),
+):
+    df, dt = _range_dates(rng or "Custom", date_from, date_to)
+    query: Dict[str, Any] = {"doc_date": {"$gte": df, "$lte": dt}, "type": {"$ne": "Receipt"}}
+    if branch_id and branch_id != "all":
+        query["branch_id"] = branch_id
+    query = branch_scope_query(user, query)
+
+    docs = await db.receipts.find(query).to_list(20000)
+    from collections import defaultdict
+    groups = defaultdict(lambda: {"total": 0, "pending": 0, "in_progress": 0, "completed": 0, "delivered": 0})
+    for d in docs:
+        # 'operator' field == Assigned To (the staff member who does the work)
+        staff = d.get("operator") or "— Unassigned —"
+        service = d.get("service_name") or "—"
+        status = (d.get("status") or "Pending").strip()
+        g = groups[(staff, service)]
+        g["total"] += 1
+        if status == "Pending": g["pending"] += 1
+        elif status == "In Progress": g["in_progress"] += 1
+        elif status == "Completed": g["completed"] += 1
+        elif status == "Delivered": g["delivered"] += 1
+
+    rows = []
+    for (staff, service), g in groups.items():
+        rows.append({
+            "staff_name": staff, "service_name": service,
+            "total": g["total"], "pending": g["pending"], "in_progress": g["in_progress"],
+            "completed": g["completed"], "delivered": g["delivered"],
+        })
+    rows.sort(key=lambda r: (r["staff_name"], -r["total"]))
+
+    totals = {
+        "total": sum(r["total"] for r in rows),
+        "pending": sum(r["pending"] for r in rows),
+        "in_progress": sum(r["in_progress"] for r in rows),
+        "completed": sum(r["completed"] for r in rows),
+        "delivered": sum(r["delivered"] for r in rows),
+    }
+    return {"range": {"from": df, "to": dt}, "rows": rows, "totals": totals}
+
+def _staff_report_data(res, headers_row):
+    rows = [[r["staff_name"], r["service_name"], r["total"], r["pending"], r["in_progress"], r["completed"], r["delivered"]] for r in res["rows"]]
+    rows.append(["TOTALS", "", res["totals"]["total"], res["totals"]["pending"], res["totals"]["in_progress"], res["totals"]["completed"], res["totals"]["delivered"]])
+    return rows
+
+@api.get("/export-pdf/staff-summary")
+async def export_staff_summary_pdf(
+    rng: Optional[str] = None,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    branch_id: Optional[str] = None,
+    user: dict = Depends(get_current_user),
+):
+    res = await staff_summary_report(rng=rng, date_from=date_from, date_to=date_to, branch_id=branch_id, user=user)
+    headers_row = ["Staff (Assigned To)", "Service Name", "Total Assigned", "Pending", "In Progress", "Completed", "Delivered"]
+    data_rows = _staff_report_data(res, headers_row)
+    df, dt = res["range"]["from"], res["range"]["to"]
+    subtitle = (
+        f"Range: {df} to {dt}  •  Branch: {branch_id or 'All'}  •  "
+        f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}  •  Records: {len(res['rows'])}"
+    )
+    from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.lib import colors
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=landscape(A4), leftMargin=24, rightMargin=24, topMargin=24, bottomMargin=24)
+    styles = getSampleStyleSheet()
+    h1 = ParagraphStyle("h1", parent=styles["Heading1"], fontName="Helvetica-Bold", fontSize=18, textColor=colors.black)
+    sub = ParagraphStyle("sub", parent=styles["Normal"], fontSize=9, textColor=colors.HexColor("#333333"))
+    story = [Paragraph("SHREE SAMARTH CONSULTANCY — Staff Report", h1), Paragraph(subtitle, sub), Spacer(1, 8)]
+    data = [headers_row] + [[str(c) if c is not None else "" for c in r] for r in data_rows]
+    last = len(data) - 1
+    table = Table(data, repeatRows=1)
+    table.setStyle(TableStyle([
+        ("BACKGROUND", (0,0), (-1,0), colors.black),
+        ("TEXTCOLOR", (0,0), (-1,0), colors.white),
+        ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
+        ("FONTSIZE", (0,0), (-1,-1), 9),
+        ("BOTTOMPADDING", (0,0), (-1,0), 6),
+        ("TOPPADDING", (0,0), (-1,0), 6),
+        ("GRID", (0,0), (-1,-1), 0.25, colors.HexColor("#999999")),
+        ("ROWBACKGROUNDS", (0,1), (-1,-2), [colors.white, colors.HexColor("#F2F2F2")]),
+        ("VALIGN", (0,0), (-1,-1), "MIDDLE"),
+        ("ALIGN", (2,0), (-1,-1), "CENTER"),
+        ("BACKGROUND", (0, last), (-1, last), colors.HexColor("#DDDDDD")),
+        ("FONTNAME", (0, last), (-1, last), "Helvetica-Bold"),
+        ("LINEABOVE", (0, last), (-1, last), 1.2, colors.black),
+    ]))
+    story.append(table)
+    doc.build(story)
+    buf.seek(0)
+    filename = f"staff-report-{df}_to_{dt}.pdf"
+    return StreamingResponse(buf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+@api.get("/export/staff-summary")
+async def export_staff_summary_excel(
+    rng: Optional[str] = None,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    branch_id: Optional[str] = None,
+    user: dict = Depends(get_current_user),
+):
+    res = await staff_summary_report(rng=rng, date_from=date_from, date_to=date_to, branch_id=branch_id, user=user)
+    headers_row = ["Staff (Assigned To)", "Service Name", "Total Assigned", "Pending", "In Progress", "Completed", "Delivered"]
+    rows = _staff_report_data(res, headers_row)
+    xlsx = _write_xlsx("staff-summary", headers_row, rows)
+    df, dt = res["range"]["from"], res["range"]["to"]
+    filename = f"staff-report-{df}_to_{dt}.xlsx"
+    return StreamingResponse(
+        io.BytesIO(xlsx),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
 
 @api.get("/reports/login-hours")
 async def login_hours_report(
