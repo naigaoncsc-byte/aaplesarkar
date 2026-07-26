@@ -1831,8 +1831,8 @@ async def export_pdf(
 ):
     if resource in ("mis-report", "receipts"):
         col = "receipts"
-        fields = ["doc_no", "doc_date", "type", "service_name", "customer_name", "mobile", "payment_type", "amount", "advance", "paid_amount", "balance", "balance", "supervisor"]
-        headers = ["Doc No", "Date", "Type", "Service", "Customer", "Mobile", "Payment", "Amount", "Advance", "Paid", "Balance", "Outstanding", "Login By"]
+        fields = ["doc_no", "doc_date", "type", "service_name", "customer_name", "mobile", "payment_type", "amount", "advance", "paid_amount", "balance", "supervisor"]
+        headers = ["Doc No", "Date", "Type", "Service", "Customer", "Mobile", "Payment", "Amount", "Advance", "Paid", "Balance", "Login By"]
 
         # Resolve effective date range using shared helper (Today / Yesterday / Custom / etc.)
         df, dt = _range_dates(rng or "Custom", date_from, date_to)
@@ -1849,7 +1849,6 @@ async def export_pdf(
 
     # Build rows with special semantics:
     # - Paid column: 0 for Service rows (advance is separate); actual paid_amount for Receipt rows
-    # - Outstanding column: current balance
     rows = []
     for d in docs:
         row = []
@@ -1866,21 +1865,18 @@ async def export_pdf(
     total_advance = sum(float(d.get("advance") or 0) for d in docs)
     total_paid = sum(float(d.get("paid_amount") or 0) for d in docs if (d.get("type") or "Service") != "Service")
     total_balance = sum(float(d.get("balance") or 0) for d in docs)
-    total_outstanding = total_balance
     totals = {
         "cols": {
             "amount":       fields.index("amount"),
             "advance":      fields.index("advance"),
             "paid_amount":  fields.index("paid_amount"),
-            "balance":      7 + 3,   # fixed col idx of Balance (11th field=Balance)
-            "outstanding":  fields.index("balance") + 1,  # duplicate balance idx used for Outstanding
+            "balance":      fields.index("balance"),
         },
         "values": {
             "amount":       total_amount,
             "advance":      total_advance,
             "paid_amount":  total_paid,
             "balance":      total_balance,
-            "outstanding":  total_outstanding,
         },
         "records": len(rows),
     }

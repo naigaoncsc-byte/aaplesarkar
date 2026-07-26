@@ -91,13 +91,10 @@ export default function MISReport() {
   const inr = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
   // Paid semantics: Service rows treat the initial cash as Advance only; Paid shows only balance collections (Receipt-type rows).
   const displayPaid = (r) => (r.type === "Service" ? 0 : Number(r.paid_amount || 0));
-  // Outstanding = current balance owed per row (helps operator spot pending accounts)
-  const outstanding = (r) => Number(r.balance || 0);
   const totalAmount = rows.reduce((s, r) => s + Number(r.amount || 0), 0);
   const totalPaid = rows.reduce((s, r) => s + displayPaid(r), 0);
   const totalAdvance = rows.reduce((s, r) => s + Number(r.advance || 0), 0);
   const totalBalance = rows.reduce((s, r) => s + Number(r.balance || 0), 0);
-  const totalOutstanding = rows.reduce((s, r) => s + outstanding(r), 0);
 
   return (
     <div data-testid="mis-report-page">
@@ -189,7 +186,6 @@ export default function MISReport() {
                 <th className="px-3 py-2.5 text-right font-semibold">Advance</th>
                 <th className="px-3 py-2.5 text-right font-semibold">Paid</th>
                 <th className="px-3 py-2.5 text-right font-semibold">Balance</th>
-                <th className="px-3 py-2.5 text-right font-semibold">Outstanding</th>
                 <th className="px-3 py-2.5 text-left font-semibold">Login By</th>
               </tr>
             </thead>
@@ -207,7 +203,6 @@ export default function MISReport() {
                   <td className="px-3 py-2 text-right font-mono-num">{inr(r.advance)}</td>
                   <td className="px-3 py-2 text-right font-mono-num font-semibold">{inr(displayPaid(r))}</td>
                   <td className="px-3 py-2 text-right font-mono-num">{inr(r.balance)}</td>
-                  <td className={`px-3 py-2 text-right font-mono-num font-bold ${outstanding(r) > 0 ? "text-red-600" : "text-emerald-600"}`}>{inr(outstanding(r))}</td>
                   <td className="px-3 py-2 text-xs text-slate-500">{r.supervisor || r.operator || "—"}</td>
                 </tr>
               ))}
@@ -220,7 +215,6 @@ export default function MISReport() {
                   <td className="px-3 py-3 text-right font-mono-num text-sm text-amber-300">{inr(totalAdvance)}</td>
                   <td className="px-3 py-3 text-right font-mono-num text-sm text-emerald-300">{inr(totalPaid)}</td>
                   <td className="px-3 py-3 text-right font-mono-num text-sm text-red-300">{inr(totalBalance)}</td>
-                  <td className="px-3 py-3 text-right font-mono-num text-sm text-red-200">{inr(totalOutstanding)}</td>
                   <td className="px-3 py-3 text-right text-[10px] uppercase tracking-widest text-slate-300">{rows.length} rec.</td>
                 </tr>
               </tfoot>
