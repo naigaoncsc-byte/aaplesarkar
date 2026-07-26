@@ -1,0 +1,25 @@
+[{
+	"_id": {
+		"$oid": "6a65b06c07b0bc3af2abbb57"
+	},
+	"id": "c868918e-be12-4b2b-a2a9-58678c32fcf6",
+	"name": "HDFC Bank - Main A/C",
+	"account_number": "50100XXX",
+	"ifsc": "HDFC0001234",
+	"branch": "Naigaon East",
+	"active": true,
+	"created_at": "2026-07-26T06:59:56.246163+00:00"
+},
+{
+	"_id": {
+		"$oid": "6a65b590edd9a0b82b08535b"
+	},
+	"id": "2391989e-a515-4109-91d7-91558b676f0b",
+	"name": "BANK OF MAHARASHTRA",
+	"account_number": "SADHANA TIWARI",
+	"ifsc": "SAVING",
+	"branch": "NAIGAON EAST",
+	"active": true,
+	"created_at": "2026-07-26T07:21:52.466960+00:00"
+}]
+

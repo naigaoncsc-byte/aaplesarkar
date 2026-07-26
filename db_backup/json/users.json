@@ -1,0 +1,777 @@
+[{
+	"_id": {
+		"$oid": "6a62594490605e0397a262b5"
+	},
+	"id": "e30a6342-0e24-4cb1-8cdb-6c38a9def6e6",
+	"name": "Staff1",
+	"email": "staff1@shreesamarth.com",
+	"role": "staff",
+	"phone": "",
+	"active": true,
+	"password_hash": "$2b$12$FFbXwAqttp8vh6dEP4R4ouVWwc3yQ0uzjtGLuUdJcHy3uqZYkOCPy",
+	"permissions": {
+		"Customer": {
+			"view": true,
+			"add": true,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Receipt": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": false,
+			"print": true,
+			"message": false,
+			"email": false
+		}
+	},
+	"created_at": "2026-07-23T18:11:16.770913+00:00"
+},
+{
+	"_id": {
+		"$oid": "6a6270b12b0f8bbb4775a40b"
+	},
+	"id": "4f014751-ca64-45d1-8a51-7a786a654f0f",
+	"name": "Rajesh Kumar",
+	"email": "manager@shreesamarth.com",
+	"role": "manager",
+	"phone": "9999900001",
+	"active": true,
+	"password_hash": "$2b$12$5ToZIe1GO/O7dtVYNtSAz.K9MT3nkni.U6ZmVEp391Fxwu6YXd6Rq",
+	"permissions": {
+		"Dashboard": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Daily Status": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Service Reconciliation": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Daily Assigned Service": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Daily Login Service": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Daily In/Out": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Service": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Receipt": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Customer": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Agent": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"MIS Report": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Company": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Role Permission": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"User": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Payment Types": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		}
+	},
+	"created_at": "2026-07-23T19:51:13.221496+00:00"
+},
+{
+	"_id": {
+		"$oid": "6a6270b12b0f8bbb4775a40c"
+	},
+	"id": "aab8e8a3-fc63-489a-9be1-8daa603817f2",
+	"name": "Amit Field",
+	"email": "field@shreesamarth.com",
+	"role": "field_executive",
+	"phone": "9999900002",
+	"active": true,
+	"password_hash": "$2b$12$VK5HV/SOO9unNfUwfQvjTO1e5UZBHkiYr7rBuDjTyNvQdIm0wUPlC",
+	"permissions": {
+		"Dashboard": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"Daily Status": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"Service Reconciliation": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"Daily Assigned Service": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"Daily Login Service": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Daily In/Out": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"Service": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"Receipt": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"Customer": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"Agent": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"MIS Report": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"Payment Types": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		}
+	},
+	"created_at": "2026-07-23T19:51:13.604492+00:00"
+},
+{
+	"_id": {
+		"$oid": "6a6277f55e8b131aa897123a"
+	},
+	"id": "2ab50b3a-4113-46d8-9494-1d8f66701f91",
+	"name": "Test Staff X",
+	"email": "staffx@shreesamarth.com",
+	"role": "staff",
+	"phone": "9812345678",
+	"active": true,
+	"password_hash": "$2b$12$Q2l795ruSKbUrF032UH6V.RSEDTxLHWIc4mqNQrtjxhW8bz9tEKey",
+	"permissions": {
+		"Customer": {
+			"view": true,
+			"add": true,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Receipt": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": false,
+			"print": true,
+			"message": false,
+			"email": false
+		}
+	},
+	"created_at": "2026-07-23T20:22:13.539255+00:00"
+},
+{
+	"_id": {
+		"$oid": "6a62825a835f994dfbafae63"
+	},
+	"id": "e3148f0d-93cf-4765-a393-686b87016599",
+	"name": "KOMAL KHANDEKAR",
+	"email": "komal@gmail.com",
+	"role": "staff",
+	"phone": "9137480678",
+	"active": true,
+	"password_hash": "$2b$12$NxDF0scm4WMFKeO7x8zpwuvuJIbiqgJ4WwQmTpgp2m7dob7VU4wxG",
+	"permissions": {
+		"Customer": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Receipt": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Daily Assigned Service": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": false,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": false
+		},
+		"Daily Login Service": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": false,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": false
+		}
+	},
+	"created_at": "2026-07-23T21:06:34.011413+00:00"
+},
+{
+	"_id": {
+		"$oid": "6a62e170865c3d6b8a5e25d2"
+	},
+	"id": "6df060a2-dc12-4e88-b9eb-e49672d78a25",
+	"name": "ROSHANA POWALE",
+	"email": "roshanapowale@gmail.com",
+	"role": "staff",
+	"phone": "9821845719",
+	"active": true,
+	"password_hash": "$2b$12$IZpg0HfaiYr4d/YPPwfwSeAQfSryyQ9ghM0N84uXyu0Ggi40Y9qPG",
+	"permissions": {
+		"Customer": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Receipt": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Daily Assigned Service": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": false,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": false
+		},
+		"Daily Login Service": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": false,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": false
+		}
+	},
+	"created_at": "2026-07-24T03:52:16.929772+00:00"
+},
+{
+	"_id": {
+		"$oid": "6a62e416d40cd9130e9239aa"
+	},
+	"id": "63a6b07c-efaa-42ea-9ed1-d2600cb1fc59",
+	"name": "ROSHANI CHAUHAN",
+	"email": "roshanichauhan@gmail.com",
+	"role": "staff",
+	"phone": "7264091424",
+	"active": true,
+	"password_hash": "$2b$12$2b5aiik9nNzjVFQgP/06o.opjekPUtl52LyYvQPYi1q59W6Ii1QcG",
+	"permissions": {
+		"Customer": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Receipt": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Daily Assigned Service": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"Daily Login Service": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		}
+	},
+	"created_at": "2026-07-24T04:03:34.908292+00:00"
+},
+{
+	"_id": {
+		"$oid": "6a62e477d40cd9130e9239ab"
+	},
+	"id": "85963b20-1730-4bb2-afd8-95841e08a107",
+	"name": "KHUSHI YADAV",
+	"email": "khushiyadav@gmail.com",
+	"role": "staff",
+	"phone": "7881155939",
+	"active": true,
+	"password_hash": "$2b$12$Gt/9BPf4L9d9NHaatvGMBOGYxSQxU4nyhCwkYawK8aoRBKHZkLb8a",
+	"permissions": {
+		"Customer": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Receipt": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Daily Assigned Service": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": false,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": false
+		},
+		"Daily Login Service": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": false,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": false
+		}
+	},
+	"created_at": "2026-07-24T04:05:11.821591+00:00"
+},
+{
+	"_id": {
+		"$oid": "6a64366e4c420e058023e115"
+	},
+	"id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"email": "digital2csc@gmail.com",
+	"password_hash": "$2b$12$67tHGeWQ2COljTLIuRaPveQadRPOelMGEnzjPIq9kxg6LdPy/UeiW",
+	"role": "admin",
+	"name": "Administrator",
+	"active": true,
+	"permissions": {},
+	"created_at": "2026-07-25T04:07:10.482785+00:00"
+},
+{
+	"_id": {
+		"$oid": "6a64934910d2eb04e1b009c2"
+	},
+	"id": "5e5f7fae-1cec-4cbd-b1e8-f6dfd07f0024",
+	"name": "Administrator",
+	"email": "admin@shreesamarth.com",
+	"password_hash": "$2b$12$EQ0xPkLgn/takjMbez4sgeswQOfQlvyWv/kmrm64pALUbZlwxSTNO",
+	"role": "admin",
+	"phone": "",
+	"active": true,
+	"permissions": {
+		"Dashboard": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"Daily Status": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"Service Reconciliation": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"Daily Assigned Service": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"Daily Login Service": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"Daily In/Out": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"Service": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"Receipt": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"Customer": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"Agent": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"MIS Report": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"Company": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"Role Permission": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"User": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		},
+		"Payment Types": {
+			"view": true,
+			"add": true,
+			"edit": true,
+			"delete": true,
+			"print": true,
+			"message": true,
+			"email": true,
+			"deliver": true,
+			"import": true
+		}
+	},
+	"created_at": "2026-07-25T10:43:21.390288+00:00"
+}]
+

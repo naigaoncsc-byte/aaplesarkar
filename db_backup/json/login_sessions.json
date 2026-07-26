@@ -1,0 +1,1169 @@
+[{
+	"_id": {
+		"$oid": "6a63a6c1ef32051bd0c82ab5"
+	},
+	"id": "ee09b311-b264-417d-9f06-19af0d260a7a",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-24T17:54:09.506878+00:00",
+	"last_active_at": "2026-07-24T17:55:05.796096+00:00",
+	"logout_at": null,
+	"duration_seconds": 56,
+	"date": "2026-07-24"
+},
+{
+	"_id": {
+		"$oid": "6a63a6fdef32051bd0c82ab6"
+	},
+	"id": "cfd3bbab-febb-4acd-bdd8-bc493f6b8be2",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-24T17:55:09.062527+00:00",
+	"last_active_at": "2026-07-24T18:00:05.861520+00:00",
+	"logout_at": "2026-07-24T18:00:05.861520+00:00",
+	"duration_seconds": 296,
+	"date": "2026-07-24"
+},
+{
+	"_id": {
+		"$oid": "6a63a94e57d8d5fe3c1ba31c"
+	},
+	"id": "d24b5748-01e0-4261-b12f-08a80b7ef373",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-24T18:05:02.996576+00:00",
+	"last_active_at": "2026-07-24T18:05:02.996585+00:00",
+	"logout_at": null,
+	"duration_seconds": 0,
+	"date": "2026-07-24"
+},
+{
+	"_id": {
+		"$oid": "6a63a98257d8d5fe3c1ba31d"
+	},
+	"id": "65cc4931-ca90-4d2f-84d5-4074188c45e3",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-24T18:05:54.927218+00:00",
+	"last_active_at": "2026-07-24T18:05:54.927226+00:00",
+	"logout_at": null,
+	"duration_seconds": 0,
+	"date": "2026-07-24"
+},
+{
+	"_id": {
+		"$oid": "6a63abc657d8d5fe3c1ba31e"
+	},
+	"id": "56230d5e-ca8c-4e9c-b279-8260c8d3c799",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-24T18:15:34.836368+00:00",
+	"last_active_at": "2026-07-24T18:16:35.235896+00:00",
+	"logout_at": null,
+	"duration_seconds": 60,
+	"date": "2026-07-24"
+},
+{
+	"_id": {
+		"$oid": "6a63ac36e920807060542003"
+	},
+	"id": "47f63151-ac5f-4650-a21d-826fa22dffbc",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-24T18:17:26.524504+00:00",
+	"last_active_at": "2026-07-24T18:27:35.232325+00:00",
+	"logout_at": null,
+	"duration_seconds": 608,
+	"date": "2026-07-24"
+},
+{
+	"_id": {
+		"$oid": "6a63aeb2abbdbff4b8908c7e"
+	},
+	"id": "3cf60a7f-3d90-4d23-bb98-c576454ffcb0",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-24T18:28:02.145996+00:00",
+	"last_active_at": "2026-07-24T18:32:35.227289+00:00",
+	"logout_at": null,
+	"duration_seconds": 273,
+	"date": "2026-07-24"
+},
+{
+	"_id": {
+		"$oid": "6a63afdeabbdbff4b8908c7f"
+	},
+	"id": "73440edb-cd19-4020-9eb8-672396264ae0",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-24T18:33:02.896041+00:00",
+	"last_active_at": "2026-07-24T18:34:02.211483+00:00",
+	"logout_at": "2026-07-24T18:34:02.211483+00:00",
+	"duration_seconds": 59,
+	"date": "2026-07-24"
+},
+{
+	"_id": {
+		"$oid": "6a63b021abbdbff4b8908c80"
+	},
+	"id": "8f714771-0c84-49e4-8134-1a8d36cce14c",
+	"user_id": "d3c41883-e3bf-49d9-a347-f797902e7eb2",
+	"user_name": "SHREE SAMARTH CONSULTANCY PARERA ",
+	"user_email": "pareracsc@gmail.com",
+	"user_role": "branch",
+	"branch_id": "d3c41883-e3bf-49d9-a347-f797902e7eb2",
+	"login_at": "2026-07-24T18:34:09.296587+00:00",
+	"last_active_at": "2026-07-24T19:19:12.094947+00:00",
+	"logout_at": "2026-07-24T19:19:12.094947+00:00",
+	"duration_seconds": 2702,
+	"date": "2026-07-24"
+},
+{
+	"_id": {
+		"$oid": "6a63b3f2ad79146f23d2531b"
+	},
+	"id": "c3ffd682-749c-4d00-964c-22d9ec8730e6",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-24T18:50:26.859324+00:00",
+	"last_active_at": "2026-07-24T18:50:26.859333+00:00",
+	"logout_at": null,
+	"duration_seconds": 0,
+	"date": "2026-07-24"
+},
+{
+	"_id": {
+		"$oid": "6a63b43fad79146f23d2531c"
+	},
+	"id": "7d22a4e4-7007-4ec0-bf44-b6e970dfa179",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-24T18:51:43.991931+00:00",
+	"last_active_at": "2026-07-24T18:51:43.991939+00:00",
+	"logout_at": null,
+	"duration_seconds": 0,
+	"date": "2026-07-24"
+},
+{
+	"_id": {
+		"$oid": "6a63b452ad79146f23d2531d"
+	},
+	"id": "383cef32-9ddc-4d92-aff1-99f75cfa56d7",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-24T18:52:02.354277+00:00",
+	"last_active_at": "2026-07-24T18:52:02.354286+00:00",
+	"logout_at": null,
+	"duration_seconds": 0,
+	"date": "2026-07-24"
+},
+{
+	"_id": {
+		"$oid": "6a63b48ebd91c84579b2f2e6"
+	},
+	"id": "3b5c30e2-9d20-40ff-a88b-c337c40fd1c5",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-24T18:53:02.297006+00:00",
+	"last_active_at": "2026-07-24T18:53:02.297016+00:00",
+	"logout_at": null,
+	"duration_seconds": 0,
+	"date": "2026-07-24"
+},
+{
+	"_id": {
+		"$oid": "6a63b48ebd91c84579b2f2e7"
+	},
+	"id": "c6a3e799-53c7-478b-931e-9435dec5f278",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-24T18:53:02.556860+00:00",
+	"last_active_at": "2026-07-24T18:53:02.556870+00:00",
+	"logout_at": null,
+	"duration_seconds": 0,
+	"date": "2026-07-24"
+},
+{
+	"_id": {
+		"$oid": "6a63bab9bd91c84579b2f2f0"
+	},
+	"id": "2af9ee7f-a0a2-4e21-8f84-0a32ed876657",
+	"user_id": "e3148f0d-93cf-4765-a393-686b87016599",
+	"user_name": "KOMAL KHANDEKAR",
+	"user_email": "komal@gmail.com",
+	"user_role": "staff",
+	"branch_id": "",
+	"login_at": "2026-07-24T19:19:21.300895+00:00",
+	"last_active_at": "2026-07-25T03:03:38.121473+00:00",
+	"logout_at": "2026-07-25T03:03:38.121473+00:00",
+	"duration_seconds": 27856,
+	"date": "2026-07-24"
+},
+{
+	"_id": {
+		"$oid": "6a6428a933c9b3186274a7a7"
+	},
+	"id": "cb9b06b5-36bc-4a07-8ed9-c7673d99fc8d",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T03:08:25.823319+00:00",
+	"last_active_at": "2026-07-25T03:24:26.232576+00:00",
+	"logout_at": null,
+	"duration_seconds": 960,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a642c79725e1f5028a6857d"
+	},
+	"id": "b21d4e8f-a42d-4075-8232-b9f42ffd6b75",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T03:24:41.742009+00:00",
+	"last_active_at": "2026-07-25T03:24:41.742018+00:00",
+	"logout_at": null,
+	"duration_seconds": 0,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a642ca5725e1f5028a6857e"
+	},
+	"id": "ce537aa2-aba4-4bdd-a686-700cce8c6d1f",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T03:25:25.672258+00:00",
+	"last_active_at": "2026-07-25T03:27:17.176241+00:00",
+	"logout_at": "2026-07-25T03:27:17.176241+00:00",
+	"duration_seconds": 111,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a642d1c725e1f5028a6857f"
+	},
+	"id": "754a919a-f451-4f3f-8373-aaadc59086b5",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T03:27:24.788757+00:00",
+	"last_active_at": "2026-07-25T03:31:25.163581+00:00",
+	"logout_at": null,
+	"duration_seconds": 240,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a642e3569574d6eff1b84e5"
+	},
+	"id": "b83ae604-a8ca-483c-901c-192fd54c1cb8",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T03:32:05.370350+00:00",
+	"last_active_at": "2026-07-25T03:32:43.540210+00:00",
+	"logout_at": null,
+	"duration_seconds": 38,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a642e8969574d6eff1b84e6"
+	},
+	"id": "dc7524da-b17f-408b-853c-1d0216dc4d37",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T03:33:29.529566+00:00",
+	"last_active_at": "2026-07-25T03:34:43.390194+00:00",
+	"logout_at": null,
+	"duration_seconds": 73,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a642efe69574d6eff1b84e7"
+	},
+	"id": "b1d827cb-529e-41d2-ac71-3f8359ad078c",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T03:35:26.436588+00:00",
+	"last_active_at": "2026-07-25T03:36:28.326201+00:00",
+	"logout_at": "2026-07-25T03:36:28.326201+00:00",
+	"duration_seconds": 61,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a642f4469574d6eff1b84e8"
+	},
+	"id": "4ccf25c5-a855-4202-99bf-052ac3dc5c1a",
+	"user_id": "e3148f0d-93cf-4765-a393-686b87016599",
+	"user_name": "KOMAL KHANDEKAR",
+	"user_email": "komal@gmail.com",
+	"user_role": "staff",
+	"branch_id": "",
+	"login_at": "2026-07-25T03:36:36.997167+00:00",
+	"last_active_at": "2026-07-25T03:38:06.807660+00:00",
+	"logout_at": "2026-07-25T03:38:06.807660+00:00",
+	"duration_seconds": 89,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a642fa069574d6eff1b84e9"
+	},
+	"id": "96a4251c-6a77-49d5-929a-a1c77dcbd745",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T03:38:08.896420+00:00",
+	"last_active_at": "2026-07-25T03:39:03.757891+00:00",
+	"logout_at": "2026-07-25T03:39:03.757891+00:00",
+	"duration_seconds": 54,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a642fdd69574d6eff1b84ea"
+	},
+	"id": "50dbd4b5-9d60-4fcb-b127-77aa8cebf7a2",
+	"user_id": "e3148f0d-93cf-4765-a393-686b87016599",
+	"user_name": "KOMAL KHANDEKAR",
+	"user_email": "komal@gmail.com",
+	"user_role": "staff",
+	"branch_id": "",
+	"login_at": "2026-07-25T03:39:09.789020+00:00",
+	"last_active_at": "2026-07-25T03:58:54.450797+00:00",
+	"logout_at": null,
+	"duration_seconds": 1184,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a6432de1eb50245363c1d2a"
+	},
+	"id": "720476a3-663d-402f-90e6-e4797850af28",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T03:51:58.735650+00:00",
+	"last_active_at": "2026-07-25T03:51:58.735660+00:00",
+	"logout_at": null,
+	"duration_seconds": 0,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a6433171eb50245363c1d2c"
+	},
+	"id": "46b1ee76-c6f8-45c8-80c4-814c2abb7a63",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T03:52:55.160479+00:00",
+	"last_active_at": "2026-07-25T03:52:55.160487+00:00",
+	"logout_at": null,
+	"duration_seconds": 0,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a6434a51eb50245363c1d2d"
+	},
+	"id": "41513101-5f90-4826-8c4e-695a9a09c972",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T03:59:33.550605+00:00",
+	"last_active_at": "2026-07-25T04:01:36.280780+00:00",
+	"logout_at": "2026-07-25T04:01:36.280780+00:00",
+	"duration_seconds": 122,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a6435271eb50245363c1d2e"
+	},
+	"id": "79801cf8-1aff-4a05-912c-d37134eb95ce",
+	"user_id": "e3148f0d-93cf-4765-a393-686b87016599",
+	"user_name": "KOMAL KHANDEKAR",
+	"user_email": "komal@gmail.com",
+	"user_role": "staff",
+	"branch_id": "",
+	"login_at": "2026-07-25T04:01:43.896713+00:00",
+	"last_active_at": "2026-07-25T04:02:34.346637+00:00",
+	"logout_at": "2026-07-25T04:02:34.346637+00:00",
+	"duration_seconds": 50,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64355d1eb50245363c1d2f"
+	},
+	"id": "e5d94815-ad04-4aba-81aa-a8062dcd21fb",
+	"user_id": "4392d660-573f-485e-bc52-c1198c734470",
+	"user_name": "Administrator",
+	"user_email": "admin@shreesamarth.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T04:02:37.184441+00:00",
+	"last_active_at": "2026-07-25T04:03:33.476537+00:00",
+	"logout_at": "2026-07-25T04:03:33.476537+00:00",
+	"duration_seconds": 56,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64366f9df68323c191a837"
+	},
+	"id": "f04c2f94-4084-4d2d-b4ce-c12adcabf98f",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T04:07:11.890924+00:00",
+	"last_active_at": "2026-07-25T04:07:11.890934+00:00",
+	"logout_at": null,
+	"duration_seconds": 0,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a6436d29df68323c191a838"
+	},
+	"id": "76f58a5d-587e-4ea9-8ea2-c62a764b0ced",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T04:08:50.647802+00:00",
+	"last_active_at": "2026-07-25T04:32:38.093323+00:00",
+	"logout_at": null,
+	"duration_seconds": 1427,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a643c7c9df68323c191a839"
+	},
+	"id": "1996c2b8-7b03-4c27-babe-32d40a11fb21",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T04:33:00.483479+00:00",
+	"last_active_at": "2026-07-25T04:38:01.557976+00:00",
+	"logout_at": null,
+	"duration_seconds": 301,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a643dae9df68323c191a83a"
+	},
+	"id": "d52f1278-7085-4088-b93b-6d9a83675243",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T04:38:06.421513+00:00",
+	"last_active_at": "2026-07-25T11:21:35.820729+00:00",
+	"logout_at": null,
+	"duration_seconds": 24209,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64c2b22d27c49584164272"
+	},
+	"id": "fca3fbe3-4c89-4b12-a234-fb07fe475434",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T14:05:38.982896+00:00",
+	"last_active_at": "2026-07-25T14:05:38.982904+00:00",
+	"logout_at": null,
+	"duration_seconds": 0,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64c2b42d27c49584164273"
+	},
+	"id": "293d05d5-a0c8-4e98-8b1e-ee712e4035b2",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T14:05:40.092993+00:00",
+	"last_active_at": "2026-07-25T14:05:40.093001+00:00",
+	"logout_at": null,
+	"duration_seconds": 0,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64c2b52d27c49584164275"
+	},
+	"id": "44c02bf8-9184-4c8f-a7cf-092f4edc1977",
+	"user_id": "a45a5d95-bb40-49d1-9fa2-de4e0048dc7b",
+	"user_name": "Staff Test",
+	"user_email": "staff-test-1784988340@test.com",
+	"user_role": "staff",
+	"branch_id": "",
+	"login_at": "2026-07-25T14:05:41.133335+00:00",
+	"last_active_at": "2026-07-25T14:05:41.133344+00:00",
+	"logout_at": null,
+	"duration_seconds": 0,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64c4252d27c49584164276"
+	},
+	"id": "7096365c-2739-4fa8-9e6e-eb59c2d89088",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T14:11:49.044192+00:00",
+	"last_active_at": "2026-07-25T14:11:49.044200+00:00",
+	"logout_at": null,
+	"duration_seconds": 0,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64c99a2d27c49584164277"
+	},
+	"id": "1980eb16-e8c8-49b1-93c1-febb4f9c959f",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T14:35:06.764767+00:00",
+	"last_active_at": "2026-07-25T14:35:06.764775+00:00",
+	"logout_at": null,
+	"duration_seconds": 0,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64c9bf2d27c4958416427d"
+	},
+	"id": "e3e005c6-11cf-4ec3-870f-46791a7f7dfb",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T14:35:43.899326+00:00",
+	"last_active_at": "2026-07-25T14:49:49.361460+00:00",
+	"logout_at": null,
+	"duration_seconds": 845,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64cd482d27c4958416427e"
+	},
+	"id": "9def3870-792a-427a-a3a1-442ea8b888d2",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T14:50:48.758010+00:00",
+	"last_active_at": "2026-07-25T14:50:49.194522+00:00",
+	"logout_at": null,
+	"duration_seconds": 0,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64cd625cb7b4d4cf5c5236"
+	},
+	"id": "de0615ac-9d83-4832-a4ff-3a6b6f0fc6d9",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T14:51:14.629642+00:00",
+	"last_active_at": "2026-07-25T14:51:35.708078+00:00",
+	"logout_at": "2026-07-25T14:51:35.708078+00:00",
+	"duration_seconds": 21,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64cd7e5cb7b4d4cf5c5237"
+	},
+	"id": "35cb4bb7-a161-4206-be86-53978083c7fc",
+	"user_id": "d3c41883-e3bf-49d9-a347-f797902e7eb2",
+	"user_name": "SHREE SAMARTH CONSULTANCY PARERA ",
+	"user_email": "pareracsc@gmail.com",
+	"user_role": "branch",
+	"branch_id": "d3c41883-e3bf-49d9-a347-f797902e7eb2",
+	"login_at": "2026-07-25T14:51:42.780825+00:00",
+	"last_active_at": "2026-07-25T14:52:50.977187+00:00",
+	"logout_at": "2026-07-25T14:52:50.977187+00:00",
+	"duration_seconds": 68,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64cdc95cb7b4d4cf5c5238"
+	},
+	"id": "4705badd-a073-4c25-a250-57346e4b5f8f",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T14:52:57.774672+00:00",
+	"last_active_at": "2026-07-25T14:53:09.119345+00:00",
+	"logout_at": "2026-07-25T14:53:09.119345+00:00",
+	"duration_seconds": 11,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64cddb5cb7b4d4cf5c5239"
+	},
+	"id": "30ea0055-5363-4feb-8fbc-aa771bcd932b",
+	"user_id": "e3148f0d-93cf-4765-a393-686b87016599",
+	"user_name": "KOMAL KHANDEKAR",
+	"user_email": "komal@gmail.com",
+	"user_role": "staff",
+	"branch_id": "",
+	"login_at": "2026-07-25T14:53:15.618736+00:00",
+	"last_active_at": "2026-07-25T14:54:15.951308+00:00",
+	"logout_at": null,
+	"duration_seconds": 60,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64ce6e5cb7b4d4cf5c523a"
+	},
+	"id": "3a06e75d-4c9a-446d-a326-60bf03c29e49",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T14:55:42.343273+00:00",
+	"last_active_at": "2026-07-25T14:57:36.323353+00:00",
+	"logout_at": "2026-07-25T14:57:36.323353+00:00",
+	"duration_seconds": 113,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64cee85cb7b4d4cf5c523b"
+	},
+	"id": "6e0db99a-40b1-44d1-aaed-4771cb698c92",
+	"user_id": "d3c41883-e3bf-49d9-a347-f797902e7eb2",
+	"user_name": "SHREE SAMARTH CONSULTANCY PARERA ",
+	"user_email": "pareracsc@gmail.com",
+	"user_role": "branch",
+	"branch_id": "d3c41883-e3bf-49d9-a347-f797902e7eb2",
+	"login_at": "2026-07-25T14:57:44.193405+00:00",
+	"last_active_at": "2026-07-25T15:01:44.618053+00:00",
+	"logout_at": null,
+	"duration_seconds": 240,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64ec4e99e76f06bc9e1062"
+	},
+	"id": "8fa99016-02a5-4d7f-b480-3669b79201cb",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T17:03:10.630906+00:00",
+	"last_active_at": "2026-07-25T17:04:00.841145+00:00",
+	"logout_at": null,
+	"duration_seconds": 50,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64ecb599e76f06bc9e1067"
+	},
+	"id": "497a3401-49c5-4cb3-873f-bd5c04c76f84",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T17:04:53.504155+00:00",
+	"last_active_at": "2026-07-25T17:05:00.846028+00:00",
+	"logout_at": null,
+	"duration_seconds": 7,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64ecf5348cbae6a1849e2b"
+	},
+	"id": "a703c369-7d86-43c7-880c-9cc1f1bcf54b",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T17:05:57.550378+00:00",
+	"last_active_at": "2026-07-25T17:06:00.832638+00:00",
+	"logout_at": null,
+	"duration_seconds": 3,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64ed1d348cbae6a1849e2d"
+	},
+	"id": "dc389016-6f17-44f6-a984-fcd8edae5186",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T17:06:37.119872+00:00",
+	"last_active_at": "2026-07-25T17:17:00.833965+00:00",
+	"logout_at": null,
+	"duration_seconds": 623,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64f0bf659b37f25102a8c1"
+	},
+	"id": "691aefed-2b62-4ff9-9b77-5925921d2534",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T17:22:07.121277+00:00",
+	"last_active_at": "2026-07-25T17:22:07.121286+00:00",
+	"logout_at": null,
+	"duration_seconds": 0,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64f0e4659b37f25102a8c2"
+	},
+	"id": "c585c1b7-b489-4508-8e4a-db0b3b99ea11",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T17:22:44.714043+00:00",
+	"last_active_at": "2026-07-25T17:22:44.714051+00:00",
+	"logout_at": null,
+	"duration_seconds": 0,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64f19efd1d7c14d746b32b"
+	},
+	"id": "86896b8e-b3c4-432a-b9d9-6282cb316de7",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T17:25:50.710798+00:00",
+	"last_active_at": "2026-07-25T17:25:50.710807+00:00",
+	"logout_at": null,
+	"duration_seconds": 0,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64f230fd1d7c14d746b32c"
+	},
+	"id": "2358f93a-ff03-4269-9906-17e5d2928041",
+	"user_id": "d3c41883-e3bf-49d9-a347-f797902e7eb2",
+	"user_name": "SHREE SAMARTH CONSULTANCY PARERA ",
+	"user_email": "pareracsc@gmail.com",
+	"user_role": "branch",
+	"branch_id": "d3c41883-e3bf-49d9-a347-f797902e7eb2",
+	"login_at": "2026-07-25T17:28:16.918058+00:00",
+	"last_active_at": "2026-07-25T18:30:41.697013+00:00",
+	"logout_at": "2026-07-25T18:30:41.697013+00:00",
+	"duration_seconds": 3744,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64f45ffd1d7c14d746b32d"
+	},
+	"id": "e73e2519-12a8-4de7-8b28-43250a1f64ac",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T17:37:35.884992+00:00",
+	"last_active_at": "2026-07-25T17:37:35.885002+00:00",
+	"logout_at": null,
+	"duration_seconds": 0,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a64f76f21a20d88526256d4"
+	},
+	"id": "999273a7-abd5-43c9-80fa-f22eb59c2c37",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T17:50:39.517015+00:00",
+	"last_active_at": "2026-07-25T17:50:39.517025+00:00",
+	"logout_at": null,
+	"duration_seconds": 0,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a65005121a20d88526256d5"
+	},
+	"id": "5a15c973-3f68-4559-8253-f4d1f618d239",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T18:28:33.111155+00:00",
+	"last_active_at": "2026-07-25T18:28:33.111165+00:00",
+	"logout_at": null,
+	"duration_seconds": 0,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a6500de21a20d88526256d6"
+	},
+	"id": "6fa574ea-7c9e-4d6a-902e-f6f7aa56bee0",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T18:30:54.042819+00:00",
+	"last_active_at": "2026-07-25T19:03:18.730507+00:00",
+	"logout_at": "2026-07-25T19:03:18.730507+00:00",
+	"duration_seconds": 1944,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a6508a021a20d88526256d7"
+	},
+	"id": "81510247-9e71-4aa6-aeef-c22b6ef1dba8",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-25T19:04:00.499236+00:00",
+	"last_active_at": "2026-07-25T19:05:00.967700+00:00",
+	"logout_at": null,
+	"duration_seconds": 60,
+	"date": "2026-07-25"
+},
+{
+	"_id": {
+		"$oid": "6a657d691ae014435eaa163b"
+	},
+	"id": "c5866a20-0ff3-4393-b9d4-12ce78907759",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-26T03:22:17.140315+00:00",
+	"last_active_at": "2026-07-26T03:32:18.209702+00:00",
+	"logout_at": null,
+	"duration_seconds": 601,
+	"date": "2026-07-26"
+},
+{
+	"_id": {
+		"$oid": "6a65a6550a7b4f002b87c27d"
+	},
+	"id": "10171522-b2c2-4ea0-aa3d-b0a1373631d6",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-26T06:16:53.327069+00:00",
+	"last_active_at": "2026-07-26T06:59:53.649994+00:00",
+	"logout_at": null,
+	"duration_seconds": 2580,
+	"date": "2026-07-26"
+},
+{
+	"_id": {
+		"$oid": "6a65b06c07b0bc3af2abbb56"
+	},
+	"id": "41f13f85-38cb-460b-8363-0de76cc6bb46",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-26T06:59:56.092374+00:00",
+	"last_active_at": "2026-07-26T07:00:53.841077+00:00",
+	"logout_at": null,
+	"duration_seconds": 57,
+	"date": "2026-07-26"
+},
+{
+	"_id": {
+		"$oid": "6a65b0ae07b0bc3af2abbb58"
+	},
+	"id": "c898f40d-ed94-48fa-b5e4-abb82400888a",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-26T07:01:02.584665+00:00",
+	"last_active_at": "2026-07-26T07:15:26.778511+00:00",
+	"logout_at": null,
+	"duration_seconds": 864,
+	"date": "2026-07-26"
+},
+{
+	"_id": {
+		"$oid": "6a65b41c7d27bc1da84b3324"
+	},
+	"id": "a984ec91-642a-400b-bceb-6109f81957cc",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-26T07:15:40.164519+00:00",
+	"last_active_at": "2026-07-26T07:15:53.853529+00:00",
+	"logout_at": null,
+	"duration_seconds": 13,
+	"date": "2026-07-26"
+},
+{
+	"_id": {
+		"$oid": "6a65b435edd9a0b82b08535a"
+	},
+	"id": "75de8d6f-2542-4eb2-b659-ade1b119b04b",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-26T07:16:05.174877+00:00",
+	"last_active_at": "2026-07-26T07:40:26.800015+00:00",
+	"logout_at": null,
+	"duration_seconds": 1461,
+	"date": "2026-07-26"
+},
+{
+	"_id": {
+		"$oid": "6a65b9f050124efee1640ac4"
+	},
+	"id": "85199cc8-69a4-429d-987b-15e81b7dc306",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-26T07:40:32.849250+00:00",
+	"last_active_at": "2026-07-26T07:41:26.801128+00:00",
+	"logout_at": null,
+	"duration_seconds": 53,
+	"date": "2026-07-26"
+},
+{
+	"_id": {
+		"$oid": "6a65ba2b50124efee1640ac5"
+	},
+	"id": "f7729575-2f35-473c-907b-82051f2dfbf4",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-26T07:41:31.260272+00:00",
+	"last_active_at": "2026-07-26T07:41:53.662108+00:00",
+	"logout_at": null,
+	"duration_seconds": 22,
+	"date": "2026-07-26"
+},
+{
+	"_id": {
+		"$oid": "6a65ba5250124efee1640ac6"
+	},
+	"id": "258df976-842e-4d9e-ad84-6123804fc982",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-26T07:42:10.014523+00:00",
+	"last_active_at": "2026-07-26T07:45:26.791182+00:00",
+	"logout_at": null,
+	"duration_seconds": 196,
+	"date": "2026-07-26"
+},
+{
+	"_id": {
+		"$oid": "6a65bb19df5cd8aa9ce28b37"
+	},
+	"id": "1c6f7a51-c145-4de2-b3c7-968257707d78",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-26T07:45:29.107407+00:00",
+	"last_active_at": "2026-07-26T07:45:53.661667+00:00",
+	"logout_at": null,
+	"duration_seconds": 24,
+	"date": "2026-07-26"
+},
+{
+	"_id": {
+		"$oid": "6a65bb3637bdfe5da86aefba"
+	},
+	"id": "80171199-af54-4093-b5fb-967cf22c384d",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-26T07:45:58.557138+00:00",
+	"last_active_at": "2026-07-26T07:47:53.666690+00:00",
+	"logout_at": null,
+	"duration_seconds": 115,
+	"date": "2026-07-26"
+},
+{
+	"_id": {
+		"$oid": "6a65bbbc37bdfe5da86aefbb"
+	},
+	"id": "2d4b1119-4f13-4f6d-a61d-4d398f4901db",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-26T07:48:12.297547+00:00",
+	"last_active_at": "2026-07-26T07:55:53.668375+00:00",
+	"logout_at": null,
+	"duration_seconds": 461,
+	"date": "2026-07-26"
+},
+{
+	"_id": {
+		"$oid": "6a65bd961d1297b12ace7dbd"
+	},
+	"id": "3db661fc-1778-4833-a769-67d159988e38",
+	"user_id": "32303f16-afad-447b-9ca2-88ac5ee11e26",
+	"user_name": "Administrator",
+	"user_email": "digital2csc@gmail.com",
+	"user_role": "admin",
+	"branch_id": "",
+	"login_at": "2026-07-26T07:56:06.113842+00:00",
+	"last_active_at": "2026-07-26T08:01:05.345718+00:00",
+	"logout_at": null,
+	"duration_seconds": 299,
+	"date": "2026-07-26"
+}]
+

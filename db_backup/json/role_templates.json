@@ -1,0 +1,27 @@
+[{
+	"_id": {
+		"$oid": "6a6277f5d6af75abd228ab9d"
+	},
+	"role": "staff",
+	"permissions": {
+		"Customer": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Receipt": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		}
+	}
+}]
+

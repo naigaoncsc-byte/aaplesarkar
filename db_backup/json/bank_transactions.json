@@ -1,0 +1,45 @@
+[{
+	"_id": {
+		"$oid": "6a65b664edd9a0b82b08535c"
+	},
+	"id": "567164fc-3f59-4817-82ad-1c6ec5d51c87",
+	"tx_type": "in",
+	"tx_date": "2026-07-26",
+	"bank_id": "2391989e-a515-4109-91d7-91558b676f0b",
+	"bank_name": "BANK OF MAHARASHTRA",
+	"debit_name": "",
+	"credit_name": "",
+	"amount": 100.0,
+	"payment_type": "",
+	"operator": "ROSHANI CHAUHAN",
+	"receipt_id": "b712a2dd-5931-4afd-a6c9-654c4ca2c834",
+	"doc_no": "0020",
+	"service_name": "PAN Card",
+	"assigned_person": "ROSHANI CHAUHAN",
+	"remark": "",
+	"created_at": "2026-07-26T07:25:24.292364+00:00",
+	"created_by": "Administrator"
+},
+{
+	"_id": {
+		"$oid": "6a65b69cedd9a0b82b08535d"
+	},
+	"id": "b589b5df-ce67-45fc-8431-1998cd436c1a",
+	"tx_type": "in",
+	"tx_date": "2026-07-26",
+	"bank_id": "2391989e-a515-4109-91d7-91558b676f0b",
+	"bank_name": "BANK OF MAHARASHTRA",
+	"debit_name": "",
+	"credit_name": "",
+	"amount": 59.0,
+	"payment_type": "",
+	"operator": "ROSHANI CHAUHAN",
+	"receipt_id": "678ddeaa-55c4-4d58-bd27-fcc3cdd22c31",
+	"doc_no": "0019",
+	"service_name": "DOMICILE CERTIFICATE",
+	"assigned_person": "KOMAL KHANDEKAR",
+	"remark": "",
+	"created_at": "2026-07-26T07:26:20.287017+00:00",
+	"created_by": "Administrator"
+}]
+

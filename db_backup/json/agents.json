@@ -1,0 +1,37 @@
+[{
+	"_id": {
+		"$oid": "6a62591c90605e0397a262af"
+	},
+	"id": "52d65ffc-1b16-4eef-bfcc-e27e65083bb4",
+	"name": "Agent1",
+	"mobile": "9000",
+	"email": "",
+	"commission_pct": 0.0,
+	"active": true,
+	"created_at": "2026-07-23T18:10:36.376268+00:00"
+},
+{
+	"_id": {
+		"$oid": "6a6272912b0f8bbb4775a40e"
+	},
+	"id": "c4340064-0616-4c25-b7b1-7ac364e96331",
+	"name": "VIVEK TIWARI",
+	"mobile": "9067753680",
+	"email": "",
+	"commission_pct": 0.0,
+	"active": true,
+	"created_at": "2026-07-23T19:59:13.772185+00:00"
+},
+{
+	"_id": {
+		"$oid": "6a628ea8fb72765878ca3738"
+	},
+	"id": "41eac40c-a254-4c78-98e9-bf9bbd43f822",
+	"name": "MANISH AGENT",
+	"mobile": "9088897867",
+	"email": "",
+	"commission_pct": 0.0,
+	"active": true,
+	"created_at": "2026-07-23T21:59:04.177685+00:00"
+}]
+

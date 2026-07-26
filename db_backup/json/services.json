@@ -1,0 +1,97 @@
+[{
+	"_id": {
+		"$oid": "6a62591c90605e0397a262b0"
+	},
+	"id": "fb73f525-00cd-44f6-a1f3-392121d54d81",
+	"name": "PAN Card",
+	"code": "",
+	"rate": 500.0,
+	"sac_code": "9983",
+	"active": true,
+	"created_at": "2026-07-23T18:10:36.590126+00:00"
+},
+{
+	"_id": {
+		"$oid": "6a6272aa2b0f8bbb4775a40f"
+	},
+	"id": "7989a2ba-eab8-4e87-ae4c-300f63a50b05",
+	"name": "DOMICILE CERTIFICATE",
+	"code": "",
+	"rate": 0.0,
+	"sac_code": "",
+	"active": true,
+	"created_at": "2026-07-23T19:59:38.313499+00:00"
+},
+{
+	"_id": {
+		"$oid": "6a64ec7299e76f06bc9e1063"
+	},
+	"id": "6cd9d5d4-4388-4986-be32-90db4bd47d6e",
+	"name": "GUMASTA LICENSE",
+	"code": "",
+	"rate": 0.0,
+	"sac_code": "",
+	"active": true,
+	"created_at": "2026-07-25T17:03:46.630475+00:00"
+},
+{
+	"_id": {
+		"$oid": "6a64ec8299e76f06bc9e1064"
+	},
+	"id": "d2ea064d-c439-43c7-9592-a34f28f5d465",
+	"name": "FOOD LICENSE",
+	"code": "",
+	"rate": 0.0,
+	"sac_code": "",
+	"active": true,
+	"created_at": "2026-07-25T17:04:02.776360+00:00"
+},
+{
+	"_id": {
+		"$oid": "6a64ec8e99e76f06bc9e1065"
+	},
+	"id": "f44de179-45e8-41e3-a68b-bae80dbdda4d",
+	"name": "UDHYAM ADHAR",
+	"code": "",
+	"rate": 0.0,
+	"sac_code": "",
+	"active": true,
+	"created_at": "2026-07-25T17:04:14.565225+00:00"
+},
+{
+	"_id": {
+		"$oid": "6a64ec9c99e76f06bc9e1066"
+	},
+	"id": "c0118c1f-bd8d-4ae7-8da7-149b7e540589",
+	"name": "INCOME TAX FILE",
+	"code": "",
+	"rate": 0.0,
+	"sac_code": "",
+	"active": true,
+	"created_at": "2026-07-25T17:04:28.668185+00:00"
+},
+{
+	"_id": {
+		"$oid": "6a64ece799e76f06bc9e1068"
+	},
+	"id": "a07fc298-0297-4c59-92f1-3632653b88f4",
+	"name": "EWS CERTIFICATE",
+	"code": "",
+	"rate": 0.0,
+	"sac_code": "",
+	"active": true,
+	"created_at": "2026-07-25T17:05:43.109469+00:00"
+},
+{
+	"_id": {
+		"$oid": "6a64ed00348cbae6a1849e2c"
+	},
+	"id": "1217c181-3f3d-49c4-b97c-7653fdcce3c7",
+	"name": "NON CRIMILIYAR CERTIFICATE",
+	"code": "",
+	"rate": 0.0,
+	"sac_code": "",
+	"active": true,
+	"created_at": "2026-07-25T17:06:08.152825+00:00"
+}]
+

@@ -1,0 +1,26 @@
+[{
+	"_id": {
+		"$oid": "6a62576770d9a2e4b5c67011"
+	},
+	"id": "company",
+	"company": "SHREE SAMARTH CONSULTANCY",
+	"code": "",
+	"active": "ACTIVE",
+	"gst_no": "",
+	"sac_code": "",
+	"fssai_code": "",
+	"owner": "",
+	"email": "",
+	"phone": "",
+	"mobile": "",
+	"bank_account_name": "",
+	"bank_account_no": "",
+	"bank_name": "",
+	"bank_ifsc": "",
+	"bank_branch": "",
+	"description": "",
+	"bill_company_name": "",
+	"address": "Shop No. 01, Sai Srushti Apartment, Opposite Om Plaza, Near S.T. Depot, Nalasopara (West) - 401203",
+	"working_hours": "Monday to Saturday, Timings: 10:00 AM to 8:00 PM (Sunday Closed)"
+}]
+

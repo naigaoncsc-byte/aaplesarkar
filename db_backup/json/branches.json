@@ -1,0 +1,719 @@
+[{
+	"_id": {
+		"$oid": "6a6266fc2c161d4707d75db5"
+	},
+	"id": "4afb2f1c-f6f3-4104-8c3f-f068df92ee70",
+	"name": "MAIN BRANCH",
+	"code": "MAIN",
+	"address": "",
+	"phone": "",
+	"active": true,
+	"created_at": "2026-07-23T19:09:48.125141+00:00"
+},
+{
+	"_id": {
+		"$oid": "6a6267ad2b4fa08b8989a84d"
+	},
+	"id": "4e39858d-d13d-491b-98ac-a5f5a9d70332",
+	"name": "PARERA",
+	"code": "PAR",
+	"address": "",
+	"phone": "9800000000",
+	"active": true,
+	"created_at": "2026-07-23T19:12:45.034418+00:00"
+},
+{
+	"_id": {
+		"$oid": "6a626c07d5b9e777bb86fca4"
+	},
+	"id": "a86b63c5-03b3-4853-96d9-cf29f6fc0682",
+	"name": "PARERA BRANCH",
+	"code": "PAR",
+	"address": "Parera Complex",
+	"phone": "9876543210",
+	"email": "parera@shreesamarth.com",
+	"active": true,
+	"permissions": {
+		"Dashboard": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Daily Status": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Service Reconciliation": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Daily Assigned Service": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Daily Login Service": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Daily In/Out": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Service": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Receipt": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Customer": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Agent": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"MIS Report": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Company": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Role Permission": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"User": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		},
+		"Payment Types": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false
+		}
+	},
+	"created_at": "2026-07-23T19:31:19.303353+00:00",
+	"password_hash": "$2b$12$QFdePD/c7fYEj4gCgx68quC4YqjgzEMJyQ7x8H4bck79y4A5vMERm"
+},
+{
+	"_id": {
+		"$oid": "6a628e80fb72765878ca3737"
+	},
+	"id": "d3c41883-e3bf-49d9-a347-f797902e7eb2",
+	"name": "SHREE SAMARTH CONSULTANCY PARERA ",
+	"code": "",
+	"address": "SHOP NO 06A,RAMDEV PARK BUILDING,PARERA NAGAR,NR HDFC BANK,NAIGAON EAST",
+	"phone": "9923811441",
+	"email": "pareracsc@gmail.com",
+	"active": true,
+	"permissions": {
+		"Dashboard": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Daily Status": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Service Reconciliation": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Daily Assigned Service": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Daily Login Service": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Daily In/Out": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Service": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Receipt": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Customer": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Agent": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"MIS Report": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Company": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Role Permission": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"User": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Payment Types": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		}
+	},
+	"created_at": "2026-07-23T21:58:23.868685+00:00",
+	"password_hash": "$2b$12$O/FEbOmUhLVzo89oqyzqhO89unaZRIkiy0WXuL0R5.pSnwPSOq5g.",
+	"working_hours": ""
+},
+{
+	"_id": {
+		"$oid": "6a62e01b865c3d6b8a5e25d0"
+	},
+	"id": "11513570-1203-48b2-9969-04df5ebbe775",
+	"name": "SHREE SAMARTH CONSULTANCY  JUCHANDRA",
+	"code": "",
+	"address": "SHOP 10,SAI SHRADDHA CHAWL,NEAR BANK OF INDIA,JUCHANDRA,NAIGAON EAST",
+	"phone": "9067753683",
+	"email": "naigaoncsc@gmail.com",
+	"active": true,
+	"permissions": {
+		"Dashboard": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Daily Status": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Service Reconciliation": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Daily Assigned Service": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Daily Login Service": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Daily In/Out": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Service": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Receipt": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Customer": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Agent": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"MIS Report": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Company": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Role Permission": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"User": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Payment Types": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		}
+	},
+	"created_at": "2026-07-24T03:46:34.782095+00:00",
+	"password_hash": "$2b$12$0DsuC6IBikred8wGHCEQwOac1fJ11i.Q.WcYKykFdE4dHHJXgjN76"
+},
+{
+	"_id": {
+		"$oid": "6a62e094865c3d6b8a5e25d1"
+	},
+	"id": "c0caef27-c0e1-49f8-a627-51fb49b12014",
+	"name": "SHREE SAMARTH CONSULTANCY CHINCHOTI",
+	"code": "",
+	"address": "SHOP NO 02,GHAGH BINGLOW,NEAR MAHANAGRPALIKA OFFICE,CHINCHOTI NAKA,VASAI EAST",
+	"phone": "9699592022",
+	"email": "kamancsc9@gmail.com",
+	"active": true,
+	"permissions": {
+		"Dashboard": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Daily Status": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Service Reconciliation": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Daily Assigned Service": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Daily Login Service": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Daily In/Out": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Service": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Receipt": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Customer": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Agent": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"MIS Report": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Company": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Role Permission": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"User": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		},
+		"Payment Types": {
+			"view": false,
+			"add": false,
+			"edit": false,
+			"delete": false,
+			"print": false,
+			"message": false,
+			"email": false,
+			"deliver": false,
+			"import": false
+		}
+	},
+	"created_at": "2026-07-24T03:48:36.004626+00:00"
+}]
+
