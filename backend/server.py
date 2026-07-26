@@ -2396,6 +2396,19 @@ def _short_bill(v):
     p = str(v).split("/")
     return p[-1] if p else v
 
+def _fmt_saved_at(iso_str: Optional[str]) -> str:
+    """Format ISO timestamp to 'YYYY-MM-DD HH:MM:SS' (IST). Falls back to raw string."""
+    if not iso_str: return ""
+    try:
+        s = str(iso_str).replace("Z", "+00:00")
+        dt = datetime.fromisoformat(s)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        ist = dt.astimezone(timezone(timedelta(hours=5, minutes=30)))
+        return ist.strftime("%Y-%m-%d %H:%M:%S")
+    except Exception:
+        return str(iso_str)
+
 @api.get("/bank-transactions/export")
 async def export_bank_tx_excel(
     tx_type: Optional[str] = None,
@@ -2408,17 +2421,17 @@ async def export_bank_tx_excel(
     if date_from and date_to: q["tx_date"] = {"$gte": date_from, "$lte": date_to}
     docs = await db.bank_transactions.find(q).sort("tx_date", -1).to_list(5000)
     if tx_type == "out":
-        headers_row = ["Sr. No", "Date", "Bank", "Debit From", "Credit To", "Amount", "Payment Type", "Operator"]
-        rows = [[i+1, d.get("tx_date",""), d.get("bank_name",""), d.get("debit_name",""), d.get("credit_name",""), float(d.get("amount",0)), d.get("payment_type",""), d.get("operator") or d.get("created_by","")] for i, d in enumerate(docs)]
-        amt_idx = 5
-    elif tx_type == "in":
-        headers_row = ["Sr. No", "Date", "Bank", "Bill No", "Service", "Assigned To", "Amount", "Operator"]
-        rows = [[i+1, d.get("tx_date",""), d.get("bank_name",""), _short_bill(d.get("doc_no","")), d.get("service_name",""), d.get("assigned_person",""), float(d.get("amount",0)), d.get("operator") or d.get("created_by","")] for i, d in enumerate(docs)]
+        headers_row = ["Sr. No", "Date", "Saved At", "Bank", "Debit From", "Credit To", "Amount", "Payment Type", "Operator"]
+        rows = [[i+1, d.get("tx_date",""), _fmt_saved_at(d.get("created_at","")), d.get("bank_name",""), d.get("debit_name",""), d.get("credit_name",""), float(d.get("amount",0)), d.get("payment_type",""), d.get("operator") or d.get("created_by","")] for i, d in enumerate(docs)]
         amt_idx = 6
+    elif tx_type == "in":
+        headers_row = ["Sr. No", "Date", "Saved At", "Bank", "Bill No", "Service", "Assigned To", "Amount", "Operator"]
+        rows = [[i+1, d.get("tx_date",""), _fmt_saved_at(d.get("created_at","")), d.get("bank_name",""), _short_bill(d.get("doc_no","")), d.get("service_name",""), d.get("assigned_person",""), float(d.get("amount",0)), d.get("operator") or d.get("created_by","")] for i, d in enumerate(docs)]
+        amt_idx = 7
     else:
-        headers_row = ["Sr. No", "Date", "Type", "Bank", "Bill/Vendor", "Amount", "Payment Type", "Operator"]
-        rows = [[i+1, d.get("tx_date",""), ("IN" if d.get("tx_type")=="in" else "OUT"), d.get("bank_name",""), _short_bill(d.get("doc_no","")) if d.get("tx_type")=="in" else d.get("credit_name",""), float(d.get("amount",0)), d.get("payment_type",""), d.get("operator") or d.get("created_by","")] for i, d in enumerate(docs)]
-        amt_idx = 5
+        headers_row = ["Sr. No", "Date", "Saved At", "Type", "Bank", "Bill/Vendor", "Amount", "Payment Type", "Operator"]
+        rows = [[i+1, d.get("tx_date",""), _fmt_saved_at(d.get("created_at","")), ("IN" if d.get("tx_type")=="in" else "OUT"), d.get("bank_name",""), _short_bill(d.get("doc_no","")) if d.get("tx_type")=="in" else d.get("credit_name",""), float(d.get("amount",0)), d.get("payment_type",""), d.get("operator") or d.get("created_by","")] for i, d in enumerate(docs)]
+        amt_idx = 6
     total = sum(float(d.get("amount",0)) for d in docs)
     totals_row = [""] * len(headers_row)
     totals_row[0] = "TOTAL AMOUNT"
@@ -2441,17 +2454,17 @@ async def export_bank_tx_pdf(
     if date_from and date_to: q["tx_date"] = {"$gte": date_from, "$lte": date_to}
     docs = await db.bank_transactions.find(q).sort("tx_date", -1).to_list(5000)
     if tx_type == "out":
-        headers_row = ["Sr. No", "Date", "Bank", "Debit From", "Credit To", "Amount", "Payment", "Operator"]
-        rows = [[i+1, d.get("tx_date",""), d.get("bank_name",""), d.get("debit_name",""), d.get("credit_name",""), f"Rs. {float(d.get('amount',0)):,.2f}", d.get("payment_type",""), d.get("operator") or d.get("created_by","")] for i, d in enumerate(docs)]
-        amt_idx = 5
-    elif tx_type == "in":
-        headers_row = ["Sr. No", "Date", "Bank", "Bill No", "Service", "Assigned", "Amount", "Operator"]
-        rows = [[i+1, d.get("tx_date",""), d.get("bank_name",""), _short_bill(d.get("doc_no","")), d.get("service_name",""), d.get("assigned_person",""), f"Rs. {float(d.get('amount',0)):,.2f}", d.get("operator") or d.get("created_by","")] for i, d in enumerate(docs)]
+        headers_row = ["Sr. No", "Date", "Saved At", "Bank", "Debit From", "Credit To", "Amount", "Payment", "Operator"]
+        rows = [[i+1, d.get("tx_date",""), _fmt_saved_at(d.get("created_at","")), d.get("bank_name",""), d.get("debit_name",""), d.get("credit_name",""), f"Rs. {float(d.get('amount',0)):,.2f}", d.get("payment_type",""), d.get("operator") or d.get("created_by","")] for i, d in enumerate(docs)]
         amt_idx = 6
+    elif tx_type == "in":
+        headers_row = ["Sr. No", "Date", "Saved At", "Bank", "Bill No", "Service", "Assigned", "Amount", "Operator"]
+        rows = [[i+1, d.get("tx_date",""), _fmt_saved_at(d.get("created_at","")), d.get("bank_name",""), _short_bill(d.get("doc_no","")), d.get("service_name",""), d.get("assigned_person",""), f"Rs. {float(d.get('amount',0)):,.2f}", d.get("operator") or d.get("created_by","")] for i, d in enumerate(docs)]
+        amt_idx = 7
     else:
-        headers_row = ["Sr. No", "Date", "Type", "Bank", "Bill/Vendor", "Amount", "Payment", "Operator"]
-        rows = [[i+1, d.get("tx_date",""), ("IN" if d.get("tx_type")=="in" else "OUT"), d.get("bank_name",""), _short_bill(d.get("doc_no","")) if d.get("tx_type")=="in" else d.get("credit_name",""), f"Rs. {float(d.get('amount',0)):,.2f}", d.get("payment_type",""), d.get("operator") or d.get("created_by","")] for i, d in enumerate(docs)]
-        amt_idx = 5
+        headers_row = ["Sr. No", "Date", "Saved At", "Type", "Bank", "Bill/Vendor", "Amount", "Payment", "Operator"]
+        rows = [[i+1, d.get("tx_date",""), _fmt_saved_at(d.get("created_at","")), ("IN" if d.get("tx_type")=="in" else "OUT"), d.get("bank_name",""), _short_bill(d.get("doc_no","")) if d.get("tx_type")=="in" else d.get("credit_name",""), f"Rs. {float(d.get('amount',0)):,.2f}", d.get("payment_type",""), d.get("operator") or d.get("created_by","")] for i, d in enumerate(docs)]
+        amt_idx = 6
     total = sum(float(d.get("amount",0)) for d in docs)
     totals_row = [""] * len(headers_row)
     totals_row[0] = "TOTAL AMOUNT"
