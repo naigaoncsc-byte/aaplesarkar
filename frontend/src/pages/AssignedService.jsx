@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { RefreshCw, Play, PackageCheck, ShieldAlert, AlarmClock } from "lucide-react";
+import { RefreshCw, Play, PackageCheck, ShieldAlert, AlarmClock, Search as SearchIcon, X } from "lucide-react";
 import { formatBill } from "@/lib/format";
 import UrgentReasonDialog from "@/components/UrgentReasonDialog";
 
@@ -32,6 +32,7 @@ export function AssignedListPage({
   const [rng, setRng] = useState(saved.rng || "Today");
   const [dateFrom, setDateFrom] = useState(saved.dateFrom || today);
   const [dateTo, setDateTo] = useState(saved.dateTo || today);
+  const [q, setQ] = useState("");
   const [loading, setLoading] = useState(false);
   const [appIdEdit, setAppIdEdit] = useState({});
   const [remarkEdit, setRemarkEdit] = useState({});
@@ -48,7 +49,7 @@ export function AssignedListPage({
     setLoading(true);
     try {
       const { data } = await api.get(endpoint, {
-        params: { rng, date_from: dateFrom, date_to: dateTo, operator },
+        params: { rng, date_from: dateFrom, date_to: dateTo, operator, q: q || undefined },
       });
       setRows(data);
       setLastSync(new Date());
@@ -63,12 +64,19 @@ export function AssignedListPage({
     /* eslint-disable-next-line */
   }, [rng, operator, dateFrom, dateTo]);
 
+  // Debounced re-load when the search term changes
+  useEffect(() => {
+    const t = setTimeout(() => load(), 350);
+    return () => clearTimeout(t);
+    /* eslint-disable-next-line */
+  }, [q]);
+
   // Auto-refresh every 30s
   useEffect(() => {
     const iv = setInterval(() => load(), 30000);
     return () => clearInterval(iv);
     /* eslint-disable-next-line */
-  }, [rng, operator, dateFrom, dateTo]);
+  }, [rng, operator, dateFrom, dateTo, q]);
 
   const takeAction = async (r) => {
     const appId = (appIdEdit[r.id] ?? r.application_id ?? "").trim();
@@ -186,6 +194,29 @@ export function AssignedListPage({
         <Button onClick={load} disabled={loading} className="h-9 bg-amber-500 hover:bg-amber-600 text-white font-semibold" data-testid="assigned-refresh">
           <RefreshCw className={`h-4 w-4 mr-1.5 ${loading ? "animate-spin" : ""}`} /> Refresh
         </Button>
+        <div className="space-y-1 flex-1 min-w-[180px] max-w-xs">
+          <Label className="text-[10px] font-semibold uppercase tracking-wider">Search (name / mobile)</Label>
+          <div className="relative">
+            <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+            <Input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Type name, mobile or Doc No…"
+              className="h-9 pl-8 pr-8"
+              data-testid="assigned-search"
+            />
+            {q && (
+              <button
+                type="button"
+                onClick={() => setQ("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-600"
+                aria-label="Clear search"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
         <div className="flex-1" />
         <div className="text-right">
           <div className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold">
@@ -217,6 +248,9 @@ export function AssignedListPage({
                 <th className="px-3 py-2 text-left font-semibold">Remark (Pending Reason)</th>
                 <th className="px-3 py-2 text-left font-semibold">Operator</th>
                 <th className="px-3 py-2 text-left font-semibold">Status</th>
+                <th className="px-3 py-2 text-left font-semibold" title="Date when work was started (moved to In Progress)">In Progress</th>
+                <th className="px-3 py-2 text-left font-semibold" title="Date when service was marked Completed">Completed</th>
+                <th className="px-3 py-2 text-left font-semibold" title="Date when receipt was Delivered">Delivered</th>
                 <th className="px-3 py-2 text-right font-semibold w-52">Action</th>
               </tr>
             </thead>
@@ -320,6 +354,9 @@ export function AssignedListPage({
                       }`}>{r.status || "Pending"}</span>
                     )}
                   </td>
+                  <td className="px-3 py-2 font-mono-num text-xs text-slate-600" data-testid={`in-progress-date-${r.id}`}>{r.in_progress_date || "—"}</td>
+                  <td className="px-3 py-2 font-mono-num text-xs text-slate-600" data-testid={`completed-date-${r.id}`}>{r.completed_date || "—"}</td>
+                  <td className="px-3 py-2 font-mono-num text-xs text-slate-600" data-testid={`delivered-date-${r.id}`}>{r.delivered_date || "—"}</td>
                   <td className="px-3 py-2 text-right">
                     <div className="inline-flex items-center gap-1.5">
                       {showActionButton && r.status === "Pending" && (

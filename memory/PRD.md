@@ -63,6 +63,12 @@
 - Excel export endpoint for every resource
 - Backend tests: 100% pass on all 15+ endpoints; admin-only route protection verified
 
+## Implemented (v12 — 2026-07-26 · Progress dates + Search)
+- New receipt fields **`in_progress_date`**, **`completed_date`**, **`delivered_date`** — stamped (IST) on first status transition, preserved on subsequent changes. Populated by `PATCH /api/receipts/{id}/status`.
+- Daily Assigned Service and Daily Login Service tables show three new columns: **In Progress**, **Completed**, **Delivered** — right after Status, before the Action buttons.
+- Both pages now expose a **search box** (name / mobile / doc no / application id) — 350 ms debounce, clear button (`×`), sends `q=` to backend which regex-searches (branch-scoped).
+- Backend endpoints `/daily-assigned-service` and `/daily-login-service` accept optional `q` param.
+
 ## Implemented (v11 — 2026-07-26 · Urgent reason + Role permission)
 - Urgent flag now requires a **reason** — new `urgent_reason` field on receipts, enforced 400 error if empty. `PATCH /api/receipts/{id}/urgent {is_urgent, urgent_reason}`.
 - New reusable `UrgentReasonDialog` component with 5 preset chips (customer travelling, medical, deadline, VIP, government interview) + custom textarea.

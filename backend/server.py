@@ -2040,9 +2040,19 @@ async def patch_receipt_status(item_id: str, body: Dict[str, Any], user: dict = 
     status = body.get("status")
     if status not in STATUSES:
         raise HTTPException(400, f"Invalid status. Must be one of {STATUSES}")
-    r = await db.receipts.update_one({"id": item_id}, {"$set": {"status": status}})
-    if r.matched_count == 0:
+    today = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d")
+    update: Dict[str, Any] = {"status": status}
+    # Stamp the timestamp for the transition (only if not already set — first entry wins)
+    doc = await db.receipts.find_one({"id": item_id})
+    if not doc:
         raise HTTPException(404, "Receipt not found")
+    if status == "In Progress" and not doc.get("in_progress_date"):
+        update["in_progress_date"] = today
+    if status == "Completed" and not doc.get("completed_date"):
+        update["completed_date"] = today
+    if status == "Delivered" and not doc.get("delivered_date"):
+        update["delivered_date"] = today
+    await db.receipts.update_one({"id": item_id}, {"$set": update})
     doc = await db.receipts.find_one({"id": item_id})
     return clean_doc(doc)
 
@@ -2302,6 +2312,7 @@ async def daily_assigned_service(
     date_to: Optional[str] = None,
     rng: str = "Today",
     operator: Optional[str] = None,
+    q: Optional[str] = None,
     user: dict = Depends(get_current_user),
 ):
     """Services assigned to an operator (or supervisor) during first-payment entry."""
@@ -2309,6 +2320,14 @@ async def daily_assigned_service(
     query: Dict[str, Any] = {"doc_date": {"$gte": df, "$lte": dt}, "type": "Service"}
     if operator and operator != "all":
         query["$or"] = [{"operator": operator}, {"supervisor": operator}]
+    if q and q.strip():
+        term = q.strip()
+        query["$and"] = [{"$or": [
+            {"customer_name": {"$regex": term, "$options": "i"}},
+            {"mobile": {"$regex": term, "$options": "i"}},
+            {"doc_no": {"$regex": term, "$options": "i"}},
+            {"application_id": {"$regex": term, "$options": "i"}},
+        ]}]
     query = branch_scope_query(user, query)
     if not operator or operator == "all":
         query = personal_scope_query(user, query)
@@ -2321,6 +2340,7 @@ async def daily_login_service(
     date_to: Optional[str] = None,
     rng: str = "Today",
     operator: Optional[str] = None,
+    q: Optional[str] = None,
     user: dict = Depends(get_current_user),
 ):
     """Assigned services actioned by the operator (or supervisor) — App ID entered + status In Progress."""
@@ -2333,6 +2353,14 @@ async def daily_login_service(
     }
     if operator and operator != "all":
         query["$or"] = [{"operator": operator}, {"supervisor": operator}]
+    if q and q.strip():
+        term = q.strip()
+        query["$and"] = [{"$or": [
+            {"customer_name": {"$regex": term, "$options": "i"}},
+            {"mobile": {"$regex": term, "$options": "i"}},
+            {"doc_no": {"$regex": term, "$options": "i"}},
+            {"application_id": {"$regex": term, "$options": "i"}},
+        ]}]
     query = branch_scope_query(user, query)
     if not operator or operator == "all":
         query = personal_scope_query(user, query)
