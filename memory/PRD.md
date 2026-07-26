@@ -63,6 +63,14 @@
 - Excel export endpoint for every resource
 - Backend tests: 100% pass on all 15+ endpoints; admin-only route protection verified
 
+## Implemented (v10 — 2026-07-26 · Urgent Work flag)
+- New `is_urgent` boolean field on receipts (persisted). Toggle via `PATCH /api/receipts/{id}/urgent`.
+- New `GET /api/dashboard/urgent` returns branch-scoped count + items where `is_urgent=true` and status != Delivered.
+- Dashboard header: **"Urgent Work"** button (deep red, alarm icon, pulsing count badge) next to Pending Reminders. Opens dialog listing urgent items with quick actions (call / WhatsApp / clear urgent flag).
+- Dashboard search results: new leading toggle column — click alarm icon to mark/unmark URGENT. Urgent rows highlighted with `bg-red-50`, urgent badge pulses.
+- Daily Assigned Service table: same urgent toggle column, urgent rows highlighted with red-50 background + red left border.
+- Bill No display now uniformly zero-padded to 7 digits everywhere (`CSC/2026/0020` → `0000020`) via shared `formatBill` util.
+
 ## Implemented (v9 — 2026-07-26 · Change Password + Mobile-friendly)
 - Added self-service **Change Password** dialog reachable from the top-right user menu on every page (works for admin, staff, and branch logins). Backend: `POST /api/auth/change-password` verifies current password + enforces 6-char minimum.
 - Full **mobile-friendly layout**: sidebar becomes an off-canvas drawer with hamburger + backdrop on `< md`. Header condenses (short brand label, avatar-only), h1 shrinks, page padding reduced. Cards stack in 2-col grid on mobile.

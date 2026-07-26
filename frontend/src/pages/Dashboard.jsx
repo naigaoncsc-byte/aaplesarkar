@@ -4,11 +4,12 @@ import { useAuth } from "@/context/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { RefreshCw, Wrench, Receipt as ReceiptIcon, Users, UserSquare2, Search, BarChart3, Store, AlertTriangle, FileWarning } from "lucide-react";
+import { RefreshCw, Wrench, Receipt as ReceiptIcon, Users, UserSquare2, Search, BarChart3, Store, AlertTriangle, FileWarning, AlarmClock, Star } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
 import PendingRemindersDialog, { shouldAutoShowReminders } from "@/components/PendingRemindersDialog";
 import AgingBucketsWidget from "@/components/AgingBucketsWidget";
 import DocumentPendingDialog from "@/components/DocumentPendingDialog";
+import UrgentDialog from "@/components/UrgentDialog";
 import { formatBill } from "@/lib/format";
 
 function StatCard({ icon: Icon, label, value, color, testid }) {
@@ -41,6 +42,8 @@ export default function Dashboard() {
   const [pendingCount, setPendingCount] = useState(0);
   const [docPendingOpen, setDocPendingOpen] = useState(false);
   const [docPendingCount, setDocPendingCount] = useState(0);
+  const [urgentOpen, setUrgentOpen] = useState(false);
+  const [urgentCount, setUrgentCount] = useState(0);
   const canSeeReminders = ["admin", "branch", "manager"].includes(currentUser?.role);
   const canSeeAging =
     ["admin", "branch"].includes(currentUser?.role) ||
@@ -81,6 +84,10 @@ export default function Dashboard() {
     // Document Pending count (branch-scoped)
     api.get("/dashboard/document-pending")
       .then((r) => { if (!cancelled) setDocPendingCount(r.data?.count || 0); })
+      .catch(() => {});
+    // Urgent count (branch-scoped)
+    api.get("/dashboard/urgent")
+      .then((r) => { if (!cancelled) setUrgentCount(r.data?.count || 0); })
       .catch(() => {});
     return () => { cancelled = true; };
     // eslint-disable-next-line
@@ -151,6 +158,22 @@ export default function Dashboard() {
           )}
           {canSeeReminders && (
             <Button
+              onClick={() => setUrgentOpen(true)}
+              className="h-8 bg-red-700 hover:bg-red-800 text-white text-xs font-semibold relative"
+              data-testid="open-urgent-btn"
+              title="Urgent applications flagged by customers"
+            >
+              <AlarmClock className="h-3.5 w-3.5 mr-1.5" />
+              Urgent Work
+              {urgentCount > 0 && (
+                <span className="ml-1.5 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-white text-red-700 text-[10px] font-black animate-pulse" data-testid="urgent-count">
+                  {urgentCount}
+                </span>
+              )}
+            </Button>
+          )}
+          {canSeeReminders && (
+            <Button
               onClick={() => { setReminderAuto(false); setReminderMinDays(15); setReminderOpen(true); }}
               className="h-8 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold relative"
               data-testid="open-pending-reminders-btn"
@@ -188,6 +211,13 @@ export default function Dashboard() {
         <DocumentPendingDialog
           open={docPendingOpen}
           onOpenChange={setDocPendingOpen}
+        />
+      )}
+      {canSeeReminders && (
+        <UrgentDialog
+          open={urgentOpen}
+          onOpenChange={setUrgentOpen}
+          onCountChange={setUrgentCount}
         />
       )}
 
@@ -237,6 +267,9 @@ export default function Dashboard() {
               <table className="w-full text-sm crm-table">
                 <thead className="bg-slate-50 text-slate-600 text-[10px] uppercase tracking-wider">
                   <tr>
+                    <th className="px-3 py-2 text-center font-semibold w-14" title="Urgent">
+                      <AlarmClock className="h-3.5 w-3.5 inline text-red-600" />
+                    </th>
                     <th className="px-3 py-2 text-left font-semibold">Doc No</th>
                     <th className="px-3 py-2 text-left font-semibold">Date</th>
                     <th className="px-3 py-2 text-left font-semibold">Type</th>
@@ -253,7 +286,25 @@ export default function Dashboard() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {results.map((r) => (
-                    <tr key={r.id}>
+                    <tr key={r.id} className={r.is_urgent ? "bg-red-50" : ""}>
+                      <td className="px-3 py-2 text-center">
+                        <button
+                          onClick={async () => {
+                            try {
+                              await api.patch(`/receipts/${r.id}/urgent`, { is_urgent: !r.is_urgent });
+                              setResults((rs) => rs.map((x) => x.id === r.id ? { ...x, is_urgent: !r.is_urgent } : x));
+                              api.get("/dashboard/urgent").then((rr) => setUrgentCount(rr.data?.count || 0)).catch(() => {});
+                            } catch { /* ignore */ }
+                          }}
+                          data-testid={`toggle-urgent-${r.id}`}
+                          title={r.is_urgent ? "Clear urgent flag" : "Mark as URGENT"}
+                          className={`inline-flex items-center justify-center h-7 w-7 rounded-full transition-colors ${
+                            r.is_urgent ? "bg-red-600 text-white shadow-sm animate-pulse" : "bg-slate-100 text-slate-400 hover:bg-red-100 hover:text-red-600"
+                          }`}
+                        >
+                          <AlarmClock className="h-3.5 w-3.5" />
+                        </button>
+                      </td>
                       <td className="px-3 py-2 font-mono-num font-semibold">{formatBill(r.doc_no)}</td>
                       <td className="px-3 py-2 font-mono-num text-slate-600">{r.doc_date}</td>
                       <td className="px-3 py-2 text-[color:var(--brand-teal)] font-semibold">{r.type}</td>

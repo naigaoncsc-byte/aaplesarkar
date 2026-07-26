@@ -256,6 +256,7 @@ class Receipt(BaseModel):
     remark: Optional[str] = ""    # legacy
     status: Optional[str] = "Pending"  # Pending | In Progress | Completed | Delivered
     active: bool = True
+    is_urgent: bool = False       # Marks receipts the customer wants done on priority
     operator: Optional[str] = ""      # Worker (does the service)
     supervisor: Optional[str] = ""    # Supervisor (collects & manages)
     branch_id: Optional[str] = ""
@@ -1983,6 +1984,34 @@ async def report_operator_wise(
     return {"range": {"from": df, "to": dt, "label": rng}, "rows": rows}
 
 # ---------- MARK DELIVERED / STATUS ----------
+@api.patch("/receipts/{item_id}/urgent")
+async def patch_receipt_urgent(item_id: str, body: Dict[str, Any], user: dict = Depends(get_current_user)):
+    """Toggle the urgent flag on a receipt. Anyone with edit access on Receipts can flip it."""
+    val = bool(body.get("is_urgent", True))
+    r = await db.receipts.update_one({"id": item_id}, {"$set": {"is_urgent": val}})
+    if r.matched_count == 0:
+        raise HTTPException(404, "Receipt not found")
+    doc = await db.receipts.find_one({"id": item_id})
+    return clean_doc(doc)
+
+@api.get("/dashboard/urgent")
+async def dashboard_urgent(user: dict = Depends(get_current_user)):
+    """List urgent receipts that are not yet Delivered — branch-scoped."""
+    query: Dict[str, Any] = {"is_urgent": True, "status": {"$ne": "Delivered"}}
+    query = branch_scope_query(user, query)
+    docs = await db.receipts.find(query).sort("doc_date", -1).to_list(500)
+    items = []
+    for d in docs:
+        items.append({
+            "id": d.get("id"), "doc_no": d.get("doc_no"), "doc_date": d.get("doc_date"),
+            "customer_name": d.get("customer_name"), "mobile": d.get("mobile"),
+            "service_name": d.get("service_name"), "operator": d.get("operator"),
+            "status": d.get("status") or "Pending",
+            "balance": float(d.get("balance") or 0),
+            "amount": float(d.get("amount") or 0),
+        })
+    return {"count": len(items), "items": items}
+
 @api.patch("/receipts/{item_id}/status")
 async def patch_receipt_status(item_id: str, body: Dict[str, Any], user: dict = Depends(get_current_user)):
     status = body.get("status")
