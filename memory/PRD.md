@@ -63,6 +63,13 @@
 - Excel export endpoint for every resource
 - Backend tests: 100% pass on all 15+ endpoints; admin-only route protection verified
 
+## Implemented (v8 — 2026-07-26 · Extended Role & Permission matrix)
+- Added 6 new modules to the Role & Permission matrix: `Bank Transactions`, `Collection Health` (Aging Buckets widget), `Service Report`, `Staff Report`, `Change Assigned Operator`, `Change Status`.
+- Route guards updated: `bank-transactions`, `service-report`, `staff-report` now use `RequireView` bound to their own modules (staff can be granted access without needing "MIS Report" or manager role).
+- Dashboard **Aging Buckets** widget now hidden unless the user has `Collection Health.view` (or is admin/branch).
+- Daily Assigned Service: operator-override dropdown gated by `Change Assigned Operator.view`; status-override dropdown gated by `Change Status.view` (staff read-only otherwise).
+- Role Permissions screen remains `AdminOnly` (only admin can modify permissions).
+
 ## Implemented (v7 — 2026-07-26 · Bank Transactions polish)
 - Bank Debit Name & Bank Credit Name on the OUT (Payment for Service Fees) form are now dropdowns populated from the already-added Banks list, preventing free-text drift.
 - Excel & PDF exports for Bank Transactions now include a **`Sr. No`** column before the Date and a bold **`TOTAL AMOUNT`** row at the bottom that sums all `amount` values in the current filter range (works for IN, OUT, and combined views).

@@ -86,9 +86,9 @@ function App() {
             <Route path="mis-report" element={<RequireView module="MIS Report"><MISReport /></RequireView>} />
             <Route path="reports" element={<RequireView module="MIS Report"><Reports /></RequireView>} />
             <Route path="login-hours" element={<ManagerOrAdmin><LoginHours /></ManagerOrAdmin>} />
-            <Route path="service-report" element={<RequireView module="MIS Report"><ServiceReport /></RequireView>} />
-            <Route path="staff-report" element={<RequireView module="MIS Report"><StaffReport /></RequireView>} />
-            <Route path="bank-transactions" element={<ManagerOrAdmin><BankTransactions /></ManagerOrAdmin>} />
+            <Route path="service-report" element={<RequireView module="Service Report"><ServiceReport /></RequireView>} />
+            <Route path="staff-report" element={<RequireView module="Staff Report"><StaffReport /></RequireView>} />
+            <Route path="bank-transactions" element={<RequireView module="Bank Transactions"><BankTransactions /></RequireView>} />
             <Route path="payment-types" element={<RequireView module="Master"><PaymentTypes /></RequireView>} />
             <Route path="branches" element={<AdminOnly><Branches /></AdminOnly>} />
             <Route path="company" element={<AdminOnly><Company /></AdminOnly>} />

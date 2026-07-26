@@ -16,6 +16,8 @@ export function AssignedListPage({
 }) {
   const { user } = useAuth();
   const isPrivileged = user?.role === "admin" || user?.role === "branch";
+  const canChangeOperator = isPrivileged || !!user?.permissions?.["Change Assigned Operator"]?.view;
+  const canChangeStatus   = isPrivileged || !!user?.permissions?.["Change Status"]?.view;
   const storageKey = `crm:assigned:${user?.id || "anon"}:${endpoint}`;
   const savedRaw = typeof window !== "undefined" ? localStorage.getItem(storageKey) : null;
   const saved = savedRaw ? (() => { try { return JSON.parse(savedRaw); } catch { return {}; } })() : {};
@@ -227,9 +229,9 @@ export function AssignedListPage({
                     )}
                   </td>
                   <td className="px-3 py-2 text-xs text-slate-500">
-                    {isPrivileged ? (
+                    {canChangeOperator ? (
                       <Select value={r.operator || ""} onValueChange={(v) => overrideOperator(r, v)}>
-                        <SelectTrigger className="h-7 text-xs w-40" data-testid={`override-operator-${r.id}`} title="Reassign (admin override)"><SelectValue placeholder="—" /></SelectTrigger>
+                        <SelectTrigger className="h-7 text-xs w-40" data-testid={`override-operator-${r.id}`} title="Reassign operator"><SelectValue placeholder="—" /></SelectTrigger>
                         <SelectContent className="bg-white">
                           {users.map((u) => <SelectItem key={u.id} value={u.name}>{u.name}</SelectItem>)}
                         </SelectContent>
@@ -239,14 +241,14 @@ export function AssignedListPage({
                     )}
                   </td>
                   <td className="px-3 py-2">
-                    {isPrivileged ? (
+                    {canChangeStatus ? (
                       <Select value={r.status || "Pending"} onValueChange={(v) => overrideStatus(r, v)}>
                         <SelectTrigger className={`h-7 text-[10px] w-32 font-semibold uppercase tracking-wider ${
                           r.status === "Delivered" ? "bg-purple-50 text-purple-700 border-purple-200" :
                           r.status === "Completed" ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
                           r.status === "In Progress" ? "bg-blue-50 text-blue-700 border-blue-200" :
                           "bg-amber-50 text-amber-700 border-amber-200"
-                        }`} data-testid={`override-status-${r.id}`} title="Override status (admin only)"><SelectValue /></SelectTrigger>
+                        }`} data-testid={`override-status-${r.id}`} title="Change status"><SelectValue /></SelectTrigger>
                         <SelectContent className="bg-white">
                           {["Pending", "In Progress", "Completed", "Delivered"].map((s) => (
                             <SelectItem key={s} value={s}>{s}</SelectItem>

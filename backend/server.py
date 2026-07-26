@@ -39,7 +39,9 @@ logger = logging.getLogger("crm")
 MODULES = [
     "Dashboard", "Daily Status", "Service Reconciliation", "Daily Assigned Service",
     "Daily Login Service", "Daily In/Out", "Service", "Receipt", "Customer",
-    "Agent", "MIS Report", "Master", "Company", "Role Permission", "User",
+    "Agent", "MIS Report", "Service Report", "Staff Report", "Bank Transactions",
+    "Collection Health", "Change Assigned Operator", "Change Status",
+    "Master", "Company", "Role Permission", "User",
 ]
 ACTIONS = ["view", "add", "edit", "delete", "print", "message", "email", "deliver", "import"]
 
@@ -1389,7 +1391,11 @@ async def dashboard_overview(branch_id: Optional[str] = None, user: dict = Depen
 @api.get("/dashboard/aging-buckets")
 async def aging_buckets(user: dict = Depends(get_current_user)):
     """Aggregate pending balances into aging buckets: 0-15, 15-30, 30-60, 60+ days."""
-    if not user_has_perm(user, "Receipt", "view") and user.get("role") not in ("admin", "branch", "manager"):
+    if not (
+        user_has_perm(user, "Collection Health", "view")
+        or user_has_perm(user, "Receipt", "view")
+        or user.get("role") in ("admin", "branch", "manager")
+    ):
         raise HTTPException(status_code=403, detail="Not permitted")
 
     today = datetime.now(timezone.utc).date()

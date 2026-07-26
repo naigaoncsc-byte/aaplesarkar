@@ -41,6 +41,9 @@ export default function Dashboard() {
   const [docPendingOpen, setDocPendingOpen] = useState(false);
   const [docPendingCount, setDocPendingCount] = useState(0);
   const canSeeReminders = ["admin", "branch", "manager"].includes(currentUser?.role);
+  const canSeeAging =
+    ["admin", "branch"].includes(currentUser?.role) ||
+    !!currentUser?.permissions?.["Collection Health"]?.view;
 
   const load = async () => {
     setLoading(true);
@@ -198,7 +201,7 @@ export default function Dashboard() {
       </div>
 
       {/* Aging Buckets — Collection Health */}
-      {canSeeReminders && (
+      {canSeeAging && (
         <AgingBucketsWidget
           onBucketClick={(minDays) => {
             setReminderAuto(false);
