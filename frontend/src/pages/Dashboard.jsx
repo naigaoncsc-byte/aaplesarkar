@@ -10,6 +10,7 @@ import PendingRemindersDialog, { shouldAutoShowReminders } from "@/components/Pe
 import AgingBucketsWidget from "@/components/AgingBucketsWidget";
 import DocumentPendingDialog from "@/components/DocumentPendingDialog";
 import UrgentDialog from "@/components/UrgentDialog";
+import UrgentReasonDialog from "@/components/UrgentReasonDialog";
 import { formatBill } from "@/lib/format";
 
 function StatCard({ icon: Icon, label, value, color, testid }) {
@@ -44,7 +45,11 @@ export default function Dashboard() {
   const [docPendingCount, setDocPendingCount] = useState(0);
   const [urgentOpen, setUrgentOpen] = useState(false);
   const [urgentCount, setUrgentCount] = useState(0);
+  const [urgentDlg, setUrgentDlg] = useState({ open: false, row: null });
   const canSeeReminders = ["admin", "branch", "manager"].includes(currentUser?.role);
+  const canFlagUrgent   =
+    ["admin", "branch", "manager"].includes(currentUser?.role) ||
+    !!currentUser?.permissions?.["Urgent Work"]?.edit;
   const canSeeAging =
     ["admin", "branch"].includes(currentUser?.role) ||
     !!currentUser?.permissions?.["Collection Health"]?.view;
@@ -221,6 +226,17 @@ export default function Dashboard() {
         />
       )}
 
+      <UrgentReasonDialog
+        open={urgentDlg.open}
+        onOpenChange={(v) => setUrgentDlg((s) => ({ ...s, open: v }))}
+        row={urgentDlg.row}
+        onConfirm={async (r, reason) => {
+          await api.patch(`/receipts/${r.id}/urgent`, { is_urgent: true, urgent_reason: reason });
+          setResults((rs) => rs.map((x) => x.id === r.id ? { ...x, is_urgent: true, urgent_reason: reason } : x));
+          api.get("/dashboard/urgent").then((rr) => setUrgentCount(rr.data?.count || 0)).catch(() => {});
+        }}
+      />
+
       {/* Stat Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard icon={Wrench} label="Service" value={data?.totals.service ?? 0} color="#2E77E6" testid="stat-service" />
@@ -288,24 +304,43 @@ export default function Dashboard() {
                   {results.map((r) => (
                     <tr key={r.id} className={r.is_urgent ? "bg-red-50" : ""}>
                       <td className="px-3 py-2 text-center">
-                        <button
-                          onClick={async () => {
-                            try {
-                              await api.patch(`/receipts/${r.id}/urgent`, { is_urgent: !r.is_urgent });
-                              setResults((rs) => rs.map((x) => x.id === r.id ? { ...x, is_urgent: !r.is_urgent } : x));
-                              api.get("/dashboard/urgent").then((rr) => setUrgentCount(rr.data?.count || 0)).catch(() => {});
-                            } catch { /* ignore */ }
-                          }}
-                          data-testid={`toggle-urgent-${r.id}`}
-                          title={r.is_urgent ? "Clear urgent flag" : "Mark as URGENT"}
-                          className={`inline-flex items-center justify-center h-7 w-7 rounded-full transition-colors ${
-                            r.is_urgent ? "bg-red-600 text-white shadow-sm animate-pulse" : "bg-slate-100 text-slate-400 hover:bg-red-100 hover:text-red-600"
-                          }`}
-                        >
-                          <AlarmClock className="h-3.5 w-3.5" />
-                        </button>
+                        {canFlagUrgent ? (
+                          <button
+                            onClick={async () => {
+                              if (r.is_urgent) {
+                                try {
+                                  await api.patch(`/receipts/${r.id}/urgent`, { is_urgent: false });
+                                  setResults((rs) => rs.map((x) => x.id === r.id ? { ...x, is_urgent: false, urgent_reason: "" } : x));
+                                  api.get("/dashboard/urgent").then((rr) => setUrgentCount(rr.data?.count || 0)).catch(() => {});
+                                } catch { /* ignore */ }
+                              } else {
+                                setUrgentDlg({ open: true, row: r });
+                              }
+                            }}
+                            data-testid={`toggle-urgent-${r.id}`}
+                            title={r.is_urgent ? `Urgent: ${r.urgent_reason || "no reason"}` : "Mark as URGENT"}
+                            className={`inline-flex items-center justify-center h-7 w-7 rounded-full transition-colors ${
+                              r.is_urgent ? "bg-red-600 text-white shadow-sm animate-pulse" : "bg-slate-100 text-slate-400 hover:bg-red-100 hover:text-red-600"
+                            }`}
+                          >
+                            <AlarmClock className="h-3.5 w-3.5" />
+                          </button>
+                        ) : (
+                          r.is_urgent ? (
+                            <span title={r.urgent_reason || ""} className="inline-flex items-center justify-center h-7 w-7 rounded-full bg-red-600 text-white">
+                              <AlarmClock className="h-3.5 w-3.5" />
+                            </span>
+                          ) : <span className="text-slate-300">—</span>
+                        )}
                       </td>
-                      <td className="px-3 py-2 font-mono-num font-semibold">{formatBill(r.doc_no)}</td>
+                      <td className="px-3 py-2 font-mono-num font-semibold">
+                        {formatBill(r.doc_no)}
+                        {r.is_urgent && r.urgent_reason && (
+                          <div className="text-[10px] text-red-600 font-normal italic mt-0.5 line-clamp-2 max-w-[220px]" title={r.urgent_reason}>
+                            Urgent: {r.urgent_reason}
+                          </div>
+                        )}
+                      </td>
                       <td className="px-3 py-2 font-mono-num text-slate-600">{r.doc_date}</td>
                       <td className="px-3 py-2 text-[color:var(--brand-teal)] font-semibold">{r.type}</td>
                       <td className="px-3 py-2">{r.customer_name}</td>

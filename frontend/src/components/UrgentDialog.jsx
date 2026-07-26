@@ -72,6 +72,7 @@ export default function UrgentDialog({ open, onOpenChange, onCountChange }) {
                   <th className="px-3 py-2 text-left font-bold">Customer</th>
                   <th className="px-3 py-2 text-left font-bold">Mobile</th>
                   <th className="px-3 py-2 text-left font-bold">Service</th>
+                  <th className="px-3 py-2 text-left font-bold w-64">Reason</th>
                   <th className="px-3 py-2 text-left font-bold">Operator</th>
                   <th className="px-3 py-2 text-left font-bold">Status</th>
                   <th className="px-3 py-2 text-right font-bold">Balance</th>
@@ -85,6 +86,9 @@ export default function UrgentDialog({ open, onOpenChange, onCountChange }) {
                     <td className="px-3 py-2 font-semibold">{r.customer_name || "—"}</td>
                     <td className="px-3 py-2 font-mono-num text-slate-600">{r.mobile || "—"}</td>
                     <td className="px-3 py-2 text-slate-700">{r.service_name || "—"}</td>
+                    <td className="px-3 py-2 text-xs text-red-700 italic max-w-[260px]">
+                      <div className="line-clamp-2" title={r.urgent_reason || ""}>{r.urgent_reason || "—"}</div>
+                    </td>
                     <td className="px-3 py-2 text-slate-600">{r.operator || "—"}</td>
                     <td className="px-3 py-2">
                       <span className="inline-flex px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-amber-100 text-amber-700 border border-amber-200">

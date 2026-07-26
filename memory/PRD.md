@@ -63,6 +63,13 @@
 - Excel export endpoint for every resource
 - Backend tests: 100% pass on all 15+ endpoints; admin-only route protection verified
 
+## Implemented (v11 — 2026-07-26 · Urgent reason + Role permission)
+- Urgent flag now requires a **reason** — new `urgent_reason` field on receipts, enforced 400 error if empty. `PATCH /api/receipts/{id}/urgent {is_urgent, urgent_reason}`.
+- New reusable `UrgentReasonDialog` component with 5 preset chips (customer travelling, medical, deadline, VIP, government interview) + custom textarea.
+- Reason displayed inline under the Doc No in Daily Assigned Service and Dashboard search rows, and as a dedicated column in the Urgent Work dashboard dialog (with `line-clamp-2` + full-text tooltip).
+- New **`Urgent Work`** module in Role & Permission matrix (total = 22 modules). Backend endpoints gated: view for `/dashboard/urgent`, edit for `PATCH /urgent`. Admin / branch / manager auto-bypass.
+- Frontend also hides the toggle button for users without `Urgent Work.edit` (they still see the red badge if flagged, read-only).
+
 ## Implemented (v10 — 2026-07-26 · Urgent Work flag)
 - New `is_urgent` boolean field on receipts (persisted). Toggle via `PATCH /api/receipts/{id}/urgent`.
 - New `GET /api/dashboard/urgent` returns branch-scoped count + items where `is_urgent=true` and status != Delivered.

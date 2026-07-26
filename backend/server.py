@@ -40,7 +40,7 @@ MODULES = [
     "Dashboard", "Daily Status", "Service Reconciliation", "Daily Assigned Service",
     "Daily Login Service", "Daily In/Out", "Service", "Receipt", "Customer",
     "Agent", "MIS Report", "Service Report", "Staff Report", "Bank Transactions",
-    "Collection Health", "Change Assigned Operator", "Change Status",
+    "Collection Health", "Change Assigned Operator", "Change Status", "Urgent Work",
     "Payment Types", "Company", "Role Permission", "User",
 ]
 ACTIONS = ["view", "add", "edit", "delete", "print", "message", "email", "deliver", "import"]
@@ -257,6 +257,7 @@ class Receipt(BaseModel):
     status: Optional[str] = "Pending"  # Pending | In Progress | Completed | Delivered
     active: bool = True
     is_urgent: bool = False       # Marks receipts the customer wants done on priority
+    urgent_reason: Optional[str] = ""  # Why the customer flagged this as urgent
     operator: Optional[str] = ""      # Worker (does the service)
     supervisor: Optional[str] = ""    # Supervisor (collects & manages)
     branch_id: Optional[str] = ""
@@ -1986,9 +1987,24 @@ async def report_operator_wise(
 # ---------- MARK DELIVERED / STATUS ----------
 @api.patch("/receipts/{item_id}/urgent")
 async def patch_receipt_urgent(item_id: str, body: Dict[str, Any], user: dict = Depends(get_current_user)):
-    """Toggle the urgent flag on a receipt. Anyone with edit access on Receipts can flip it."""
+    """Toggle the urgent flag on a receipt. Requires Urgent Work.edit permission
+    (admin/branch/manager bypass). When marking urgent, `urgent_reason` is required
+    so the operator knows why the customer prioritised this."""
+    if not (
+        user.get("role") in ("admin", "branch", "manager")
+        or user_has_perm(user, "Urgent Work", "edit")
+    ):
+        raise HTTPException(status_code=403, detail="Not permitted to flag urgent work")
     val = bool(body.get("is_urgent", True))
-    r = await db.receipts.update_one({"id": item_id}, {"$set": {"is_urgent": val}})
+    update: Dict[str, Any] = {"is_urgent": val}
+    if val:
+        reason = (body.get("urgent_reason") or "").strip()
+        if not reason:
+            raise HTTPException(status_code=400, detail="Please provide a reason for marking this as urgent")
+        update["urgent_reason"] = reason
+    else:
+        update["urgent_reason"] = ""
+    r = await db.receipts.update_one({"id": item_id}, {"$set": update})
     if r.matched_count == 0:
         raise HTTPException(404, "Receipt not found")
     doc = await db.receipts.find_one({"id": item_id})
@@ -1997,6 +2013,12 @@ async def patch_receipt_urgent(item_id: str, body: Dict[str, Any], user: dict = 
 @api.get("/dashboard/urgent")
 async def dashboard_urgent(user: dict = Depends(get_current_user)):
     """List urgent receipts that are not yet Delivered — branch-scoped."""
+    if not (
+        user.get("role") in ("admin", "branch", "manager")
+        or user_has_perm(user, "Urgent Work", "view")
+        or user_has_perm(user, "Receipt", "view")
+    ):
+        raise HTTPException(status_code=403, detail="Not permitted")
     query: Dict[str, Any] = {"is_urgent": True, "status": {"$ne": "Delivered"}}
     query = branch_scope_query(user, query)
     docs = await db.receipts.find(query).sort("doc_date", -1).to_list(500)
@@ -2009,6 +2031,7 @@ async def dashboard_urgent(user: dict = Depends(get_current_user)):
             "status": d.get("status") or "Pending",
             "balance": float(d.get("balance") or 0),
             "amount": float(d.get("amount") or 0),
+            "urgent_reason": d.get("urgent_reason") or "",
         })
     return {"count": len(items), "items": items}
 
