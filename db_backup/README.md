@@ -9,6 +9,7 @@ Snapshot of the MongoDB database powering the CRM.
 | `shreesamarth_crm-YYYYMMDD-HHMMSS.archive.gz` | Native `mongodump` archive (gzip) | `mongorestore --uri="mongodb://<host>:27017" --archive=<file>.archive.gz --gzip` |
 | `shreesamarth_crm-json-YYYYMMDD-HHMMSS.zip` | Per-collection JSON exports | Unzip, then `mongoimport --db=shreesamarth_crm --collection=<name> --file=<name>.json --jsonArray` |
 | `json/*.json` | Same JSON exports, uncompressed | Same as above |
+| `shreesamarth_crm.sql` / `.sql.gz` | **MySQL / MariaDB dump** (nested fields stored as JSON TEXT) | `mysql -u USER -p DBNAME < shreesamarth_crm.sql` (gunzip first if using .gz) |
 
 ## What's inside
 
