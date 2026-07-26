@@ -66,6 +66,8 @@ agenthub/agents/youtube/db
 
 # Archive files and large assets
 **/*.zip
+!db_backup/**/*.zip
+!db_backup/**/*.gz
 **/*.tar.gz
 **/*.tar
 **/*.tgz
