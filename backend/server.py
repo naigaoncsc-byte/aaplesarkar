@@ -813,12 +813,15 @@ async def export_login_hours(
 
 # ---------- RECEIPT PDF ----------
 def _short_doc_no(doc_no: str) -> str:
-    """Strip 'CSC/YYYY/' prefix from doc_no, returning just the trailing number.
-    'CSC/2026/0012' -> '0012'  |  'CSC/R/2026/0009' -> '0009'"""
+    """Return the bill/doc number as a 7-digit zero-padded string.
+    'CSC/2026/0020' -> '0000020'  |  'CSC/R/2026/9' -> '0000009'  |  '20' -> '0000020'"""
     if not doc_no:
         return "-"
+    import re
     parts = str(doc_no).split("/")
-    return parts[-1] if parts else str(doc_no)
+    last = parts[-1] if parts else str(doc_no)
+    m = re.search(r"\d+", last)
+    return (m.group(0) if m else last).zfill(7)
 
 @api.get("/receipts/{item_id}/pdf")
 async def receipt_pdf(item_id: str, user: dict = Depends(get_current_user)):
@@ -2413,9 +2416,7 @@ async def receipt_lookup(doc_no: str, user: dict = Depends(get_current_user)):
     }
 
 def _short_bill(v):
-    if not v: return "—"
-    p = str(v).split("/")
-    return p[-1] if p else v
+    return _short_doc_no(v) if v else "—"
 
 def _fmt_saved_at(iso_str: Optional[str]) -> str:
     """Format ISO timestamp to 'YYYY-MM-DD HH:MM:SS' (IST). Falls back to raw string."""

@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from "@/components/ui/button";
 import { FileWarning, MessageCircle, PhoneCall, CheckCircle2 } from "lucide-react";
 import api from "@/lib/api";
+import { formatBill } from "@/lib/format";
 
 export default function DocumentPendingDialog({ open, onOpenChange }) {
   const [items, setItems] = useState([]);
@@ -74,7 +75,7 @@ export default function DocumentPendingDialog({ open, onOpenChange }) {
                 {items.map((r) => (
                   <tr key={r.id} data-testid={`document-pending-row-${r.id}`}>
                     <td className="px-3 py-2 font-mono-num text-slate-600 text-xs">{r.doc_date}</td>
-                    <td className="px-3 py-2 font-mono-num text-slate-800 font-semibold">{r.doc_no}</td>
+                    <td className="px-3 py-2 font-mono-num text-slate-800 font-semibold">{formatBill(r.doc_no)}</td>
                     <td className="px-3 py-2 font-semibold text-slate-800">{r.customer_name || "—"}</td>
                     <td className="px-3 py-2 font-mono-num text-slate-700">{r.mobile || "—"}</td>
                     <td className="px-3 py-2 text-slate-700">{r.service_name || "—"}</td>

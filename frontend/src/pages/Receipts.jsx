@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import MobileInput, { isValidMobile } from "@/components/MobileInput";
+import { formatBill } from "@/lib/format";
 
 function QuickAddDialog({ open, setOpen, title, nameLabel, onSave }) {
   const [name, setName] = useState("");
@@ -203,7 +204,7 @@ export default function Receipts() {
   const markDelivered = async (r) => {
     try {
       await api.patch(`/receipts/${r.id}/status`, { status: "Delivered" });
-      toast.success(`Marked ${r.doc_no} as Delivered`);
+      toast.success(`Marked ${formatBill(r.doc_no)} as Delivered`);
       await load();
       // Auto-open WhatsApp share on delivery if mobile present
       if (r.mobile) sendWhatsApp({ ...r, status: "Delivered" });
@@ -217,7 +218,7 @@ export default function Receipts() {
     const msg = [
       `*Receipt Slip*`,
       ``,
-      `*Receipt No:* ${r.doc_no}`,
+      `*Receipt No:* ${formatBill(r.doc_no)}`,
       `*Date:* ${r.doc_date}`,
       `*Customer:* ${r.customer_name || "-"}`,
       `*Mobile:* ${r.mobile || "-"}`,
@@ -238,7 +239,7 @@ export default function Receipts() {
       const url = window.URL.createObjectURL(new Blob([res.data], { type: "application/pdf" }));
       const link = document.createElement("a");
       link.href = url;
-      link.download = `Receipt-${(r.doc_no || r.id).replace(/[^A-Za-z0-9._-]+/g, "_")}.pdf`;
+      link.download = `Receipt-${(formatBill(r.doc_no) || r.id).replace(/[^A-Za-z0-9._-]+/g, "_")}.pdf`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -299,7 +300,7 @@ export default function Receipts() {
                         : "bg-[color:var(--brand-ochre)]/15 text-[color:var(--brand-ochre)]"
                     }`}>{r.type || "Service"}</span>
                   </td>
-                  <td className="px-3 py-2 font-mono-num text-slate-800 font-semibold">{r.doc_no}</td>
+                  <td className="px-3 py-2 font-mono-num text-slate-800 font-semibold">{formatBill(r.doc_no)}</td>
                   <td className="px-3 py-2 font-mono-num text-slate-600">{r.doc_date}</td>
                   <td className="px-3 py-2">{r.service_name}</td>
                   <td className="px-3 py-2">{r.customer_name}<div className="text-[10px] text-slate-400 font-mono-num">{r.mobile}</div></td>
@@ -356,7 +357,7 @@ export default function Receipts() {
             <DialogTitle className="font-display text-2xl tracking-tight">Service Details</DialogTitle>
           </DialogHeader>
           <form onSubmit={save} className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <F label="Document No" value={form.doc_no || "auto"} disabled />
+            <F label="Document No" value={form.doc_no ? formatBill(form.doc_no) : "auto"} disabled />
             <F label="Date" required type="date" value={form.doc_date} onChange={(v) => set("doc_date", v)} testid="rec-date" />
             <F label="Application ID" value={form.application_id} onChange={(v) => set("application_id", v)} />
 
@@ -635,7 +636,7 @@ function CollectBalanceDialog({ open, setOpen, ptypes, onDone }) {
                   <div>
                     <div className="font-semibold text-slate-800 text-sm">{r.customer_name} <span className="font-mono-num text-slate-500 text-xs">({r.mobile})</span></div>
                     <div className="text-xs text-slate-500">
-                      <span className="font-mono-num">{r.doc_no}</span> • {r.service_name} • {r.doc_date}
+                      <span className="font-mono-num">{formatBill(r.doc_no)}</span> • {r.service_name} • {r.doc_date}
                     </div>
                   </div>
                   <div className="text-right shrink-0">
@@ -663,7 +664,7 @@ function CollectBalanceDialog({ open, setOpen, ptypes, onDone }) {
               <div className="col-span-2 space-y-1.5">
                 <Label className="text-xs font-semibold uppercase tracking-wider">Service <span className="text-red-500">*</span></Label>
                 <Input
-                  value={`${selected.doc_no} — ${selected.customer_name} (${selected.mobile})`}
+                  value={`${formatBill(selected.doc_no)} — ${selected.customer_name} (${selected.mobile})`}
                   disabled
                   className="h-10 bg-slate-50 font-mono-num text-slate-700"
                 />

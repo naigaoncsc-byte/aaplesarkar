@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, downloadExport } from "@/components/PageToolbar";
 import { RefreshCw, FileSpreadsheet, FileText, Store } from "lucide-react";
 import api2 from "@/lib/api";
+import { formatBill } from "@/lib/format";
 
 const RANGES = ["Today", "Yesterday", "Last 7 Days", "Last 30 Days", "Last 90 Days", "This Month", "Custom"];
 
@@ -196,7 +197,7 @@ export default function MISReport() {
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td className="px-3 py-2 text-[color:var(--brand-teal)] font-semibold">{r.type}</td>
-                  <td className="px-3 py-2 font-mono-num">{r.doc_no}</td>
+                  <td className="px-3 py-2 font-mono-num">{formatBill(r.doc_no)}</td>
                   <td className="px-3 py-2 font-mono-num text-slate-600">{r.doc_date}</td>
                   <td className="px-3 py-2">{r.service_name}</td>
                   <td className="px-3 py-2">{r.customer_name}</td>

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { AlertTriangle, PhoneCall, Clock, MessageSquare, CheckCircle2 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { formatBill } from "@/lib/format";
 
 const inr = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
 
@@ -54,7 +55,7 @@ export default function PendingRemindersDialog({ open, onOpenChange, autoTrigger
     const raw = String(row.mobile || "").replace(/\D/g, "");
     if (!raw) return;
     const phone = raw.length === 10 ? `91${raw}` : raw;
-    const msg = `Hello ${row.customer_name || "Sir/Madam"},%0A%0AThis is a payment reminder from SHREE SAMARTH CONSULTANCY.%0A%0AApplication: ${row.application_id || row.doc_no || ""}%0AService: ${row.service_name || ""}%0AOutstanding Balance: ${inr(row.balance)}%0ADays Overdue: ${row.days_overdue}%0A%0AKindly clear the balance at your earliest convenience.%0A%0AThank you.`;
+    const msg = `Hello ${row.customer_name || "Sir/Madam"},%0A%0AThis is a payment reminder from SHREE SAMARTH CONSULTANCY.%0A%0AApplication: ${formatBill(row.application_id || row.doc_no) || ""}%0AService: ${row.service_name || ""}%0AOutstanding Balance: ${inr(row.balance)}%0ADays Overdue: ${row.days_overdue}%0A%0AKindly clear the balance at your earliest convenience.%0A%0AThank you.`;
     window.open(`https://wa.me/${phone}?text=${msg}`, "_blank");
   };
 
@@ -110,7 +111,7 @@ export default function PendingRemindersDialog({ open, onOpenChange, autoTrigger
                   <tr key={r.id} data-testid={`pending-row-${r.id}`}>
                     <td className="px-3 py-2 font-semibold text-slate-800">{r.customer_name || "—"}</td>
                     <td className="px-3 py-2 font-mono-num text-slate-700">{r.mobile || "—"}</td>
-                    <td className="px-3 py-2 font-mono-num text-slate-600">{r.application_id || r.doc_no}</td>
+                    <td className="px-3 py-2 font-mono-num text-slate-600">{formatBill(r.application_id || r.doc_no)}</td>
                     <td className="px-3 py-2 text-slate-600">{r.service_name || "—"}</td>
                     <td className="px-3 py-2 text-right font-mono-num font-bold text-red-600">{inr(r.balance)}</td>
                     <td className="px-3 py-2 text-right">

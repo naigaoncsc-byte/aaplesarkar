@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RefreshCw, Wrench, IndianRupee, Wallet, Receipt as ReceiptIcon, Layers, Store } from "lucide-react";
+import { formatBill } from "@/lib/format";
 
 const RANGES = ["Today", "Yesterday", "Last 7 Days", "Last 30 Days", "Last 90 Days", "This Month", "Custom"];
 
@@ -115,7 +116,7 @@ export default function DailyStatus() {
           renderRow={(r, i) => (
             <>
               <td className="px-3 py-2 text-slate-500 font-mono-num">{i + 1}</td>
-              <td className="px-3 py-2 font-mono-num text-slate-800">{r.doc_no}<div className="text-[10px] text-slate-400">({r.doc_date})</div></td>
+              <td className="px-3 py-2 font-mono-num text-slate-800">{formatBill(r.doc_no)}<div className="text-[10px] text-slate-400">({r.doc_date})</div></td>
               <td className="px-3 py-2">{r.customer_name}<div className="text-[10px] text-slate-400 font-mono-num">({r.mobile})</div></td>
               <td className="px-3 py-2 text-slate-700">{r.service_name}</td>
               <td className="px-3 py-2 text-right font-mono-num">{inr(r.amount)}</td>
@@ -136,8 +137,8 @@ export default function DailyStatus() {
           renderRow={(r, i) => (
             <>
               <td className="px-3 py-2 text-slate-500 font-mono-num">{i + 1}</td>
-              <td className="px-3 py-2 font-mono-num text-slate-800">{r.doc_no}<div className="text-[10px] text-slate-400">({r.doc_date})</div></td>
-              <td className="px-3 py-2 font-mono-num text-xs text-slate-500">{r.parent_doc_no || r.application_id || "—"}</td>
+              <td className="px-3 py-2 font-mono-num text-slate-800">{formatBill(r.doc_no)}<div className="text-[10px] text-slate-400">({r.doc_date})</div></td>
+              <td className="px-3 py-2 font-mono-num text-xs text-slate-500">{formatBill(r.parent_doc_no || r.application_id) || "—"}</td>
               <td className="px-3 py-2">{r.customer_name}<div className="text-[10px] text-slate-400 font-mono-num">({r.mobile})</div></td>
               <td className="px-3 py-2 text-slate-700">{r.service_name}</td>
               <td className="px-3 py-2 text-xs text-slate-600">{r.payment_type}</td>

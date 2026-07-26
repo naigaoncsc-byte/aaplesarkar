@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RefreshCw, Play, PackageCheck, ShieldAlert } from "lucide-react";
+import { formatBill } from "@/lib/format";
 
 const RANGES = ["Today", "Yesterday", "Last 7 Days", "Last 30 Days", "Custom"];
 
@@ -75,7 +76,7 @@ export function AssignedListPage({
     const remark = (remarkEdit[r.id] ?? r.remark_1 ?? "").trim();
     try {
       await api.put(`/receipts/${r.id}`, { ...r, application_id: appId, remark_1: remark, status: "In Progress" });
-      toast.success(`Work started on ${r.doc_no}`);
+      toast.success(`Work started on ${formatBill(r.doc_no)}`);
       setAppIdEdit((s) => { const n = { ...s }; delete n[r.id]; return n; });
       setRemarkEdit((s) => { const n = { ...s }; delete n[r.id]; return n; });
       await load();
@@ -93,7 +94,7 @@ export function AssignedListPage({
     const appId = (appIdEdit[r.id] ?? r.application_id ?? "").trim();
     try {
       await api.put(`/receipts/${r.id}`, { ...r, application_id: appId, remark_1: remark });
-      toast.success(`Remark saved for ${r.doc_no}`);
+      toast.success(`Remark saved for ${formatBill(r.doc_no)}`);
       setRemarkEdit((s) => { const n = { ...s }; delete n[r.id]; return n; });
       await load();
     } catch (e) { toast.error(formatErr(e?.response?.data?.detail)); }
@@ -102,7 +103,7 @@ export function AssignedListPage({
   const markCompleted = async (r) => {
     try {
       await api.patch(`/receipts/${r.id}/status`, { status: "Completed" });
-      toast.success(`Marked ${r.doc_no} as Completed`);
+      toast.success(`Marked ${formatBill(r.doc_no)} as Completed`);
       await load();
     } catch (e) { toast.error(formatErr(e?.response?.data?.detail)); }
   };
@@ -195,7 +196,7 @@ export function AssignedListPage({
               {rows.map((r, i) => (
                 <tr key={r.id} data-testid="assigned-row">
                   <td className="px-3 py-2 text-slate-500 font-mono-num">{i + 1}</td>
-                  <td className="px-3 py-2 font-mono-num font-semibold">{r.doc_no}</td>
+                  <td className="px-3 py-2 font-mono-num font-semibold">{formatBill(r.doc_no)}</td>
                   <td className="px-3 py-2 font-mono-num text-slate-600">{r.doc_date}</td>
                   <td className="px-3 py-2">
                     {r.customer_name}

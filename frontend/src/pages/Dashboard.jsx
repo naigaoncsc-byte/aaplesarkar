@@ -9,6 +9,7 @@ import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGri
 import PendingRemindersDialog, { shouldAutoShowReminders } from "@/components/PendingRemindersDialog";
 import AgingBucketsWidget from "@/components/AgingBucketsWidget";
 import DocumentPendingDialog from "@/components/DocumentPendingDialog";
+import { formatBill } from "@/lib/format";
 
 function StatCard({ icon: Icon, label, value, color, testid }) {
   return (
@@ -253,7 +254,7 @@ export default function Dashboard() {
                 <tbody className="divide-y divide-slate-100">
                   {results.map((r) => (
                     <tr key={r.id}>
-                      <td className="px-3 py-2 font-mono-num font-semibold">{r.doc_no}</td>
+                      <td className="px-3 py-2 font-mono-num font-semibold">{formatBill(r.doc_no)}</td>
                       <td className="px-3 py-2 font-mono-num text-slate-600">{r.doc_date}</td>
                       <td className="px-3 py-2 text-[color:var(--brand-teal)] font-semibold">{r.type}</td>
                       <td className="px-3 py-2">{r.customer_name}</td>

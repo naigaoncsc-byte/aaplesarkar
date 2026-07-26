@@ -105,7 +105,7 @@ export default function ReceiptView() {
 
           {/* Receipt No / Date */}
           <div className="px-6 py-4 grid grid-cols-2 border-b border-slate-200 text-sm">
-            <div>Receipt No: <span className="font-bold font-mono-num text-slate-900">{r.doc_no}</span></div>
+            <div>Receipt No: <span className="font-bold font-mono-num text-slate-900">{shortDocNo(r.doc_no)}</span></div>
             <div className="text-right">Date: <span className="font-bold text-slate-900">{formatDate(r.doc_date)}</span></div>
           </div>
 
@@ -158,7 +158,9 @@ function formatDate(iso) {
 function shortDocNo(v) {
   if (!v) return "-";
   const parts = String(v).split("/");
-  return parts[parts.length - 1] || String(v);
+  const last = parts[parts.length - 1] || String(v);
+  const m = last.match(/\d+/);
+  return (m ? m[0] : last).padStart(7, "0");
 }
 function formatDateTime(iso) {
   if (!iso) return "-";

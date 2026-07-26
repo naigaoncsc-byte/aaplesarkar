@@ -10,7 +10,7 @@ import { Landmark, ArrowDownLeft, ArrowUpRight, Save, Trash2, RefreshCw, Plus, F
 
 const emptyOut = { tx_type: "out", tx_date: new Date().toISOString().slice(0, 10), bank_id: "", bank_name: "", debit_name: "", credit_name: "", amount: "", payment_type: "", operator: "" };
 const emptyIn  = { tx_type: "in",  tx_date: new Date().toISOString().slice(0, 10), bank_id: "", bank_name: "", doc_no: "", receipt_id: "", service_name: "", assigned_person: "", amount: "", operator: "" };
-const shortBill = (v) => { if (!v) return "—"; const p = String(v).split("/"); return p[p.length - 1] || v; };
+const shortBill = (v) => { if (!v) return "—"; const p = String(v).split("/"); const last = p[p.length - 1] || v; const m = String(last).match(/\d+/); return (m ? m[0] : String(last)).padStart(7, "0"); };
 
 const RANGES = ["Custom", "This Month", "Last Month", "This Quarter", "Last Quarter", "This Year", "Last Year"];
 function rangeToDates(rng) {
