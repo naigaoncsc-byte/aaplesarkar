@@ -63,6 +63,12 @@
 - Excel export endpoint for every resource
 - Backend tests: 100% pass on all 15+ endpoints; admin-only route protection verified
 
+## Implemented (v9 — 2026-07-26 · Change Password + Mobile-friendly)
+- Added self-service **Change Password** dialog reachable from the top-right user menu on every page (works for admin, staff, and branch logins). Backend: `POST /api/auth/change-password` verifies current password + enforces 6-char minimum.
+- Full **mobile-friendly layout**: sidebar becomes an off-canvas drawer with hamburger + backdrop on `< md`. Header condenses (short brand label, avatar-only), h1 shrinks, page padding reduced. Cards stack in 2-col grid on mobile.
+- Users page continues to allow admin edits of staff name / email / password / role / phone / status (was already in place).
+- Bank Transactions Excel & PDF exports now include `Saved At` column (YYYY-MM-DD HH:MM:SS IST) right after `Date`.
+
 ## Implemented (v8 — 2026-07-26 · Extended Role & Permission matrix)
 - Added 6 new modules to the Role & Permission matrix: `Bank Transactions`, `Collection Health` (Aging Buckets widget), `Service Report`, `Staff Report`, `Change Assigned Operator`, `Change Status`.
 - Route guards updated: `bank-transactions`, `service-report`, `staff-report` now use `RequireView` bound to their own modules (staff can be granted access without needing "MIS Report" or manager role).

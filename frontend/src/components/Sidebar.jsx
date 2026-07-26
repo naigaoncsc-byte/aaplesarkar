@@ -31,7 +31,7 @@ const NAV = [
   { to: "/app/role-permissions", icon: ShieldCheck, label: "Role Permissions", admin: true },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ onNavClick, children }) {
   const { user, logout } = useAuth();
   const nav = useNavigate();
   const isAdmin = user?.role === "admin";
@@ -70,9 +70,10 @@ export default function Sidebar() {
   return (
     <aside
       data-testid="sidebar"
-      className="w-64 shrink-0 h-screen sticky top-0 flex flex-col text-white/85"
+      className="w-64 shrink-0 h-screen flex flex-col text-white/85 relative"
       style={{ background: "var(--brand-navy)" }}
     >
+      {children}
       <div className="px-5 py-5 border-b border-white/5 flex items-center gap-3">
         <div className="h-9 w-9 rounded-md flex items-center justify-center font-black text-[15px]"
              style={{ background: "var(--brand-ochre)" }}>
@@ -108,6 +109,7 @@ export default function Sidebar() {
               key={n.to}
               to={n.to}
               end={n.to === "/app"}
+              onClick={onNavClick}
               data-testid={`nav-${n.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
               className={({ isActive }) =>
                 `flex items-center gap-3 px-5 py-2.5 text-[13px] hover:bg-white/5 transition-colors ${

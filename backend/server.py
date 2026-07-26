@@ -127,6 +127,10 @@ class LoginBody(BaseModel):
     email: EmailStr
     password: str
 
+class ChangePasswordBody(BaseModel):
+    current_password: str
+    new_password: str
+
 class UserCreate(BaseModel):
     name: str
     email: EmailStr
@@ -373,6 +377,23 @@ async def login(body: LoginBody, response: Response):
         b["session_id"] = sid
         return {"token": token, "user": b, "session_id": sid}
     raise HTTPException(status_code=401, detail="Invalid email or password")
+
+@api.post("/auth/change-password")
+async def change_password(body: ChangePasswordBody, user: dict = Depends(get_current_user)):
+    if len(body.new_password) < 6:
+        raise HTTPException(status_code=400, detail="New password must be at least 6 characters")
+    # Look up in users first, then branches
+    doc = await db.users.find_one({"id": user["id"]})
+    coll = db.users
+    if not doc:
+        doc = await db.branches.find_one({"id": user["id"]})
+        coll = db.branches
+    if not doc:
+        raise HTTPException(status_code=404, detail="Account not found")
+    if not verify_password(body.current_password, doc.get("password_hash", "")):
+        raise HTTPException(status_code=400, detail="Current password is incorrect")
+    await coll.update_one({"id": user["id"]}, {"$set": {"password_hash": hash_password(body.new_password)}})
+    return {"ok": True}
 
 @api.post("/auth/logout")
 async def logout(request: Request, response: Response, user: Optional[dict] = None):
