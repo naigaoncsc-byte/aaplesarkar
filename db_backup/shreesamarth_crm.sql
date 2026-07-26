@@ -1,5 +1,5 @@
 -- SHREE SAMARTH CONSULTANCY — MongoDB export as SQL
--- Generated: 2026-07-26T09:11:45.358681Z  •  Source DB: shreesamarth_crm
+-- Generated: 2026-07-26T09:47:35.884527Z  •  Source DB: shreesamarth_crm
 -- Compatible with MySQL 5.7+ / 8.x / MariaDB 10.3+
 -- Nested objects/arrays are stored as JSON-encoded TEXT.
 -- Passwords in `users` are bcrypt hashes.
