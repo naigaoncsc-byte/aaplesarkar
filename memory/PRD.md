@@ -63,14 +63,16 @@
 - Excel export endpoint for every resource
 - Backend tests: 100% pass on all 15+ endpoints; admin-only route protection verified
 
+## Implemented (v7 — 2026-07-26 · Bank Transactions polish)
+- Bank Debit Name & Bank Credit Name on the OUT (Payment for Service Fees) form are now dropdowns populated from the already-added Banks list, preventing free-text drift.
+- Excel & PDF exports for Bank Transactions now include a **`Sr. No`** column before the Date and a bold **`TOTAL AMOUNT`** row at the bottom that sums all `amount` values in the current filter range (works for IN, OUT, and combined views).
+
 ## Test Credentials
 See `/app/memory/test_credentials.md`.
-- Admin: `admin@shreesamarth.com` / `admin123`
+- Admin: `digital2csc@gmail.com` / `laptopM@459`
 
 ## Backlog / Next Actions
-- **P1**: Enforce per-module permissions on the frontend (hide nav items + hide Add/Edit/Delete buttons based on `user.permissions`) — currently checked only on admin routes.
-- **P1**: Receipt print/PDF layout.
-- **P2**: Receipt-vs-agent commission ledger; dashboard drill-down by agent/service.
-- **P2**: Customer bulk import from Excel.
-- **P2**: Email/SMS notifications for receipts (Resend / Twilio).
-- **P3**: Two-factor login for admin.
+- **P1**: Twilio SMS auto-reminders for balances older than 7 days (requires user's Twilio Account SID / Auth Token / sender number — call `integration_playbook_expert_v2` before coding).
+- **P2**: "Send WhatsApp" reminder button on each Search Service result row for overdue balances.
+- **P3**: Refactor monolithic `/app/backend/server.py` (~2500 lines) into a `/routes` directory (tech debt).
+- **P2**: Two-factor login for admin.

@@ -206,8 +206,18 @@ export default function BankTransactions() {
                 <Button type="button" onClick={() => setShowAddBank(true)} className="h-9 w-9 p-0 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300" title="Add new bank" data-testid="out-add-bank"><Plus className="h-4 w-4" /></Button>
               </div>
             </Field>
-            <Field label="Bank Debit Name"><Input value={out.debit_name} onChange={(e) => setOut({ ...out, debit_name: e.target.value })} placeholder="Source account holder" className="h-9" data-testid="out-debit-name" /></Field>
-            <Field label="Bank Credit Name *"><Input value={out.credit_name} onChange={(e) => setOut({ ...out, credit_name: e.target.value })} placeholder="Vendor / Service provider" className="h-9" data-testid="out-credit-name" /></Field>
+            <Field label="Bank Debit Name">
+              <Select value={out.debit_name} onValueChange={(v) => setOut({ ...out, debit_name: v })}>
+                <SelectTrigger className="h-9" data-testid="out-debit-name"><SelectValue placeholder="Select bank" /></SelectTrigger>
+                <SelectContent className="bg-white">{banks.map((b) => <SelectItem key={b.id} value={b.name}>{b.name}</SelectItem>)}</SelectContent>
+              </Select>
+            </Field>
+            <Field label="Bank Credit Name *">
+              <Select value={out.credit_name} onValueChange={(v) => setOut({ ...out, credit_name: v })}>
+                <SelectTrigger className="h-9" data-testid="out-credit-name"><SelectValue placeholder="Select bank" /></SelectTrigger>
+                <SelectContent className="bg-white">{banks.map((b) => <SelectItem key={b.id} value={b.name}>{b.name}</SelectItem>)}</SelectContent>
+              </Select>
+            </Field>
             <Field label="Amount *"><Input type="number" value={out.amount} onChange={(e) => setOut({ ...out, amount: e.target.value })} placeholder="0.00" className="h-9 font-mono-num" data-testid="out-amount" /></Field>
             <Field label="Payment Type">
               <Select value={out.payment_type} onValueChange={(v) => setOut({ ...out, payment_type: v })}>

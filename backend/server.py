@@ -2402,16 +2402,22 @@ async def export_bank_tx_excel(
     if date_from and date_to: q["tx_date"] = {"$gte": date_from, "$lte": date_to}
     docs = await db.bank_transactions.find(q).sort("tx_date", -1).to_list(5000)
     if tx_type == "out":
-        headers_row = ["Date", "Bank", "Debit From", "Credit To", "Amount", "Payment Type", "Operator"]
-        rows = [[d.get("tx_date",""), d.get("bank_name",""), d.get("debit_name",""), d.get("credit_name",""), float(d.get("amount",0)), d.get("payment_type",""), d.get("operator") or d.get("created_by","")] for d in docs]
+        headers_row = ["Sr. No", "Date", "Bank", "Debit From", "Credit To", "Amount", "Payment Type", "Operator"]
+        rows = [[i+1, d.get("tx_date",""), d.get("bank_name",""), d.get("debit_name",""), d.get("credit_name",""), float(d.get("amount",0)), d.get("payment_type",""), d.get("operator") or d.get("created_by","")] for i, d in enumerate(docs)]
+        amt_idx = 5
     elif tx_type == "in":
-        headers_row = ["Date", "Bank", "Bill No", "Service", "Assigned To", "Amount", "Operator"]
-        rows = [[d.get("tx_date",""), d.get("bank_name",""), _short_bill(d.get("doc_no","")), d.get("service_name",""), d.get("assigned_person",""), float(d.get("amount",0)), d.get("operator") or d.get("created_by","")] for d in docs]
+        headers_row = ["Sr. No", "Date", "Bank", "Bill No", "Service", "Assigned To", "Amount", "Operator"]
+        rows = [[i+1, d.get("tx_date",""), d.get("bank_name",""), _short_bill(d.get("doc_no","")), d.get("service_name",""), d.get("assigned_person",""), float(d.get("amount",0)), d.get("operator") or d.get("created_by","")] for i, d in enumerate(docs)]
+        amt_idx = 6
     else:
-        headers_row = ["Date", "Type", "Bank", "Bill/Vendor", "Amount", "Payment Type", "Operator"]
-        rows = [[d.get("tx_date",""), ("IN" if d.get("tx_type")=="in" else "OUT"), d.get("bank_name",""), _short_bill(d.get("doc_no","")) if d.get("tx_type")=="in" else d.get("credit_name",""), float(d.get("amount",0)), d.get("payment_type",""), d.get("operator") or d.get("created_by","")] for d in docs]
+        headers_row = ["Sr. No", "Date", "Type", "Bank", "Bill/Vendor", "Amount", "Payment Type", "Operator"]
+        rows = [[i+1, d.get("tx_date",""), ("IN" if d.get("tx_type")=="in" else "OUT"), d.get("bank_name",""), _short_bill(d.get("doc_no","")) if d.get("tx_type")=="in" else d.get("credit_name",""), float(d.get("amount",0)), d.get("payment_type",""), d.get("operator") or d.get("created_by","")] for i, d in enumerate(docs)]
+        amt_idx = 5
     total = sum(float(d.get("amount",0)) for d in docs)
-    rows.append(["TOTALS"] + [""] * (len(headers_row) - 3) + [total, "", ""])
+    totals_row = [""] * len(headers_row)
+    totals_row[0] = "TOTAL AMOUNT"
+    totals_row[amt_idx] = total
+    rows.append(totals_row)
     xlsx = _write_xlsx("bank-transactions", headers_row, rows)
     df = date_from or "all"; dt = date_to or "all"
     filename = f"bank-{tx_type or 'all'}-{df}_to_{dt}.xlsx"
@@ -2429,15 +2435,22 @@ async def export_bank_tx_pdf(
     if date_from and date_to: q["tx_date"] = {"$gte": date_from, "$lte": date_to}
     docs = await db.bank_transactions.find(q).sort("tx_date", -1).to_list(5000)
     if tx_type == "out":
-        headers_row = ["Date", "Bank", "Debit From", "Credit To", "Amount", "Payment", "Operator"]
-        rows = [[d.get("tx_date",""), d.get("bank_name",""), d.get("debit_name",""), d.get("credit_name",""), f"Rs. {float(d.get('amount',0)):,.2f}", d.get("payment_type",""), d.get("operator") or d.get("created_by","")] for d in docs]
+        headers_row = ["Sr. No", "Date", "Bank", "Debit From", "Credit To", "Amount", "Payment", "Operator"]
+        rows = [[i+1, d.get("tx_date",""), d.get("bank_name",""), d.get("debit_name",""), d.get("credit_name",""), f"Rs. {float(d.get('amount',0)):,.2f}", d.get("payment_type",""), d.get("operator") or d.get("created_by","")] for i, d in enumerate(docs)]
+        amt_idx = 5
     elif tx_type == "in":
-        headers_row = ["Date", "Bank", "Bill No", "Service", "Assigned", "Amount", "Operator"]
-        rows = [[d.get("tx_date",""), d.get("bank_name",""), _short_bill(d.get("doc_no","")), d.get("service_name",""), d.get("assigned_person",""), f"Rs. {float(d.get('amount',0)):,.2f}", d.get("operator") or d.get("created_by","")] for d in docs]
+        headers_row = ["Sr. No", "Date", "Bank", "Bill No", "Service", "Assigned", "Amount", "Operator"]
+        rows = [[i+1, d.get("tx_date",""), d.get("bank_name",""), _short_bill(d.get("doc_no","")), d.get("service_name",""), d.get("assigned_person",""), f"Rs. {float(d.get('amount',0)):,.2f}", d.get("operator") or d.get("created_by","")] for i, d in enumerate(docs)]
+        amt_idx = 6
     else:
-        headers_row = ["Date", "Type", "Bank", "Bill/Vendor", "Amount", "Payment", "Operator"]
-        rows = [[d.get("tx_date",""), ("IN" if d.get("tx_type")=="in" else "OUT"), d.get("bank_name",""), _short_bill(d.get("doc_no","")) if d.get("tx_type")=="in" else d.get("credit_name",""), f"Rs. {float(d.get('amount',0)):,.2f}", d.get("payment_type",""), d.get("operator") or d.get("created_by","")] for d in docs]
+        headers_row = ["Sr. No", "Date", "Type", "Bank", "Bill/Vendor", "Amount", "Payment", "Operator"]
+        rows = [[i+1, d.get("tx_date",""), ("IN" if d.get("tx_type")=="in" else "OUT"), d.get("bank_name",""), _short_bill(d.get("doc_no","")) if d.get("tx_type")=="in" else d.get("credit_name",""), f"Rs. {float(d.get('amount',0)):,.2f}", d.get("payment_type",""), d.get("operator") or d.get("created_by","")] for i, d in enumerate(docs)]
+        amt_idx = 5
     total = sum(float(d.get("amount",0)) for d in docs)
+    totals_row = [""] * len(headers_row)
+    totals_row[0] = "TOTAL AMOUNT"
+    totals_row[amt_idx] = f"Rs. {total:,.2f}"
+    rows.append(totals_row)
     df = date_from or "all"; dt = date_to or "all"
     subtitle = f"Range: {df} to {dt}  •  Type: {tx_type or 'All'}  •  Records: {len(docs)}  •  Total: Rs. {total:,.2f}"
     pdf = _write_pdf("SHREE SAMARTH CONSULTANCY — Bank Transactions Report", subtitle, headers_row, rows)
