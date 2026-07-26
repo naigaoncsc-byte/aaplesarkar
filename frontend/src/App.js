@@ -89,7 +89,7 @@ function App() {
             <Route path="service-report" element={<RequireView module="Service Report"><ServiceReport /></RequireView>} />
             <Route path="staff-report" element={<RequireView module="Staff Report"><StaffReport /></RequireView>} />
             <Route path="bank-transactions" element={<RequireView module="Bank Transactions"><BankTransactions /></RequireView>} />
-            <Route path="payment-types" element={<RequireView module="Master"><PaymentTypes /></RequireView>} />
+            <Route path="payment-types" element={<RequireView module="Payment Types"><PaymentTypes /></RequireView>} />
             <Route path="branches" element={<AdminOnly><Branches /></AdminOnly>} />
             <Route path="company" element={<AdminOnly><Company /></AdminOnly>} />
             <Route path="users" element={<AdminOnly><Users /></AdminOnly>} />

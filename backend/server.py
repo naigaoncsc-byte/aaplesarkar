@@ -41,7 +41,7 @@ MODULES = [
     "Daily Login Service", "Daily In/Out", "Service", "Receipt", "Customer",
     "Agent", "MIS Report", "Service Report", "Staff Report", "Bank Transactions",
     "Collection Health", "Change Assigned Operator", "Change Status",
-    "Master", "Company", "Role Permission", "User",
+    "Payment Types", "Company", "Role Permission", "User",
 ]
 ACTIONS = ["view", "add", "edit", "delete", "print", "message", "email", "deliver", "import"]
 
@@ -2472,6 +2472,16 @@ async def startup():
     await db.users.create_index("email", unique=True)
     await db.customers.create_index("account")
     await db.receipts.create_index("doc_date")
+
+    # One-time migration: rename permission key "Master" -> "Payment Types"
+    try:
+        for coll in (db.users, db.branches, db.role_templates):
+            await coll.update_many(
+                {"permissions.Master": {"$exists": True}},
+                {"$rename": {"permissions.Master": "permissions.Payment Types"}},
+            )
+    except Exception as _e:
+        logger.warning(f"perm rename migration skipped: {_e}")
 
     admin_email = os.environ.get("ADMIN_EMAIL", "digital2csc@gmail.com").lower()
     admin_password = os.environ.get("ADMIN_PASSWORD", "laptopM@459")

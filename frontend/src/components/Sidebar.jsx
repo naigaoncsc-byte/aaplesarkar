@@ -23,7 +23,7 @@ const NAV = [
   { to: "/app/reports", icon: FileBarChart2, label: "Reports", perm: "MIS Report" },
   { to: "/app/login-hours", icon: Clock3, label: "Login Hours", managerOrAdmin: true },
   { to: "/app/inquiries", icon: Inbox, label: "Website Inquiries", managerOrAdmin: true },
-  { to: "/app/payment-types", icon: Wallet, label: "Payment Types", perm: "Master" },
+  { to: "/app/payment-types", icon: Wallet, label: "Payment Types", perm: "Payment Types" },
   { to: "/app/bank-transactions", icon: Landmark, label: "Bank Transactions", perm: "Bank Transactions" },
   { to: "/app/branches", icon: Store, label: "Branches", admin: true },
   { to: "/app/company", icon: Building2, label: "Company", admin: true },
