@@ -2362,10 +2362,20 @@ async def delete_bank_tx(item_id: str, user: dict = Depends(require_admin)):
 
 @api.get("/receipts/lookup/by-doc-no")
 async def receipt_lookup(doc_no: str, user: dict = Depends(get_current_user)):
-    """Auto-fetch service_name + operator (assigned person) when user picks a Bill No."""
-    q = {"doc_no": doc_no}
-    q = branch_scope_query(user, q)
-    d = await db.receipts.find_one(q)
+    """Auto-fetch service_name + operator (assigned person) when user picks a Bill No.
+    Accepts either the full doc_no ('CSC/2026/0020') or the short trailing number ('0020')."""
+    d = None
+    if "/" in doc_no:
+        q = {"doc_no": doc_no}
+        q = branch_scope_query(user, q)
+        d = await db.receipts.find_one(q)
+    else:
+        # Short form — regex match trailing segment
+        import re
+        pattern = re.compile(f"/{re.escape(doc_no)}$")
+        q = {"doc_no": pattern}
+        q = branch_scope_query(user, q)
+        d = await db.receipts.find_one(q)
     if not d:
         raise HTTPException(404, "Bill/Receipt not found")
     d = clean_doc(d)
@@ -2374,6 +2384,65 @@ async def receipt_lookup(doc_no: str, user: dict = Depends(get_current_user)):
         "service_name": d.get("service_name"), "assigned_person": d.get("operator") or "",
         "amount": float(d.get("amount") or 0), "balance": float(d.get("balance") or 0),
     }
+
+def _short_bill(v):
+    if not v: return "—"
+    p = str(v).split("/")
+    return p[-1] if p else v
+
+@api.get("/bank-transactions/export")
+async def export_bank_tx_excel(
+    tx_type: Optional[str] = None,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    user: dict = Depends(get_current_user),
+):
+    q: Dict[str, Any] = {}
+    if tx_type in ("in", "out"): q["tx_type"] = tx_type
+    if date_from and date_to: q["tx_date"] = {"$gte": date_from, "$lte": date_to}
+    docs = await db.bank_transactions.find(q).sort("tx_date", -1).to_list(5000)
+    if tx_type == "out":
+        headers_row = ["Date", "Bank", "Debit From", "Credit To", "Amount", "Payment Type", "Operator"]
+        rows = [[d.get("tx_date",""), d.get("bank_name",""), d.get("debit_name",""), d.get("credit_name",""), float(d.get("amount",0)), d.get("payment_type",""), d.get("operator") or d.get("created_by","")] for d in docs]
+    elif tx_type == "in":
+        headers_row = ["Date", "Bank", "Bill No", "Service", "Assigned To", "Amount", "Operator"]
+        rows = [[d.get("tx_date",""), d.get("bank_name",""), _short_bill(d.get("doc_no","")), d.get("service_name",""), d.get("assigned_person",""), float(d.get("amount",0)), d.get("operator") or d.get("created_by","")] for d in docs]
+    else:
+        headers_row = ["Date", "Type", "Bank", "Bill/Vendor", "Amount", "Payment Type", "Operator"]
+        rows = [[d.get("tx_date",""), ("IN" if d.get("tx_type")=="in" else "OUT"), d.get("bank_name",""), _short_bill(d.get("doc_no","")) if d.get("tx_type")=="in" else d.get("credit_name",""), float(d.get("amount",0)), d.get("payment_type",""), d.get("operator") or d.get("created_by","")] for d in docs]
+    total = sum(float(d.get("amount",0)) for d in docs)
+    rows.append(["TOTALS"] + [""] * (len(headers_row) - 3) + [total, "", ""])
+    xlsx = _write_xlsx("bank-transactions", headers_row, rows)
+    df = date_from or "all"; dt = date_to or "all"
+    filename = f"bank-{tx_type or 'all'}-{df}_to_{dt}.xlsx"
+    return StreamingResponse(io.BytesIO(xlsx), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": f"attachment; filename={filename}"})
+
+@api.get("/bank-transactions/export-pdf")
+async def export_bank_tx_pdf(
+    tx_type: Optional[str] = None,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    user: dict = Depends(get_current_user),
+):
+    q: Dict[str, Any] = {}
+    if tx_type in ("in", "out"): q["tx_type"] = tx_type
+    if date_from and date_to: q["tx_date"] = {"$gte": date_from, "$lte": date_to}
+    docs = await db.bank_transactions.find(q).sort("tx_date", -1).to_list(5000)
+    if tx_type == "out":
+        headers_row = ["Date", "Bank", "Debit From", "Credit To", "Amount", "Payment", "Operator"]
+        rows = [[d.get("tx_date",""), d.get("bank_name",""), d.get("debit_name",""), d.get("credit_name",""), f"Rs. {float(d.get('amount',0)):,.2f}", d.get("payment_type",""), d.get("operator") or d.get("created_by","")] for d in docs]
+    elif tx_type == "in":
+        headers_row = ["Date", "Bank", "Bill No", "Service", "Assigned", "Amount", "Operator"]
+        rows = [[d.get("tx_date",""), d.get("bank_name",""), _short_bill(d.get("doc_no","")), d.get("service_name",""), d.get("assigned_person",""), f"Rs. {float(d.get('amount',0)):,.2f}", d.get("operator") or d.get("created_by","")] for d in docs]
+    else:
+        headers_row = ["Date", "Type", "Bank", "Bill/Vendor", "Amount", "Payment", "Operator"]
+        rows = [[d.get("tx_date",""), ("IN" if d.get("tx_type")=="in" else "OUT"), d.get("bank_name",""), _short_bill(d.get("doc_no","")) if d.get("tx_type")=="in" else d.get("credit_name",""), f"Rs. {float(d.get('amount',0)):,.2f}", d.get("payment_type",""), d.get("operator") or d.get("created_by","")] for d in docs]
+    total = sum(float(d.get("amount",0)) for d in docs)
+    df = date_from or "all"; dt = date_to or "all"
+    subtitle = f"Range: {df} to {dt}  •  Type: {tx_type or 'All'}  •  Records: {len(docs)}  •  Total: Rs. {total:,.2f}"
+    pdf = _write_pdf("SHREE SAMARTH CONSULTANCY — Bank Transactions Report", subtitle, headers_row, rows)
+    filename = f"bank-{tx_type or 'all'}-{df}_to_{dt}.pdf"
+    return StreamingResponse(io.BytesIO(pdf), media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 async def root():
     return {"app": "SHREE SAMARTH CONSULTANCY CRM", "status": "ok"}

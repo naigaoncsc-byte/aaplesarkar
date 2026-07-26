@@ -6,10 +6,28 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Landmark, ArrowDownLeft, ArrowUpRight, Save, Trash2, RefreshCw } from "lucide-react";
+import { Landmark, ArrowDownLeft, ArrowUpRight, Save, Trash2, RefreshCw, Plus, FileSpreadsheet, FileText } from "lucide-react";
 
 const emptyOut = { tx_type: "out", tx_date: new Date().toISOString().slice(0, 10), bank_id: "", bank_name: "", debit_name: "", credit_name: "", amount: "", payment_type: "", operator: "" };
 const emptyIn  = { tx_type: "in",  tx_date: new Date().toISOString().slice(0, 10), bank_id: "", bank_name: "", doc_no: "", receipt_id: "", service_name: "", assigned_person: "", amount: "", operator: "" };
+const shortBill = (v) => { if (!v) return "—"; const p = String(v).split("/"); return p[p.length - 1] || v; };
+
+const RANGES = ["Custom", "This Month", "Last Month", "This Quarter", "Last Quarter", "This Year", "Last Year"];
+function rangeToDates(rng) {
+  const t = new Date(); const iso = (d) => d.toISOString().slice(0, 10);
+  const y = t.getFullYear(); const m = t.getMonth();
+  const monthStart = (yy, mm) => new Date(yy, mm, 1);
+  const monthEnd   = (yy, mm) => new Date(yy, mm + 1, 0);
+  switch (rng) {
+    case "This Month":   return { from: iso(monthStart(y, m)),      to: iso(t) };
+    case "Last Month":   return { from: iso(monthStart(y, m - 1)),  to: iso(monthEnd(y, m - 1)) };
+    case "This Quarter": { const qs = Math.floor(m / 3) * 3; return { from: iso(monthStart(y, qs)), to: iso(t) }; }
+    case "Last Quarter": { const qs = Math.floor(m / 3) * 3 - 3; const ys = qs < 0 ? y - 1 : y; const qm = ((qs % 12) + 12) % 12; return { from: iso(monthStart(ys, qm)), to: iso(monthEnd(ys, qm + 2)) }; }
+    case "This Year":    return { from: iso(new Date(y, 0, 1)),     to: iso(t) };
+    case "Last Year":    return { from: iso(new Date(y - 1, 0, 1)), to: iso(new Date(y - 1, 11, 31)) };
+    default:             return null;
+  }
+}
 
 export default function BankTransactions() {
   const { user: currentUser } = useAuth();
@@ -21,11 +39,25 @@ export default function BankTransactions() {
   const [out, setOut] = useState(emptyOut);
   const [inn, setInn] = useState(emptyIn);
   const [loading, setLoading] = useState(false);
+  // Report/filter state
+  const today = new Date().toISOString().slice(0, 10);
+  const past = new Date(); past.setDate(past.getDate() - 29);
+  const [rng, setRng] = useState("This Month");
+  const [dateFrom, setDateFrom] = useState(past.toISOString().slice(0, 10));
+  const [dateTo, setDateTo] = useState(today);
+  // Add-bank inline dialog
+  const [showAddBank, setShowAddBank] = useState(false);
+  const [newBank, setNewBank] = useState({ name: "", account_number: "", ifsc: "", branch: "" });
+
+  useEffect(() => {
+    const d = rangeToDates(rng);
+    if (d) { setDateFrom(d.from); setDateTo(d.to); }
+  }, [rng]);
 
   const loadTx = async (t = tab) => {
     setLoading(true);
     try {
-      const { data } = await api.get("/bank-transactions", { params: { tx_type: t } });
+      const { data } = await api.get("/bank-transactions", { params: { tx_type: t, date_from: dateFrom, date_to: dateTo } });
       setTxList(data || []);
     } finally { setLoading(false); }
   };
@@ -37,7 +69,30 @@ export default function BankTransactions() {
     loadTx();
     // eslint-disable-next-line
   }, []);
-  useEffect(() => { loadTx(tab); /* eslint-disable-next-line */ }, [tab]);
+  useEffect(() => { loadTx(tab); /* eslint-disable-next-line */ }, [tab, dateFrom, dateTo]);
+
+  const saveNewBank = async () => {
+    if (!newBank.name.trim()) { toast.error("Bank name is required"); return; }
+    try {
+      const { data } = await api.post("/banks", newBank);
+      toast.success(`Bank "${data.name}" added`);
+      setBanks((b) => [...b, data]);
+      setNewBank({ name: "", account_number: "", ifsc: "", branch: "" });
+      setShowAddBank(false);
+    } catch (e) { toast.error(formatErr(e?.response?.data?.detail)); }
+  };
+
+  const downloadReport = async (format) => {
+    const path = format === "pdf" ? "/bank-transactions/export-pdf" : "/bank-transactions/export";
+    const res = await api.get(path, { params: { tx_type: tab, date_from: dateFrom, date_to: dateTo }, responseType: "blob" });
+    const ext = format === "pdf" ? "pdf" : "xlsx";
+    const mime = format === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    const url = window.URL.createObjectURL(new Blob([res.data], { type: mime }));
+    const a = document.createElement("a"); a.href = url;
+    a.download = `bank-${tab}-${dateFrom}_to_${dateTo}.${ext}`;
+    document.body.appendChild(a); a.click(); a.remove();
+    window.URL.revokeObjectURL(url);
+  };
 
   const setBank = (setState, form) => (bankId) => {
     const b = banks.find((x) => x.id === bankId);
@@ -86,9 +141,34 @@ export default function BankTransactions() {
           <h1 className="font-display font-black text-3xl tracking-tight text-slate-900">Bank Transactions</h1>
           <p className="text-xs text-slate-500 mt-0.5">Record payments to service providers and bill collections into your bank accounts.</p>
         </div>
-        <Button onClick={() => loadTx()} disabled={loading} className="h-8 bg-[#2E77E6] hover:bg-[#2361C4] text-white text-xs font-semibold" data-testid="btx-refresh">
-          <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${loading ? "animate-spin" : ""}`} /> Refresh
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button onClick={() => downloadReport("xlsx")} className="h-8 bg-[color:var(--brand-teal)] hover:bg-[color:var(--brand-teal-hover)] text-white text-xs font-semibold" data-testid="btx-excel">
+            <FileSpreadsheet className="h-3.5 w-3.5 mr-1.5" /> Excel
+          </Button>
+          <Button onClick={() => downloadReport("pdf")} className="h-8 bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold" data-testid="btx-pdf">
+            <FileText className="h-3.5 w-3.5 mr-1.5" /> PDF
+          </Button>
+          <Button onClick={() => loadTx()} disabled={loading} className="h-8 bg-[#2E77E6] hover:bg-[#2361C4] text-white text-xs font-semibold" data-testid="btx-refresh">
+            <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${loading ? "animate-spin" : ""}`} /> Refresh
+          </Button>
+        </div>
+      </div>
+
+      {/* Date/Range filter bar */}
+      <div className="bg-white border border-slate-200 rounded-md p-4 flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-2 text-xs">
+          <span className="uppercase tracking-widest font-bold text-slate-500">Range</span>
+          <Select value={rng} onValueChange={setRng}>
+            <SelectTrigger className="h-8 w-40 text-xs" data-testid="btx-rng"><SelectValue /></SelectTrigger>
+            <SelectContent className="bg-white">{RANGES.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+        <div className="flex items-center gap-2 text-xs">
+          <span className="uppercase tracking-widest font-bold text-slate-500">From</span>
+          <Input type="date" value={dateFrom} onChange={(e) => { setRng("Custom"); setDateFrom(e.target.value); }} className="h-8 w-36 text-xs" data-testid="btx-from" />
+          <span className="uppercase tracking-widest font-bold text-slate-500">To</span>
+          <Input type="date" value={dateTo} onChange={(e) => { setRng("Custom"); setDateTo(e.target.value); }} className="h-8 w-36 text-xs" data-testid="btx-to" />
+        </div>
       </div>
 
       {/* Tabs */}
@@ -118,10 +198,13 @@ export default function BankTransactions() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Field label="Date"><Input type="date" value={out.tx_date} onChange={(e) => setOut({ ...out, tx_date: e.target.value })} className="h-9" data-testid="out-date" /></Field>
             <Field label="Bank Name *">
-              <Select value={out.bank_id} onValueChange={setBank(setOut, out)}>
-                <SelectTrigger className="h-9" data-testid="out-bank"><SelectValue placeholder="Select bank" /></SelectTrigger>
-                <SelectContent className="bg-white">{banks.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
-              </Select>
+              <div className="flex gap-1">
+                <Select value={out.bank_id} onValueChange={setBank(setOut, out)}>
+                  <SelectTrigger className="h-9 flex-1" data-testid="out-bank"><SelectValue placeholder="Select bank" /></SelectTrigger>
+                  <SelectContent className="bg-white">{banks.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
+                </Select>
+                <Button type="button" onClick={() => setShowAddBank(true)} className="h-9 w-9 p-0 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300" title="Add new bank" data-testid="out-add-bank"><Plus className="h-4 w-4" /></Button>
+              </div>
             </Field>
             <Field label="Bank Debit Name"><Input value={out.debit_name} onChange={(e) => setOut({ ...out, debit_name: e.target.value })} placeholder="Source account holder" className="h-9" data-testid="out-debit-name" /></Field>
             <Field label="Bank Credit Name *"><Input value={out.credit_name} onChange={(e) => setOut({ ...out, credit_name: e.target.value })} placeholder="Vendor / Service provider" className="h-9" data-testid="out-credit-name" /></Field>
@@ -146,13 +229,16 @@ export default function BankTransactions() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Field label="Date"><Input type="date" value={inn.tx_date} onChange={(e) => setInn({ ...inn, tx_date: e.target.value })} className="h-9" data-testid="in-date" /></Field>
             <Field label="Bank Name *">
-              <Select value={inn.bank_id} onValueChange={setBank(setInn, inn)}>
-                <SelectTrigger className="h-9" data-testid="in-bank"><SelectValue placeholder="Select bank" /></SelectTrigger>
-                <SelectContent className="bg-white">{banks.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
-              </Select>
+              <div className="flex gap-1">
+                <Select value={inn.bank_id} onValueChange={setBank(setInn, inn)}>
+                  <SelectTrigger className="h-9 flex-1" data-testid="in-bank"><SelectValue placeholder="Select bank" /></SelectTrigger>
+                  <SelectContent className="bg-white">{banks.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
+                </Select>
+                <Button type="button" onClick={() => setShowAddBank(true)} className="h-9 w-9 p-0 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300" title="Add new bank" data-testid="in-add-bank"><Plus className="h-4 w-4" /></Button>
+              </div>
             </Field>
             <Field label="Bill No *">
-              <Input value={inn.doc_no} onChange={(e) => setInn({ ...inn, doc_no: e.target.value })} onBlur={(e) => lookupDocNo(e.target.value)} placeholder="e.g. CSC/2026/0020" className="h-9 font-mono-num" data-testid="in-doc-no" />
+              <Input value={inn.doc_no} onChange={(e) => setInn({ ...inn, doc_no: e.target.value })} onBlur={(e) => lookupDocNo(e.target.value)} placeholder="e.g. 0020" className="h-9 font-mono-num" data-testid="in-doc-no" />
             </Field>
             <Field label="Service Name (auto)"><Input value={inn.service_name} readOnly placeholder="— auto-fetched —" className="h-9 bg-slate-50" data-testid="in-service-name" /></Field>
             <Field label="Assigned Person (auto)"><Input value={inn.assigned_person} readOnly placeholder="— auto-fetched —" className="h-9 bg-slate-50" data-testid="in-assigned-person" /></Field>
@@ -202,7 +288,7 @@ export default function BankTransactions() {
                     </>
                   ) : (
                     <>
-                      <td className="px-3 py-2 font-mono-num text-slate-700">{t.doc_no || "—"}</td>
+                      <td className="px-3 py-2 font-mono-num text-slate-700">{shortBill(t.doc_no)}</td>
                       <td className="px-3 py-2 text-slate-700">{t.service_name || "—"}</td>
                     </>
                   )}
@@ -220,6 +306,25 @@ export default function BankTransactions() {
           </table>
         </div>
       </div>
+
+      {/* Add Bank modal */}
+      {showAddBank && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShowAddBank(false)} data-testid="add-bank-modal">
+          <div className="bg-white rounded-md shadow-xl w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="font-display font-bold text-slate-900 text-lg mb-4">Add Bank</div>
+            <div className="space-y-3">
+              <Field label="Bank Name *"><Input value={newBank.name} onChange={(e) => setNewBank({ ...newBank, name: e.target.value })} placeholder="e.g. HDFC Bank Main A/C" className="h-9" data-testid="newbank-name" /></Field>
+              <Field label="Account Number"><Input value={newBank.account_number} onChange={(e) => setNewBank({ ...newBank, account_number: e.target.value })} className="h-9 font-mono-num" data-testid="newbank-ac" /></Field>
+              <Field label="IFSC"><Input value={newBank.ifsc} onChange={(e) => setNewBank({ ...newBank, ifsc: e.target.value.toUpperCase() })} className="h-9 font-mono-num" data-testid="newbank-ifsc" /></Field>
+              <Field label="Branch"><Input value={newBank.branch} onChange={(e) => setNewBank({ ...newBank, branch: e.target.value })} className="h-9" data-testid="newbank-branch" /></Field>
+            </div>
+            <div className="flex justify-end gap-2 mt-5">
+              <Button onClick={() => setShowAddBank(false)} className="h-9 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300">Cancel</Button>
+              <Button onClick={saveNewBank} className="h-9 bg-emerald-600 hover:bg-emerald-700 text-white" data-testid="newbank-save"><Save className="h-4 w-4 mr-1.5" /> Save Bank</Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
