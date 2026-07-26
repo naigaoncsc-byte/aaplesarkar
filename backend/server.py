@@ -2278,6 +2278,103 @@ async def workload_counts(user: dict = Depends(get_current_user)):
 
 # ---------- Root ----------
 @api.get("/")
+
+# ---------- BANKS (Master) ----------
+class Bank(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=new_id)
+    name: str
+    account_number: Optional[str] = ""
+    ifsc: Optional[str] = ""
+    branch: Optional[str] = ""
+    active: bool = True
+    created_at: str = Field(default_factory=now_iso)
+
+@api.get("/banks")
+async def list_banks(user: dict = Depends(get_current_user)):
+    docs = await db.banks.find({}).sort("name", 1).to_list(200)
+    return [clean_doc(d) for d in docs]
+
+@api.post("/banks")
+async def create_bank(body: Bank, user: dict = Depends(require_admin)):
+    doc = body.model_dump()
+    await db.banks.insert_one(doc.copy())
+    return clean_doc(doc)
+
+@api.put("/banks/{item_id}")
+async def update_bank(item_id: str, body: Bank, user: dict = Depends(require_admin)):
+    doc = body.model_dump(); doc["id"] = item_id
+    await db.banks.update_one({"id": item_id}, {"$set": doc}, upsert=True)
+    return clean_doc(doc)
+
+@api.delete("/banks/{item_id}")
+async def delete_bank(item_id: str, user: dict = Depends(require_admin)):
+    await db.banks.delete_one({"id": item_id})
+    return {"ok": True}
+
+# ---------- BANK TRANSACTIONS ----------
+class BankTx(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=new_id)
+    tx_type: str = "out"                # "out" = Payment for Service Fees | "in" = Bill Collection into bank
+    tx_date: str = Field(default_factory=lambda: datetime.now(timezone.utc).date().isoformat())
+    bank_id: Optional[str] = ""
+    bank_name: Optional[str] = ""
+    debit_name: Optional[str] = ""      # OUT: source bank/account name
+    credit_name: Optional[str] = ""     # OUT: destination (vendor)
+    amount: float = 0.0
+    payment_type: Optional[str] = ""
+    operator: Optional[str] = ""
+    # IN-specific
+    receipt_id: Optional[str] = ""
+    doc_no: Optional[str] = ""
+    service_name: Optional[str] = ""
+    assigned_person: Optional[str] = ""
+    remark: Optional[str] = ""
+    created_at: str = Field(default_factory=now_iso)
+    created_by: Optional[str] = ""
+
+@api.get("/bank-transactions")
+async def list_bank_tx(
+    tx_type: Optional[str] = None,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    user: dict = Depends(get_current_user),
+):
+    q: Dict[str, Any] = {}
+    if tx_type in ("in", "out"): q["tx_type"] = tx_type
+    if date_from and date_to:
+        q["tx_date"] = {"$gte": date_from, "$lte": date_to}
+    docs = await db.bank_transactions.find(q).sort("created_at", -1).to_list(2000)
+    return [clean_doc(d) for d in docs]
+
+@api.post("/bank-transactions")
+async def create_bank_tx(body: BankTx, user: dict = Depends(get_current_user)):
+    doc = body.model_dump()
+    doc["created_by"] = user.get("name") or user.get("email") or ""
+    await db.bank_transactions.insert_one(doc.copy())
+    return clean_doc(doc)
+
+@api.delete("/bank-transactions/{item_id}")
+async def delete_bank_tx(item_id: str, user: dict = Depends(require_admin)):
+    await db.bank_transactions.delete_one({"id": item_id})
+    return {"ok": True}
+
+@api.get("/receipts/lookup/by-doc-no")
+async def receipt_lookup(doc_no: str, user: dict = Depends(get_current_user)):
+    """Auto-fetch service_name + operator (assigned person) when user picks a Bill No."""
+    q = {"doc_no": doc_no}
+    q = branch_scope_query(user, q)
+    d = await db.receipts.find_one(q)
+    if not d:
+        raise HTTPException(404, "Bill/Receipt not found")
+    d = clean_doc(d)
+    return {
+        "id": d.get("id"), "doc_no": d.get("doc_no"), "customer_name": d.get("customer_name"),
+        "service_name": d.get("service_name"), "assigned_person": d.get("operator") or "",
+        "amount": float(d.get("amount") or 0), "balance": float(d.get("balance") or 0),
+    }
+
 async def root():
     return {"app": "SHREE SAMARTH CONSULTANCY CRM", "status": "ok"}
 
