@@ -1351,6 +1351,8 @@ async def update_receipt(item_id: str, body: Receipt, user: dict = Depends(get_c
 
 @api.delete("/receipts/{item_id}")
 async def delete_receipt(item_id: str, user: dict = Depends(get_current_user)):
+    if user.get("role") != "admin" and not user_has_perm(user, "Receipt", "delete"):
+        raise HTTPException(status_code=403, detail="Not permitted to delete receipts")
     return await delete_col("receipts", item_id)
 
 # ---------- DAILY STATUS ----------

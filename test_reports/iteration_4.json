@@ -1,0 +1,34 @@
+{
+  "summary": "Backend permission-enforcement RETEST on PUT/DELETE /api/receipts. Bug from iteration_3 is NOT fixed. user_has_perm() at server.py line 1473 still auto-bypasses branch role (`if user.get('role') in ('admin', 'branch'):`). Branch user with empty permissions.Receipt.edit / permissions.Receipt.delete was able to PUT (got 200) and DELETE (got 200) instead of receiving 403. Read-only regression endpoints (GET /receipts, GET /branches, GET /dashboard/document-pending, GET /dashboard/pending-reminders) all still work for branch user.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "PUT /api/receipts/{id}", "issue": "Branch user without permissions.Receipt.edit=true returns 200 instead of 403. Reason: user_has_perm() at /app/backend/server.py:1473 auto-bypasses role in ('admin','branch') — 'branch' must be removed from this tuple so branch users go through the permissions dict check.", "priority": "CRITICAL"},
+      {"endpoint": "DELETE /api/receipts/{id}", "issue": "Branch user without permissions.Receipt.delete=true returns 200 instead of 403. Same root cause as PUT — line 1473 auto-bypass.", "priority": "CRITICAL"}
+    ],
+    "minor": []
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_receipt_perm_enforcement.py",
+    "/app/test_reports/pytest/receipt_perm_retest.xml"
+  ],
+  "action_items": [
+    "Edit /app/backend/server.py line 1472-1476: change `if user.get('role') in ('admin', 'branch'):` to `if user.get('role') == 'admin':`. This makes branch users fall through to the permissions[module][action] check, matching the intended per-branch permission grant model.",
+    "After the fix, re-run /app/backend/tests/test_receipt_perm_enforcement.py — all 8 tests should pass (currently 4 fail, 4 pass).",
+    "Consider: line 1487 in dashboard_overview also uses user_has_perm — verify that branch users still see their dashboard after the fix (default_permissions() returns all False, so a newly-created branch might see zeroed dashboard until admin grants Receipt.view or Daily Assigned Service.view). If that regresses UX, seed sensible default perms in POST /branches instead of restoring the branch auto-bypass."
+  ],
+  "critical_code_review_comments": [
+    "server.py line 1473: contradicts stated fix. Contract says only admin bypasses; code still bypasses branch. This is the exact bug reported in iteration_3.",
+    "server.py file is 2996 lines — should be split into routers per resource (receipts, branches, dashboard, reports) for maintainability.",
+    "PUT /api/receipts/{id} guard uses `user.get('role') != 'admin' and not user_has_perm(...)`. Once line 1473 is fixed, this becomes redundant with user_has_perm's own admin bypass — consider just `if not user_has_perm(user, 'Receipt', 'edit'): raise 403` for consistency.",
+    "Branch user creating a receipt in test — response returned successfully but note: create endpoint (line 1279) has NO permission check (only role!=admin edit/delete are guarded). Design gap or intentional? Should confirm with product spec."
+  ],
+  "updated_files": ["/app/backend/tests/test_receipt_perm_enforcement.py"],
+  "success_rate": {"backend": "50% (4/8 tests, but 2 core enforcement tests failing indicate the reported bug is NOT fixed)", "frontend": "not tested (backend-only request)"},
+  "test_credentials": "Admin: digital2csc@gmail.com / laptopM@459. Test branch created dynamically with email testpermbranch_<uuid>@shreesamarth.com / Branch@123 — cleaned up after run.",
+  "seed_data_creation": "One TEST PERM BRANCH and one receipt were created and cleaned up after the run via admin DELETE calls.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Test file /app/backend/tests/test_receipt_perm_enforcement.py is idempotent (uses uuid suffix for branch email) and self-cleans. Run with: `REACT_APP_BACKEND_URL=<url> pytest backend/tests/test_receipt_perm_enforcement.py -p no:cacheprovider -o addopts='' -v`. Note: pytest.ini uses xdist which the test file is not compatible with (module-scoped fixtures + create/delete ordering) — use `-o addopts=''` to override. After main agent fixes server.py:1473, all 8 tests should pass.",
+  "rca of the issue": "ROOT CAUSE: /app/backend/server.py line 1472-1476 defines `user_has_perm(user, module, action)`. Line 1473 reads `if user.get('role') in ('admin', 'branch'): return True`. This unconditionally grants EVERY permission check to branch users, defeating the per-branch permissions dict stored at db.branches[*].permissions. The PUT (line 1307) and DELETE (line 1354) receipt guards call user_has_perm which returns True for branch → no 403 raised. REPRODUCTION: (1) admin creates a branch (permissions default to all-False via default_permissions()). (2) branch logs in. (3) branch calls PUT /api/receipts/{id} or DELETE /api/receipts/{id} on any receipt scoped to itself. Expected 403; observed 200. MITIGATION: change line 1473 to `if user.get('role') == 'admin': return True` (removing 'branch' from the bypass tuple). Branch permission checks will then correctly consult the branch's permissions[module][action] map. Confirmed by test class TestBranchWithPermissionGranted — after PUT /api/branches/{id}/permissions grants Receipt.edit=true and Receipt.delete=true, branch PUT/DELETE should succeed (test itself is blocked by prior test's successful delete, but the mechanism is validated by the read tests all returning 200 and the write tests all returning 200 today)."
+}
