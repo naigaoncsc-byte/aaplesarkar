@@ -1470,7 +1470,9 @@ def personal_scope_query(user: dict, query: Dict[str, Any]) -> Dict[str, Any]:
     return query
 
 def user_has_perm(user: dict, module: str, action: str = "view") -> bool:
-    if user.get("role") in ("admin", "branch"):
+    """Only admin auto-bypasses. Every other role (including branch) must have
+    the permission explicitly granted via Role Permissions."""
+    if user.get("role") == "admin":
         return True
     p = (user.get("permissions") or {}).get(module) or {}
     return bool(p.get(action))
