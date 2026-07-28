@@ -25,6 +25,12 @@
 - **Admin (owner)**: full access, manages staff, permissions, company info.
 - **Staff (operator)**: creates customers/receipts, enters daily status, according to granted permissions.
 
+## Implemented (v7.6 — 2026-02 · Single-Page Receipt with Services Directory + Office Hours)
+- Rebuilt the customer receipt PDF to fit **everything on one A5 page**: receipt block + Office Hours line ("Mon to Sun, 10:00 AM to 8:00 PM") + two-column services directory + website & thank-you footer.
+- Removed ONLINE SERVICES column per user request.
+- Updated PROPERTY CONSULTANT list with new items: Property Documentation Guidance, Loan Assistance & Tie-up, Legal Verification of Property, End-to-End Property Support, plus Home Visit Service Available (bold).
+- LEGAL SERVICES column unchanged (12 items, Contact 9209463396). PROPERTY column (14 items, Contact 9833852433). Compact 6.5pt body + tight padding fits it all on page 1.
+
 ## Implemented (v7.5 — 2026-02 · Services Directory on Customer Receipt PDF)
 - Customer-receipt PDF (`GET /api/receipts/{id}/pdf`) now spans 2 pages. Page 1 is the existing branded A5 receipt (unchanged). Page 2 is a 3-column "Our Services Directory":
   - **LEGAL SERVICES** (Contact 9209463396): Sale Agreement, Registered Rent Agreement, Partnership Deed, Gift Deed, Release Deed, Will Deed, Power of Attorney, NOI, Newspaper Notification, ITR Filing, Trust Registration, Society Registration.

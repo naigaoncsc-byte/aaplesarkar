@@ -981,32 +981,14 @@ async def receipt_pdf(item_id: str, user: dict = Depends(get_current_user)):
 
     # -------- Footer --------
     story.append(Paragraph("Note: Documents/certificates/cards will not be issued without providing this receipt.", small))
-    story.append(Spacer(1, 1*mm))
-    story.append(Paragraph(f"Generated on: {datetime.now(timezone.utc).strftime('%d %b %Y %H:%M UTC')}", small))
+    story.append(Paragraph("Office Hours: Mon to Sun, 10:00 AM to 8:00 PM", small))
     story.append(Spacer(1, 2*mm))
-    story.append(Paragraph("Thank you for choosing " + issuer["name"], brand_meta))
 
-    # -------- Our Services Directory (page 2 of the receipt) --------
-    from reportlab.platypus import PageBreak
-    story.append(PageBreak())
-
-    dir_title  = ParagraphStyle("dt",  parent=styles["Heading2"], fontName="Helvetica-Bold", fontSize=13, alignment=TA_CENTER, textColor=colors.HexColor("#0A1124"), spaceAfter=2, leading=15)
-    dir_tag    = ParagraphStyle("dtg", parent=styles["Normal"],   fontName="Helvetica",       fontSize=8.5, alignment=TA_CENTER, textColor=colors.HexColor("#186A65"), spaceAfter=4, leading=10)
-    cat_head   = ParagraphStyle("ch",  parent=styles["Normal"],   fontName="Helvetica-Bold",  fontSize=9.5, alignment=TA_CENTER, textColor=colors.white, spaceAfter=0, leading=11)
-    cat_phone  = ParagraphStyle("cp",  parent=styles["Normal"],   fontName="Helvetica-Bold",  fontSize=8, alignment=TA_CENTER, textColor=colors.HexColor("#B45309"), spaceAfter=2, leading=10)
-    svc_item   = ParagraphStyle("si",  parent=styles["Normal"],   fontName="Helvetica",       fontSize=7.5, textColor=colors.HexColor("#0F172A"), leading=10)
-    website    = ParagraphStyle("web", parent=styles["Normal"],   fontName="Helvetica-Bold",  fontSize=9.5, alignment=TA_CENTER, textColor=colors.HexColor("#186A65"), spaceBefore=4, leading=12)
-
-    if os.path.exists(logo_path):
-        try:
-            from reportlab.platypus import Image as RLImage
-            logo2 = RLImage(logo_path, width=18*mm, height=18*mm * (ih / iw) if iw else 18*mm)
-            logo2.hAlign = "CENTER"
-            story.append(logo2)
-        except Exception:
-            pass
-    story.append(Paragraph(issuer["name"].upper(), dir_title))
-    story.append(Paragraph("Our Services Directory", dir_tag))
+    # -------- Our Services Directory (same page — compact 2-column) --------
+    cat_head   = ParagraphStyle("ch",  parent=styles["Normal"],   fontName="Helvetica-Bold",  fontSize=8.5, alignment=TA_CENTER, textColor=colors.white, spaceAfter=0, leading=10)
+    cat_phone  = ParagraphStyle("cp",  parent=styles["Normal"],   fontName="Helvetica-Bold",  fontSize=7, alignment=TA_CENTER, textColor=colors.HexColor("#B45309"), spaceAfter=1, leading=8.5)
+    svc_item   = ParagraphStyle("si",  parent=styles["Normal"],   fontName="Helvetica",       fontSize=6.5, textColor=colors.HexColor("#0F172A"), leading=8)
+    website    = ParagraphStyle("web", parent=styles["Normal"],   fontName="Helvetica-Bold",  fontSize=8, alignment=TA_CENTER, textColor=colors.HexColor("#186A65"), spaceBefore=2, leading=10)
 
     legal_services = [
         "Sale Agreement", "Registered Rent Agreement", "Partnership Deed", "Gift Deed",
@@ -1014,17 +996,11 @@ async def receipt_pdf(item_id: str, user: dict = Depends(get_current_user)):
         "Newspaper Notification", "Income Tax Return (ITR) Filing", "Trust Registration",
         "Society Registration",
     ]
-    online_services = [
-        "PAN Card Services", "Gazette Notification (Govt. of Maharashtra)", "Residence Certificate",
-        "Smart Aadhaar Card", "Udyam Registration (MSME)", "Gumasta (Shop & Establishment) License",
-        "Food License (FSSAI)", "Passport Assistance", "Domicile Certificate",
-        "Senior Citizen Certificate", "Income Certificate", "Non-Creamy Layer Certificate",
-        "Electricity Bill Name Transfer", "Life Certificate",
-    ]
     property_services = [
         "Sale", "Purchase", "Rent", "Flat", "Shop", "Plot",
-        "Residential & Commercial Property", "Property Documentation",
-        "Property Valuation", "Loan Assistance", "Site Visit & Consultation",
+        "Residential & Commercial Property", "Property Documentation Guidance",
+        "Property Valuation", "Loan Assistance & Tie-up", "Legal Verification of Property",
+        "Site Visit & Consultation", "End-to-End Property Support",
         "<b>Home Visit Service Available</b>",
     ]
 
@@ -1035,20 +1011,20 @@ async def receipt_pdf(item_id: str, user: dict = Depends(get_current_user)):
         ]
         for it in items:
             cells.append([Paragraph(f"\u2022 {it}", svc_item)])
-        col = Table(cells, colWidths=[42.5*mm])
+        col = Table(cells, colWidths=[63*mm])
         col.setStyle(TableStyle([
             ("BACKGROUND", (0,0), (0,0), colors.HexColor(header_color)),
-            ("TOPPADDING", (0,0), (0,0), 4),
-            ("BOTTOMPADDING", (0,0), (0,0), 4),
+            ("TOPPADDING", (0,0), (0,0), 2.5),
+            ("BOTTOMPADDING", (0,0), (0,0), 2.5),
             ("BACKGROUND", (0,1), (0,1), colors.HexColor("#F1F5F9")),
-            ("TOPPADDING", (0,1), (0,1), 3),
-            ("BOTTOMPADDING", (0,1), (0,1), 3),
-            ("BOX", (0,0), (-1,-1), 0.5, colors.HexColor("#CBD5E1")),
-            ("INNERGRID", (0,0), (-1,-1), 0.25, colors.HexColor("#E2E8F0")),
-            ("LEFTPADDING", (0,2), (0,-1), 4),
-            ("RIGHTPADDING", (0,2), (0,-1), 4),
-            ("TOPPADDING", (0,2), (0,-1), 1.5),
-            ("BOTTOMPADDING", (0,2), (0,-1), 1.5),
+            ("TOPPADDING", (0,1), (0,1), 1.5),
+            ("BOTTOMPADDING", (0,1), (0,1), 1.5),
+            ("BOX", (0,0), (-1,-1), 0.4, colors.HexColor("#CBD5E1")),
+            ("INNERGRID", (0,0), (-1,-1), 0.2, colors.HexColor("#E2E8F0")),
+            ("LEFTPADDING", (0,2), (0,-1), 3),
+            ("RIGHTPADDING", (0,2), (0,-1), 3),
+            ("TOPPADDING", (0,2), (0,-1), 0.8),
+            ("BOTTOMPADDING", (0,2), (0,-1), 0.8),
             ("VALIGN", (0,0), (-1,-1), "TOP"),
         ]))
         return col
@@ -1056,10 +1032,9 @@ async def receipt_pdf(item_id: str, user: dict = Depends(get_current_user)):
     dir_row = Table(
         [[
             _column("LEGAL SERVICES", "9209463396", legal_services, "#0A1124"),
-            _column("ONLINE SERVICES", "9067753683", online_services, "#186A65"),
             _column("PROPERTY CONSULTANT", "9833852433", property_services, "#B45309"),
         ]],
-        colWidths=[43*mm, 43*mm, 43*mm],
+        colWidths=[64*mm, 64*mm],
     )
     dir_row.setStyle(TableStyle([
         ("VALIGN", (0,0), (-1,-1), "TOP"),
@@ -1069,7 +1044,7 @@ async def receipt_pdf(item_id: str, user: dict = Depends(get_current_user)):
         ("BOTTOMPADDING", (0,0), (-1,-1), 0),
     ]))
     story.append(dir_row)
-    story.append(Paragraph("Website: www.sconsultancy.in", website))
+    story.append(Paragraph("Website: www.sconsultancy.in  |  Thank you for choosing " + issuer["name"], website))
 
     pdf.build(story)
     buf.seek(0)
