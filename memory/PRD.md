@@ -63,6 +63,12 @@
 - Excel export endpoint for every resource
 - Backend tests: 100% pass on all 15+ endpoints; admin-only route protection verified
 
+## Implemented (v19 — 2026-07-29 · Auto-Customer + Empty amount fields)
+- **Backend auto-upserts customer on receipt save** — when a Service/Receipt is created or updated with a customer name + mobile, the Customers collection gets an entry automatically. Matches by mobile first, then account name; existing customers are patched, not overwritten. Silently skipped when name or mobile is missing.
+- Applied to both `POST /api/receipts` and `PUT /api/receipts/{id}`.
+- **Receipts form** — number fields (`amount`, `fee`, `balance`, `advance`, `paid_amount`, `cur_500/200/100/50`) now default to empty string instead of `0`, so operators can type directly without clearing the leading zero.
+- **Customer search** — Customers page already had `?q=` search wired to the backend (regex over `account`, `mobile`, `email`, `gst`, `pan`, `display_name`). Verified end-to-end: search by name and by mobile prefix both return the auto-created record.
+
 ## Implemented (v18 — 2026-07-28 · Login Hours "Today" quick view)
 - New **Today** preset button (emerald) at the top of Login Hours — one-click sets From/To to today (IST) so the whole page focuses on today's activity.
 - New **"Only Today"** stat card added next to Total Time — shows aggregated logged-in hours across all staff for today (auto-refreshes with the 30s tick).

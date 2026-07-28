@@ -1254,6 +1254,27 @@ async def list_receipts(q: Optional[str] = None, user: dict = Depends(get_curren
     docs = await db.receipts.find(query).sort("created_at", -1).to_list(2000)
     return [clean_doc(d) for d in docs]
 
+async def _upsert_customer_from_receipt(receipt: Receipt, user: dict):
+    """Auto-create/update a customer whenever a receipt is saved with a name + mobile.
+    Match precedence: mobile > account name. Silently ignored if either is missing."""
+    name = (receipt.customer_name or "").strip()
+    mobile = (receipt.mobile or "").strip()
+    if not name or not mobile:
+        return
+    existing = await db.customers.find_one({"mobile": mobile})
+    if not existing and name:
+        existing = await db.customers.find_one({"account": name})
+    if existing:
+        # Only patch missing fields; don't overwrite an existing name/mobile
+        update = {}
+        if not existing.get("account"): update["account"] = name
+        if not existing.get("mobile"): update["mobile"] = mobile
+        if update:
+            await db.customers.update_one({"id": existing["id"]}, {"$set": update})
+    else:
+        cust = Customer(account=name, mobile=mobile, active=True)
+        await insert_col("customers", cust)
+
 @api.post("/receipts")
 async def create_receipt(body: Receipt, user: dict = Depends(get_current_user)):
     if not body.doc_no:
@@ -1263,8 +1284,6 @@ async def create_receipt(body: Receipt, user: dict = Depends(get_current_user)):
     if user.get("role") == "branch":
         body.branch_id = user["id"]
         body.branch_name = user.get("name") or ""
-    # Auto-cascade progress dates when created directly at a later status
-    # (e.g. immediate walk-in delivery — In Progress + Completed + Delivered all stamped)
     today = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d")
     stamp_date = body.doc_date or today
     if body.status == "Delivered":
@@ -1276,11 +1295,12 @@ async def create_receipt(body: Receipt, user: dict = Depends(get_current_user)):
         if not body.completed_date:   body.completed_date = stamp_date
     elif body.status == "In Progress":
         if not body.in_progress_date: body.in_progress_date = stamp_date
-    # First-save collector name stamp
     if (body.collector_name or "").strip() and not body.collector_saved_at:
         body.collector_saved_at = now_iso()
         body.collector_saved_by = user.get("name") or user.get("email")
-    return await insert_col("receipts", body)
+    result = await insert_col("receipts", body)
+    await _upsert_customer_from_receipt(body, user)
+    return result
 
 @api.put("/receipts/{item_id}")
 async def update_receipt(item_id: str, body: Receipt, user: dict = Depends(get_current_user)):
@@ -1322,7 +1342,10 @@ async def update_receipt(item_id: str, body: Receipt, user: dict = Depends(get_c
     elif existing_collector and incoming_collector == existing_collector:
         data["collector_saved_at"] = existing.get("collector_saved_at") or ""
         data["collector_saved_by"] = existing.get("collector_saved_by") or ""
-    return await update_col("receipts", item_id, data)
+    result = await update_col("receipts", item_id, data)
+    # Auto-upsert customer from any updated name/mobile
+    await _upsert_customer_from_receipt(body, user)
+    return result
 
 @api.delete("/receipts/{item_id}")
 async def delete_receipt(item_id: str, user: dict = Depends(get_current_user)):
