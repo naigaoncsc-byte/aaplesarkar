@@ -259,6 +259,7 @@ class Receipt(BaseModel):
     is_urgent: bool = False       # Marks receipts the customer wants done on priority
     urgent_reason: Optional[str] = ""  # Why the customer flagged this as urgent
     document_pending_cleared: bool = False  # Staff/branch acknowledges the pending doc has been resolved
+    reminder_cleared: bool = False  # Staff/branch dismissed this from Pending Reminders widget
     operator: Optional[str] = ""      # Worker (does the service)
     supervisor: Optional[str] = ""    # Supervisor (collects & manages)
     branch_id: Optional[str] = ""
@@ -1532,6 +1533,7 @@ async def pending_reminders(
         "balance": {"$gt": 0},
         "doc_date": {"$lte": cutoff},
         "type": {"$ne": "Receipt"},  # only original service rows
+        "reminder_cleared": {"$ne": True},
     }
     query = branch_scope_query(user, query)
     docs = await db.receipts.find(query).sort("doc_date", 1).to_list(500)
@@ -1610,6 +1612,14 @@ async def pending_reminder_action(
             "reminder_snoozed_until": until,
             "reminder_snoozed_by": user.get("name") or user.get("email"),
         }
+    elif action == "clear":
+        update = {
+            "reminder_cleared": True,
+            "reminder_cleared_at": now_iso(),
+            "reminder_cleared_by": user.get("name") or user.get("email"),
+        }
+    elif action == "unclear":
+        update = {"reminder_cleared": False}
     else:
         raise HTTPException(400, "Invalid action")
 

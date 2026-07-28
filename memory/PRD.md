@@ -63,6 +63,13 @@
 - Excel export endpoint for every resource
 - Backend tests: 100% pass on all 15+ endpoints; admin-only route protection verified
 
+## Implemented (v14 — 2026-07-28 · Clear Pending Reminder)
+- New `reminder_cleared` boolean on receipts. Pending Reminders widget hides items where `reminder_cleared=true`.
+- `POST /api/dashboard/pending-reminders/{id}/action` accepts two new actions: `clear` (hides row until un-cleared) and `unclear` (restores it). Stamps `reminder_cleared_at` and `reminder_cleared_by`.
+- PendingRemindersDialog gets a per-row **Clear** button (outlined, next to Snooze 15d) with confirmation prompt.
+- Documented in footer: "Rows are cleared automatically once fully paid. Use **Clear** to hide until un-cleared. Snooze 15d hides temporarily."
+- **Consistency across dashboard alerts**: Document Pending, Urgent Work, and Pending Reminders now all share the pattern — item stays visible until admin/branch/manager clicks Clear (or the underlying condition resolves — payment received / status Delivered / no more remark).
+
 ## Implemented (v13 — 2026-07-26 · Clear Document Pending)
 - New `document_pending_cleared` boolean on receipts. Document Pending widget on Dashboard now hides items where `document_pending_cleared=true`.
 - New `PATCH /api/receipts/{id}/document-pending/clear {cleared: bool}` — admin / branch / manager (or anyone with `Receipt.edit`) can dismiss an item; setting `cleared: false` restores it.

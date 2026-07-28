@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, PhoneCall, Clock, MessageSquare, CheckCircle2 } from "lucide-react";
+import { AlertTriangle, PhoneCall, Clock, MessageSquare, CheckCircle2, X } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { formatBill } from "@/lib/format";
@@ -42,6 +42,11 @@ export default function PendingRemindersDialog({ open, onOpenChange, autoTrigger
   }, [open, fetchList]);
 
   const doAction = async (id, action, extra = {}) => {
+    if (action === "clear") {
+      const row = items.find((x) => x.id === id);
+      const label = row ? `${row.customer_name} — ${formatBill(row.application_id || row.doc_no)}` : id;
+      if (!window.confirm(`Clear reminder for ${label}?\n\nThis will hide the row from Pending Reminders until you un-clear it. The outstanding balance itself stays untouched.`)) return;
+    }
     setBusyId(id + ":" + action);
     try {
       await api.post(`/dashboard/pending-reminders/${id}/action`, { action, ...extra });
@@ -147,6 +152,17 @@ export default function PendingRemindersDialog({ open, onOpenChange, autoTrigger
                         >
                           <Clock className="h-3 w-3 mr-1" /> Snooze 15d
                         </Button>
+                        <Button
+                          size="sm"
+                          onClick={() => doAction(r.id, "clear")}
+                          disabled={busyId === r.id + ":clear"}
+                          variant="outline"
+                          className="h-7 px-2 text-[11px] border-slate-300"
+                          data-testid={`clear-reminder-btn-${r.id}`}
+                          title="Clear — hide until you un-clear"
+                        >
+                          <X className="h-3 w-3 mr-1" /> Clear
+                        </Button>
                       </div>
                     </td>
                   </tr>
@@ -158,7 +174,7 @@ export default function PendingRemindersDialog({ open, onOpenChange, autoTrigger
 
         <div className="px-6 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
           <div className="text-[11px] text-slate-500">
-            Auto-reminder every {CYCLE_DAYS} days for accounts overdue 15+ days.
+            Rows are cleared automatically once fully paid. Use <span className="font-semibold">Clear</span> to hide until un-cleared. Snooze 15d hides temporarily.
           </div>
           <Button
             onClick={() => handleClose(false)}
