@@ -35,14 +35,23 @@ const ROLE_COLORS = {
   staff: "bg-slate-100 text-slate-700 border-slate-200",
 };
 
+const todayIST = () => {
+  const t = new Date();
+  const ist = new Date(t.getTime() + (330 - t.getTimezoneOffset()) * 60 * 1000);
+  return ist.toISOString().slice(0, 10);
+};
+
 export default function LoginHours() {
   const { user } = useAuth();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIST();
   const [dateFrom, setDateFrom] = useState(today);
   const [dateTo, setDateTo] = useState(today);
   const [roleFilter, setRoleFilter] = useState("all");
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
+
+  const isToday = dateFrom === today && dateTo === today;
+  const applyToday = () => { setDateFrom(today); setDateTo(today); };
 
   const load = async () => {
     setLoading(true);
@@ -56,7 +65,6 @@ export default function LoginHours() {
 
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [dateFrom, dateTo]);
 
-  // Auto-refresh every 30s so 'still online' rows tick up
   useEffect(() => {
     const iv = setInterval(load, 30000);
     return () => clearInterval(iv);
@@ -71,8 +79,9 @@ export default function LoginHours() {
   const totals = useMemo(() => {
     const sec = filtered.reduce((a, r) => a + (r.total_seconds || 0), 0);
     const online = filtered.filter((r) => r.still_online).length;
-    return { seconds: sec, users: filtered.length, online };
-  }, [filtered]);
+    const todaySec = filtered.filter((r) => r.date === today).reduce((a, r) => a + (r.total_seconds || 0), 0);
+    return { seconds: sec, users: filtered.length, online, todaySec };
+  }, [filtered, today]);
 
   const roles = ["all", "admin", "branch", "manager", "field_executive", "staff"];
 
@@ -84,23 +93,23 @@ export default function LoginHours() {
           <p className="text-xs text-slate-500 mt-0.5">Daily login duration for all users. Auto-refreshes every 30 seconds.</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <button
+            onClick={applyToday}
+            data-testid="login-hours-today"
+            className={`text-[11px] uppercase tracking-wider font-bold px-3 py-1.5 rounded-md border transition ${
+              isToday
+                ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
+                : "bg-white text-slate-700 border-slate-200 hover:bg-emerald-50 hover:text-emerald-700"
+            }`}
+            title="Show only today's login hours"
+          >
+            Today
+          </button>
           <div className="flex items-center gap-1.5 text-xs">
             <span className="text-slate-500 font-semibold">From</span>
-            <Input
-              type="date"
-              value={dateFrom}
-              onChange={(e) => setDateFrom(e.target.value)}
-              className="h-8 w-36 text-xs"
-              data-testid="login-hours-from"
-            />
+            <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="h-8 w-36 text-xs" data-testid="login-hours-from" />
             <span className="text-slate-500 font-semibold">To</span>
-            <Input
-              type="date"
-              value={dateTo}
-              onChange={(e) => setDateTo(e.target.value)}
-              className="h-8 w-36 text-xs"
-              data-testid="login-hours-to"
-            />
+            <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="h-8 w-36 text-xs" data-testid="login-hours-to" />
           </div>
           <Button
             onClick={async () => {
@@ -116,41 +125,37 @@ export default function LoginHours() {
           >
             <FileSpreadsheet className="h-3.5 w-3.5 mr-1.5" /> Excel
           </Button>
-          <Button
-            onClick={load}
-            disabled={loading}
-            className="h-8 bg-[#2E77E6] hover:bg-[#2361C4] text-white text-xs font-semibold"
-            data-testid="login-hours-refresh"
-          >
+          <Button onClick={load} disabled={loading} className="h-8 bg-[#2E77E6] hover:bg-[#2361C4] text-white text-xs font-semibold" data-testid="login-hours-refresh">
             <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${loading ? "animate-spin" : ""}`} /> Refresh
           </Button>
         </div>
       </div>
 
       {/* Stat cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="rounded-md bg-white border border-slate-200 flex shadow-sm">
-          <div className="w-14 shrink-0 flex items-center justify-center bg-[color:var(--brand-teal)]">
-            <Clock3 className="h-6 w-6 text-white" />
-          </div>
+          <div className="w-14 shrink-0 flex items-center justify-center bg-[color:var(--brand-teal)]"><Clock3 className="h-6 w-6 text-white" /></div>
           <div className="flex-1 px-4 py-3">
-            <div className="text-[11px] uppercase tracking-widest text-slate-500 font-semibold">Total Time</div>
+            <div className="text-[11px] uppercase tracking-widest text-slate-500 font-semibold">{isToday ? "Total Time Today" : "Total Time"}</div>
             <div className="font-display font-black text-2xl tracking-tight text-slate-900 font-mono-num mt-0.5">{fmtDur(totals.seconds)}</div>
           </div>
         </div>
-        <div className="rounded-md bg-white border border-slate-200 flex shadow-sm">
-          <div className="w-14 shrink-0 flex items-center justify-center bg-[#2E77E6]">
-            <Users2 className="h-6 w-6 text-white" />
+        <div className="rounded-md bg-white border border-emerald-200 flex shadow-sm">
+          <div className="w-14 shrink-0 flex items-center justify-center bg-emerald-600"><Clock3 className="h-6 w-6 text-white" /></div>
+          <div className="flex-1 px-4 py-3">
+            <div className="text-[11px] uppercase tracking-widest text-emerald-700 font-semibold">Only Today</div>
+            <div className="font-display font-black text-2xl tracking-tight text-emerald-700 font-mono-num mt-0.5" data-testid="today-total">{fmtDur(totals.todaySec)}</div>
           </div>
+        </div>
+        <div className="rounded-md bg-white border border-slate-200 flex shadow-sm">
+          <div className="w-14 shrink-0 flex items-center justify-center bg-[#2E77E6]"><Users2 className="h-6 w-6 text-white" /></div>
           <div className="flex-1 px-4 py-3">
             <div className="text-[11px] uppercase tracking-widest text-slate-500 font-semibold">Users Logged In</div>
             <div className="font-display font-black text-2xl tracking-tight text-slate-900 font-mono-num mt-0.5">{totals.users}</div>
           </div>
         </div>
         <div className="rounded-md bg-white border border-slate-200 flex shadow-sm">
-          <div className="w-14 shrink-0 flex items-center justify-center bg-emerald-500">
-            <TrendingUp className="h-6 w-6 text-white" />
-          </div>
+          <div className="w-14 shrink-0 flex items-center justify-center bg-emerald-500"><TrendingUp className="h-6 w-6 text-white" /></div>
           <div className="flex-1 px-4 py-3">
             <div className="text-[11px] uppercase tracking-widest text-slate-500 font-semibold">Currently Online</div>
             <div className="font-display font-black text-2xl tracking-tight text-emerald-700 font-mono-num mt-0.5">{totals.online}</div>
@@ -190,12 +195,13 @@ export default function LoginHours() {
                 <th className="px-3 py-2.5 text-right font-semibold">First Login</th>
                 <th className="px-3 py-2.5 text-right font-semibold">Last Active</th>
                 <th className="px-3 py-2.5 text-right font-semibold">Total Time</th>
+                <th className="px-3 py-2.5 text-right font-semibold bg-emerald-50" title="Elapsed today (live for online users)">Today</th>
                 <th className="px-3 py-2.5 text-right font-semibold">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filtered.length === 0 ? (
-                <tr><td colSpan={9} className="px-3 py-8 text-center text-slate-400">No login activity in the selected range.</td></tr>
+                <tr><td colSpan={10} className="px-3 py-8 text-center text-slate-400">No login activity in the selected range.</td></tr>
               ) : filtered.map((r, idx) => (
                 <tr key={r.user_id + r.date + idx}>
                   <td className="px-3 py-2 font-mono-num text-slate-600">{fmtDate(r.date)}</td>
@@ -210,6 +216,13 @@ export default function LoginHours() {
                   <td className="px-3 py-2 text-right font-mono-num text-slate-600">{fmtTime(r.first_login)}</td>
                   <td className="px-3 py-2 text-right font-mono-num text-slate-600">{fmtTime(r.last_active)}</td>
                   <td className="px-3 py-2 text-right font-mono-num font-bold text-slate-900">{fmtDur(r.total_seconds)}</td>
+                  <td className="px-3 py-2 text-right font-mono-num font-bold bg-emerald-50/30" data-testid={`today-time-${r.user_id}`}>
+                    {r.date === today ? (
+                      <span className={r.still_online ? "text-emerald-700" : "text-slate-700"}>{fmtDur(r.total_seconds)}</span>
+                    ) : (
+                      <span className="text-slate-300">—</span>
+                    )}
+                  </td>
                   <td className="px-3 py-2 text-right">
                     {r.still_online ? (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">

@@ -63,6 +63,12 @@
 - Excel export endpoint for every resource
 - Backend tests: 100% pass on all 15+ endpoints; admin-only route protection verified
 
+## Implemented (v18 — 2026-07-28 · Login Hours "Today" quick view)
+- New **Today** preset button (emerald) at the top of Login Hours — one-click sets From/To to today (IST) so the whole page focuses on today's activity.
+- New **"Only Today"** stat card added next to Total Time — shows aggregated logged-in hours across all staff for today (auto-refreshes with the 30s tick).
+- New **Today** column in the sessions table — for rows dated today it shows the row's total elapsed time (green for still-online users, black for logged-out).
+- IST-based today calculation (was UTC) so the button matches the backend's IST session date.
+
 ## Implemented (v17 — 2026-07-28 · Direct-Delivered Cascade + No Auto-PDF + Edit/Delete gating)
 - **Service/Receipt "direct-Delivered" cascade**: when a receipt is created (POST) or updated (PUT) with `status=Delivered`, backend now auto-fills `in_progress_date` + `completed_date` + `delivered_date` = `doc_date` (or today) — so walk-in immediate deliveries reflect correctly on Daily Assigned Service. Same cascade for direct `Completed` (fills In Progress + Completed).
 - **Removed auto-download PDF prompt** after saving a Service/Receipt (Receipts.jsx). PDF is still available on demand via the row's Download icon.
