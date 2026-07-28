@@ -151,14 +151,11 @@ export default function ReceiptView() {
               <div className="bg-slate-50 px-4 py-2 border-b border-slate-200 font-semibold text-slate-700 text-sm">
                 Service Name
               </div>
-              <div className="px-4 py-3 flex items-start justify-between gap-4">
-                <div>
-                  <div className="font-semibold text-slate-900">{r.service_name || "-"}</div>
-                  {r.application_id && (
-                    <div className="text-xs text-slate-500 italic mt-0.5">App ID: {r.application_id}</div>
-                  )}
-                </div>
-                {r.status && <StatusPill status={r.status} />}
+              <div className="px-4 py-3">
+                <div className="font-semibold text-slate-900">{r.service_name || "-"}</div>
+                {r.application_id && (
+                  <div className="text-xs text-slate-500 italic mt-0.5">App ID: {r.application_id}</div>
+                )}
               </div>
             </div>
           </div>
