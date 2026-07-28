@@ -25,6 +25,15 @@
 - **Admin (owner)**: full access, manages staff, permissions, company info.
 - **Staff (operator)**: creates customers/receipts, enters daily status, according to granted permissions.
 
+## Implemented (v7.5 — 2026-02 · Services Directory on Customer Receipt PDF)
+- Customer-receipt PDF (`GET /api/receipts/{id}/pdf`) now spans 2 pages. Page 1 is the existing branded A5 receipt (unchanged). Page 2 is a 3-column "Our Services Directory":
+  - **LEGAL SERVICES** (Contact 9209463396): Sale Agreement, Registered Rent Agreement, Partnership Deed, Gift Deed, Release Deed, Will Deed, Power of Attorney, NOI, Newspaper Notification, ITR Filing, Trust Registration, Society Registration.
+  - **ONLINE SERVICES** (Contact 9067753683): PAN Card, Gazette Notification, Residence / Domicile / Senior Citizen / Income / Non-Creamy Layer certificates, Smart Aadhaar, Udyam (MSME), Gumasta, FSSAI, Passport Assistance, Electricity Bill Name Transfer, Life Certificate.
+  - **PROPERTY CONSULTANT** (Contact 9833852433): Sale, Purchase, Rent, Flat, Shop, Plot, Residential & Commercial Property, Documentation, Valuation, Loan Assistance, Site Visit & Consultation, **Home Visit Service Available**.
+  - Footer line: Website: www.sconsultancy.in
+- Each column has a colour-coded header (navy / teal / ochre) matching the brand palette.
+- Verified via pdfplumber text extraction: all headers, contact numbers, and website confirmed on page 2 of the generated receipt PDF.
+
 ## Implemented (v7.4 — 2026-02 · Export Urgent Work to Excel / PDF)
 - Added Excel and PDF download buttons directly inside the Urgent Work dialog on the Dashboard.
 - Backend: `GET /api/urgent-work/export` (Excel — 11 columns: Sr, Doc No, Date, Customer, Mobile, Service, Operator, Status, Amount, Balance, Urgent Reason + TOTALS row) and `GET /api/urgent-work/export-pdf` (landscape A4, branded header, totals footer with Amount + Balance sums). Both use the same branch-scoped query as `GET /api/dashboard/urgent` (is_urgent=true, status ≠ Delivered).
