@@ -985,32 +985,62 @@ async def receipt_pdf(item_id: str, user: dict = Depends(get_current_user)):
     story.append(Spacer(1, 2*mm))
 
     # -------- Our Services Directory (same page — compact 2-column) --------
-    cat_head   = ParagraphStyle("ch",  parent=styles["Normal"],   fontName="Helvetica-Bold",  fontSize=8.5, alignment=TA_CENTER, textColor=colors.white, spaceAfter=0, leading=10)
-    cat_phone  = ParagraphStyle("cp",  parent=styles["Normal"],   fontName="Helvetica-Bold",  fontSize=7, alignment=TA_CENTER, textColor=colors.HexColor("#B45309"), spaceAfter=1, leading=8.5)
-    svc_item   = ParagraphStyle("si",  parent=styles["Normal"],   fontName="Helvetica",       fontSize=6.5, textColor=colors.HexColor("#0F172A"), leading=8)
-    website    = ParagraphStyle("web", parent=styles["Normal"],   fontName="Helvetica-Bold",  fontSize=8, alignment=TA_CENTER, textColor=colors.HexColor("#186A65"), spaceBefore=2, leading=10)
+    # Try to register a Unicode-capable font (DejaVu Sans) for the icons.
+    # Falls back to Helvetica if unavailable.
+    icon_font = "Helvetica-Bold"
+    try:
+        from reportlab.pdfbase import pdfmetrics
+        from reportlab.pdfbase.ttfonts import TTFont
+        _font_paths = [
+            os.path.join(os.path.dirname(__file__), "assets", "fonts", "DejaVuSans-Bold.ttf"),
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        ]
+        for _p in _font_paths:
+            if os.path.exists(_p):
+                if "IconFont" not in pdfmetrics.getRegisteredFontNames():
+                    pdfmetrics.registerFont(TTFont("IconFont", _p))
+                icon_font = "IconFont"
+                break
+    except Exception:
+        pass
+
+    cat_head   = ParagraphStyle("ch",  parent=styles["Normal"],   fontName=icon_font,          fontSize=8.5, alignment=TA_CENTER, textColor=colors.white, spaceAfter=0, leading=10)
+    cat_phone  = ParagraphStyle("cp",  parent=styles["Normal"],   fontName=icon_font,          fontSize=7, alignment=TA_CENTER, textColor=colors.HexColor("#B45309"), spaceAfter=1, leading=8.5)
+    svc_item   = ParagraphStyle("si",  parent=styles["Normal"],   fontName="Helvetica",        fontSize=6.5, textColor=colors.HexColor("#0F172A"), leading=8)
+    svc_item_bold = ParagraphStyle("sib", parent=styles["Normal"], fontName=icon_font,         fontSize=6.5, textColor=colors.HexColor("#0F5132"), leading=8)
+    website    = ParagraphStyle("web", parent=styles["Normal"],   fontName=icon_font,          fontSize=8, alignment=TA_CENTER, textColor=colors.HexColor("#186A65"), spaceBefore=2, leading=10)
 
     legal_services = [
-        "Sale Agreement", "Registered Rent Agreement", "Partnership Deed", "Gift Deed",
-        "Release Deed", "Will Deed", "Power of Attorney", "Notice of Intimation (NOI)",
-        "Newspaper Notification", "Income Tax Return (ITR) Filing", "Trust Registration",
-        "Society Registration",
+        ("Sale Agreement", False), ("Registered Rent Agreement", False),
+        ("Partnership Deed", False), ("Gift Deed", False),
+        ("Release Deed", False), ("Will Deed", False),
+        ("Power of Attorney", False), ("Notice of Intimation (NOI)", False),
+        ("Newspaper Notification", False), ("Income Tax Return (ITR) Filing", False),
+        ("Trust Registration", False), ("Society Registration", False),
+        ("\u2713 Home Visit Service Available", True),
     ]
     property_services = [
-        "Sale", "Purchase", "Rent", "Flat", "Shop", "Plot",
-        "Residential & Commercial Property", "Property Documentation Guidance",
-        "Property Valuation", "Loan Assistance & Tie-up", "Legal Verification of Property",
-        "Site Visit & Consultation", "End-to-End Property Support",
-        "<b>Home Visit Service Available</b>",
+        ("Residential & Commercial Property", False),
+        ("Property Documentation Guidance", False),
+        ("Sale", False), ("Purchase", False), ("Rent", False),
+        ("Flat", False), ("Shop", False), ("Plot", False),
+        ("Property Valuation", False),
+        ("Legal Verification of Property", False),
+        ("Site Visit & Consultation", False),
+        ("End-to-End Property Support", False),
+        ("\u2713 Home Visit Service Available", True),
     ]
 
-    def _column(title, phone, items, header_color):
+    def _column(title_icon, title, phone, items, header_color):
         cells = [
-            [Paragraph(title, cat_head)],
-            [Paragraph(f"Contact: {phone}", cat_phone)],
+            [Paragraph(f"{title_icon} {title}", cat_head)],
+            [Paragraph(f"\u260E Contact: {phone}", cat_phone)],
         ]
-        for it in items:
-            cells.append([Paragraph(f"\u2022 {it}", svc_item)])
+        for text, is_bold in items:
+            style = svc_item_bold if is_bold else svc_item
+            prefix = "" if is_bold else "\u2022 "
+            cells.append([Paragraph(f"{prefix}{text}", style)])
         col = Table(cells, colWidths=[63*mm])
         col.setStyle(TableStyle([
             ("BACKGROUND", (0,0), (0,0), colors.HexColor(header_color)),
@@ -1031,8 +1061,8 @@ async def receipt_pdf(item_id: str, user: dict = Depends(get_current_user)):
 
     dir_row = Table(
         [[
-            _column("LEGAL SERVICES", "9209463396", legal_services, "#0A1124"),
-            _column("PROPERTY CONSULTANT", "9833852433", property_services, "#B45309"),
+            _column("\u2696", "LEGAL SERVICES", "9209463396", legal_services, "#0A1124"),
+            _column("\u2302", "PROPERTY CONSULTANT", "9833852433", property_services, "#B45309"),
         ]],
         colWidths=[64*mm, 64*mm],
     )
@@ -1044,7 +1074,7 @@ async def receipt_pdf(item_id: str, user: dict = Depends(get_current_user)):
         ("BOTTOMPADDING", (0,0), (-1,-1), 0),
     ]))
     story.append(dir_row)
-    story.append(Paragraph("Website: www.sconsultancy.in  |  Thank you for choosing " + issuer["name"], website))
+    story.append(Paragraph("\u2318 Website: www.sconsultancy.in  |  Thank you for choosing " + issuer["name"], website))
 
     pdf.build(story)
     buf.seek(0)

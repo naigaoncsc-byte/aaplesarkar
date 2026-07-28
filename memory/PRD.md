@@ -25,6 +25,13 @@
 - **Admin (owner)**: full access, manages staff, permissions, company info.
 - **Staff (operator)**: creates customers/receipts, enters daily status, according to granted permissions.
 
+## Implemented (v7.7 — 2026-02 · Receipt Directory — Icons + Reordered Items)
+- Installed DejaVu Sans (bold) for Unicode symbol rendering. Registered as `IconFont` in the receipt PDF generator with a Helvetica-Bold fallback.
+- LEGAL SERVICES column now shows **⚖ LEGAL SERVICES**, **☎ Contact: 9209463396**, and ends with **✓ Home Visit Service Available** (bold green).
+- PROPERTY CONSULTANT column reordered per user's exact sequence: Residential & Commercial Property → Property Documentation Guidance → Sale → Purchase → Rent → Flat → Shop → Plot → Property Valuation → Legal Verification of Property → Site Visit & Consultation → End-to-End Property Support → ✓ Home Visit Service Available. Header: **⌂ PROPERTY CONSULTANT**, **☎ Contact: 9833852433**. Removed "Loan Assistance & Tie-up".
+- Footer line: **⌘ Website: www.sconsultancy.in | Thank you for choosing …**.
+- Verified via pdfplumber text extraction: all icons (⚖ ⌂ ☎ ✓ ⌘) render correctly.
+
 ## Implemented (v7.6 — 2026-02 · Single-Page Receipt with Services Directory + Office Hours)
 - Rebuilt the customer receipt PDF to fit **everything on one A5 page**: receipt block + Office Hours line ("Mon to Sun, 10:00 AM to 8:00 PM") + two-column services directory + website & thank-you footer.
 - Removed ONLINE SERVICES column per user request.
