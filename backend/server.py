@@ -1304,6 +1304,8 @@ async def create_receipt(body: Receipt, user: dict = Depends(get_current_user)):
 
 @api.put("/receipts/{item_id}")
 async def update_receipt(item_id: str, body: Receipt, user: dict = Depends(get_current_user)):
+    if user.get("role") != "admin" and not user_has_perm(user, "Receipt", "edit"):
+        raise HTTPException(status_code=403, detail="Not permitted to edit receipts")
     """Update a receipt with three safeguards:
     1. Auto-stamp `in_progress_date` / `completed_date` / `delivered_date` on first status transition (IST) — cascades when moving directly to a later status (e.g. Delivered also fills In Progress + Completed if empty).
     2. Once `collector_name` is set, it is locked — only admin/branch may overwrite it.

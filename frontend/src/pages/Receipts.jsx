@@ -338,8 +338,8 @@ export default function Receipts() {
                           title="Mark as Delivered"
                         ><PackageCheck className="h-4 w-4" /></button>
                       )}
-                      <button data-testid="edit-btn" onClick={() => { setEditing(r); setOpen(true); }} className="p-1.5 hover:bg-slate-100 rounded text-[color:var(--brand-teal)]"><Pencil className="h-4 w-4" /></button>
-                      <button data-testid="delete-btn" onClick={() => del(r)} className="p-1.5 hover:bg-red-50 rounded text-red-600"><Trash2 className="h-4 w-4" /></button>
+                      <button data-testid="edit-btn" disabled={!canEdit} onClick={() => { if (!canEdit) return; setEditing(r); setOpen(true); }} className={`p-1.5 rounded ${canEdit ? "hover:bg-slate-100 text-[color:var(--brand-teal)]" : "opacity-40 pointer-events-none cursor-not-allowed text-slate-400"}`} title={canEdit ? "Edit" : "Edit disabled — ask admin for Receipt.edit permission"}><Pencil className="h-4 w-4" /></button>
+                      <button data-testid="delete-btn" disabled={!canDelete} onClick={() => { if (!canDelete) return; del(r); }} className={`p-1.5 rounded ${canDelete ? "hover:bg-red-50 text-red-600" : "opacity-40 pointer-events-none cursor-not-allowed text-slate-400"}`} title={canDelete ? "Delete" : "Delete disabled — ask admin for Receipt.delete permission"}><Trash2 className="h-4 w-4" /></button>
                     </div>
                   </td>
                 </tr>
