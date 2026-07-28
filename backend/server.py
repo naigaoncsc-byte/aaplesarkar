@@ -261,6 +261,9 @@ class Receipt(BaseModel):
     urgent_reason: Optional[str] = ""  # Why the customer flagged this as urgent
     document_pending_cleared: bool = False  # Staff/branch acknowledges the pending doc has been resolved
     reminder_cleared: bool = False  # Staff/branch dismissed this from Pending Reminders widget
+    collector_name: Optional[str] = ""      # Person who collected the service on delivery (locked after save)
+    collector_saved_at: Optional[str] = ""  # ISO timestamp when collector_name was first saved
+    collector_saved_by: Optional[str] = ""  # User who recorded the collector
     operator: Optional[str] = ""      # Worker (does the service)
     supervisor: Optional[str] = ""    # Supervisor (collects & manages)
     branch_id: Optional[str] = ""
@@ -2261,18 +2264,27 @@ async def patch_receipt_status(item_id: str, body: Dict[str, Any], user: dict = 
     status = body.get("status")
     if status not in STATUSES:
         raise HTTPException(400, f"Invalid status. Must be one of {STATUSES}")
-    today = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d")
-    update: Dict[str, Any] = {"status": status}
-    # Stamp the timestamp for the transition (only if not already set — first entry wins)
     doc = await db.receipts.find_one({"id": item_id})
     if not doc:
         raise HTTPException(404, "Receipt not found")
+    # If moving to Delivered, require a collector name (either already saved on doc or supplied now)
+    incoming_collector = (body.get("collector_name") or "").strip()
+    existing_collector = (doc.get("collector_name") or "").strip()
+    if status == "Delivered" and not existing_collector and not incoming_collector:
+        raise HTTPException(400, "Collector name is required before marking as Delivered")
+    today = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d")
+    update: Dict[str, Any] = {"status": status}
     if status == "In Progress" and not doc.get("in_progress_date"):
         update["in_progress_date"] = today
     if status == "Completed" and not doc.get("completed_date"):
         update["completed_date"] = today
     if status == "Delivered" and not doc.get("delivered_date"):
         update["delivered_date"] = today
+    # If a fresh collector was supplied and none was on file yet, save it now (locked)
+    if incoming_collector and not existing_collector:
+        update["collector_name"] = incoming_collector
+        update["collector_saved_at"] = now_iso()
+        update["collector_saved_by"] = user.get("name") or user.get("email")
     await db.receipts.update_one({"id": item_id}, {"$set": update})
     doc = await db.receipts.find_one({"id": item_id})
     return clean_doc(doc)

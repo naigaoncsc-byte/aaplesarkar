@@ -63,6 +63,16 @@
 - Excel export endpoint for every resource
 - Backend tests: 100% pass on all 15+ endpoints; admin-only route protection verified
 
+## Implemented (v16 — 2026-07-28 · Collector Name Lock + In-Progress Auto-Stamp)
+- New receipt field **`collector_name`** — captured during delivery. Once saved, the field is **locked**: only admin/branch can overwrite it. Auto-stamps `collector_saved_at` and `collector_saved_by`.
+- `PATCH /api/receipts/{id}/status` now **requires `collector_name`** when moving to `Delivered` (400 if missing).
+- `PUT /api/receipts/{id}` now also auto-stamps `in_progress_date`, `completed_date`, `delivered_date` on first status transition — so clicking **Start Work** with an App ID reliably populates the In-Progress column on Daily Assigned Service.
+- Daily Assigned Service table has a new **Collector** column:
+  - Empty state → text input + Save button (staff can type, save-locks it).
+  - After save → shows name badge with lock indicator and hover tooltip showing `saved_by` and `saved_at`.
+- Status dropdown → picking "Delivered" without a collector prompts inline for the collector name before submitting.
+- Change Status permission (existing) continues to gate the entire status dropdown — admin uses Role & Permissions to grant/deny per role.
+
 ## Implemented (v15 — 2026-07-28 · Staff Attendance)
 - New **`attendance`** MongoDB collection. Each staff login **auto-inserts a `present` record** for today (idempotent — only if no manual override exists).
 - Admin / branch / anyone with `Attendance.edit` can override:

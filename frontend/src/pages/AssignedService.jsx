@@ -36,6 +36,7 @@ export function AssignedListPage({
   const [loading, setLoading] = useState(false);
   const [appIdEdit, setAppIdEdit] = useState({});
   const [remarkEdit, setRemarkEdit] = useState({});
+  const [collectorEdit, setCollectorEdit] = useState({});
   const [lastSync, setLastSync] = useState(null);
 
   // Persist filters
@@ -119,9 +120,30 @@ export function AssignedListPage({
     } catch (e) { toast.error(formatErr(e?.response?.data?.detail)); }
   };
 
-  // Admin/Branch override — fix mistaken status clicks or reassign to another staff when someone is on leave
+  const saveCollector = async (r) => {
+    const name = (collectorEdit[r.id] || "").trim();
+    if (!name) return toast.error("Enter the collector's name");
+    try {
+      await api.put(`/receipts/${r.id}`, { ...r, collector_name: name });
+      toast.success(`Collector saved for ${formatBill(r.doc_no)} — now locked`);
+      setCollectorEdit((s) => { const n = { ...s }; delete n[r.id]; return n; });
+      await load();
+    } catch (e) { toast.error(formatErr(e?.response?.data?.detail)); }
+  };
+
   const overrideStatus = async (r, newStatus) => {
     if (newStatus === r.status) return;
+    // When moving to Delivered and no collector is saved yet, prompt for it inline
+    if (newStatus === "Delivered" && !r.collector_name) {
+      const name = (window.prompt(`Marking ${formatBill(r.doc_no)} as Delivered.\n\nEnter the name of the person collecting the service:`) || "").trim();
+      if (!name) return toast.error("Collector name is required before Delivered");
+      try {
+        await api.patch(`/receipts/${r.id}/status`, { status: "Delivered", collector_name: name });
+        toast.success(`Delivered — collector saved as ${name}`);
+        await load();
+      } catch (e) { toast.error(formatErr(e?.response?.data?.detail)); }
+      return;
+    }
     try {
       await api.patch(`/receipts/${r.id}/status`, { status: newStatus });
       toast.success(`Status changed to ${newStatus}`);
@@ -251,6 +273,7 @@ export function AssignedListPage({
                 <th className="px-3 py-2 text-left font-semibold" title="Date when work was started (moved to In Progress)">In Progress</th>
                 <th className="px-3 py-2 text-left font-semibold" title="Date when service was marked Completed">Completed</th>
                 <th className="px-3 py-2 text-left font-semibold" title="Date when receipt was Delivered">Delivered</th>
+                <th className="px-3 py-2 text-left font-semibold" title="Person who collected the service on delivery — locked once saved">Collector</th>
                 <th className="px-3 py-2 text-right font-semibold w-52">Action</th>
               </tr>
             </thead>
@@ -357,6 +380,36 @@ export function AssignedListPage({
                   <td className="px-3 py-2 font-mono-num text-xs text-slate-600" data-testid={`in-progress-date-${r.id}`}>{r.in_progress_date || "—"}</td>
                   <td className="px-3 py-2 font-mono-num text-xs text-slate-600" data-testid={`completed-date-${r.id}`}>{r.completed_date || "—"}</td>
                   <td className="px-3 py-2 font-mono-num text-xs text-slate-600" data-testid={`delivered-date-${r.id}`}>{r.delivered_date || "—"}</td>
+                  <td className="px-3 py-2">
+                    {r.collector_name ? (
+                      <div className="flex flex-col" data-testid={`collector-locked-${r.id}`}>
+                        <span className="font-semibold text-slate-800 text-xs inline-flex items-center gap-1">
+                          <ShieldAlert className="h-3 w-3 text-emerald-600" />
+                          {r.collector_name}
+                        </span>
+                        <span className="text-[10px] text-slate-400" title={`Saved by ${r.collector_saved_by || "?"} at ${r.collector_saved_at || ""}`}>Locked</span>
+                      </div>
+                    ) : canChangeStatus ? (
+                      <div className="flex items-center gap-1">
+                        <Input
+                          value={collectorEdit[r.id] ?? ""}
+                          onChange={(e) => setCollectorEdit((s) => ({ ...s, [r.id]: e.target.value }))}
+                          placeholder="Collector name"
+                          className="h-7 text-xs w-32"
+                          data-testid={`collector-input-${r.id}`}
+                        />
+                        <button
+                          onClick={() => saveCollector(r)}
+                          disabled={!(collectorEdit[r.id] || "").trim()}
+                          className="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-[11px] font-semibold"
+                          data-testid={`collector-save-${r.id}`}
+                          title="Save (locked after save)"
+                        >Save</button>
+                      </div>
+                    ) : (
+                      <span className="text-slate-400 text-xs">—</span>
+                    )}
+                  </td>
                   <td className="px-3 py-2 text-right">
                     <div className="inline-flex items-center gap-1.5">
                       {showActionButton && r.status === "Pending" && (
