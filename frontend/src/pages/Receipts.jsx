@@ -63,6 +63,9 @@ function QuickAddDialog({ open, setOpen, title, nameLabel, onSave }) {
 
 export default function Receipts() {
   const { user: currentUser } = useAuth();
+  const isAdmin = currentUser?.role === "admin" || currentUser?.role === "branch";
+  const canEdit   = isAdmin || !!currentUser?.permissions?.["Receipt"]?.edit;
+  const canDelete = isAdmin || !!currentUser?.permissions?.["Receipt"]?.delete;
   const canDeliver = usePermission("Receipt", "deliver");
   const canAdd = usePermission("Receipt", "add");
   const [rows, setRows] = useState([]);
@@ -185,10 +188,6 @@ export default function Receipts() {
       }
       setOpen(false);
       await load();
-      // Prompt to download PDF right after save
-      if (savedRow?.id && window.confirm("Download the receipt PDF now?")) {
-        downloadPdf(savedRow);
-      }
     } catch (err) { toast.error(formatErr(err?.response?.data?.detail)); }
   };
 

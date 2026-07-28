@@ -256,6 +256,9 @@ class Receipt(BaseModel):
     remark_3: Optional[str] = ""
     remark: Optional[str] = ""    # legacy
     status: Optional[str] = "Pending"  # Pending | In Progress | Completed | Delivered
+    in_progress_date: Optional[str] = ""  # ISO date stamped on first transition to In Progress
+    completed_date: Optional[str] = ""    # ISO date stamped on first transition to Completed
+    delivered_date: Optional[str] = ""    # ISO date stamped on first transition to Delivered
     active: bool = True
     is_urgent: bool = False       # Marks receipts the customer wants done on priority
     urgent_reason: Optional[str] = ""  # Why the customer flagged this as urgent
@@ -1257,15 +1260,69 @@ async def create_receipt(body: Receipt, user: dict = Depends(get_current_user)):
         body.doc_no = await _next_doc_no()
     if not body.operator:
         body.operator = user.get("name") or user.get("email")
-    # If branch user, force branch_id to their own
     if user.get("role") == "branch":
         body.branch_id = user["id"]
         body.branch_name = user.get("name") or ""
+    # Auto-cascade progress dates when created directly at a later status
+    # (e.g. immediate walk-in delivery — In Progress + Completed + Delivered all stamped)
+    today = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d")
+    stamp_date = body.doc_date or today
+    if body.status == "Delivered":
+        if not body.in_progress_date: body.in_progress_date = stamp_date
+        if not body.completed_date:   body.completed_date = stamp_date
+        if not body.delivered_date:   body.delivered_date = stamp_date
+    elif body.status == "Completed":
+        if not body.in_progress_date: body.in_progress_date = stamp_date
+        if not body.completed_date:   body.completed_date = stamp_date
+    elif body.status == "In Progress":
+        if not body.in_progress_date: body.in_progress_date = stamp_date
+    # First-save collector name stamp
+    if (body.collector_name or "").strip() and not body.collector_saved_at:
+        body.collector_saved_at = now_iso()
+        body.collector_saved_by = user.get("name") or user.get("email")
     return await insert_col("receipts", body)
 
 @api.put("/receipts/{item_id}")
 async def update_receipt(item_id: str, body: Receipt, user: dict = Depends(get_current_user)):
-    return await update_col("receipts", item_id, body.model_dump(exclude={"id"}))
+    """Update a receipt with three safeguards:
+    1. Auto-stamp `in_progress_date` / `completed_date` / `delivered_date` on first status transition (IST) — cascades when moving directly to a later status (e.g. Delivered also fills In Progress + Completed if empty).
+    2. Once `collector_name` is set, it is locked — only admin/branch may overwrite it.
+    3. `collector_saved_at` / `collector_saved_by` stamped on first save."""
+    existing = await db.receipts.find_one({"id": item_id})
+    if not existing:
+        raise HTTPException(404, "Receipt not found")
+    data = body.model_dump(exclude={"id"})
+    today = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d")
+    now = now_iso()
+    new_status = data.get("status")
+    stamp_date = data.get("doc_date") or today
+    if new_status == "Delivered":
+        if not existing.get("in_progress_date"): data["in_progress_date"] = stamp_date
+        if not existing.get("completed_date"):   data["completed_date"]   = stamp_date
+        if not existing.get("delivered_date"):   data["delivered_date"]   = stamp_date
+    elif new_status == "Completed":
+        if not existing.get("in_progress_date"): data["in_progress_date"] = stamp_date
+        if not existing.get("completed_date"):   data["completed_date"]   = stamp_date
+    elif new_status == "In Progress" and not existing.get("in_progress_date"):
+        data["in_progress_date"] = stamp_date
+    for f in ("in_progress_date", "completed_date", "delivered_date"):
+        if existing.get(f) and not data.get(f):
+            data[f] = existing[f]
+    # Collector-name lock — once saved, non-admin/branch cannot overwrite
+    existing_collector = (existing.get("collector_name") or "").strip()
+    incoming_collector = (data.get("collector_name") or "").strip()
+    is_admin_role = user.get("role") in ("admin", "branch")
+    if existing_collector and existing_collector != incoming_collector and not is_admin_role:
+        data["collector_name"] = existing_collector
+        data["collector_saved_at"] = existing.get("collector_saved_at") or ""
+        data["collector_saved_by"] = existing.get("collector_saved_by") or ""
+    elif incoming_collector and not existing_collector:
+        data["collector_saved_at"] = now
+        data["collector_saved_by"] = user.get("name") or user.get("email")
+    elif existing_collector and incoming_collector == existing_collector:
+        data["collector_saved_at"] = existing.get("collector_saved_at") or ""
+        data["collector_saved_by"] = existing.get("collector_saved_by") or ""
+    return await update_col("receipts", item_id, data)
 
 @api.delete("/receipts/{item_id}")
 async def delete_receipt(item_id: str, user: dict = Depends(get_current_user)):

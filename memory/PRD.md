@@ -63,6 +63,11 @@
 - Excel export endpoint for every resource
 - Backend tests: 100% pass on all 15+ endpoints; admin-only route protection verified
 
+## Implemented (v17 — 2026-07-28 · Direct-Delivered Cascade + No Auto-PDF + Edit/Delete gating)
+- **Service/Receipt "direct-Delivered" cascade**: when a receipt is created (POST) or updated (PUT) with `status=Delivered`, backend now auto-fills `in_progress_date` + `completed_date` + `delivered_date` = `doc_date` (or today) — so walk-in immediate deliveries reflect correctly on Daily Assigned Service. Same cascade for direct `Completed` (fills In Progress + Completed).
+- **Removed auto-download PDF prompt** after saving a Service/Receipt (Receipts.jsx). PDF is still available on demand via the row's Download icon.
+- **Role-permission gated Edit / Delete** on Receipts list — buttons now grey-out & tooltip explain when the current user lacks `Receipt.edit` or `Receipt.delete`. Admin/branch bypass. Admin controls this via **Role Permissions** matrix.
+
 ## Implemented (v16 — 2026-07-28 · Collector Name Lock + In-Progress Auto-Stamp)
 - New receipt field **`collector_name`** — captured during delivery. Once saved, the field is **locked**: only admin/branch can overwrite it. Auto-stamps `collector_saved_at` and `collector_saved_by`.
 - `PATCH /api/receipts/{id}/status` now **requires `collector_name`** when moving to `Delivered` (400 if missing).
