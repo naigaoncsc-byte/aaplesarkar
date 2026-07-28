@@ -258,6 +258,7 @@ class Receipt(BaseModel):
     active: bool = True
     is_urgent: bool = False       # Marks receipts the customer wants done on priority
     urgent_reason: Optional[str] = ""  # Why the customer flagged this as urgent
+    document_pending_cleared: bool = False  # Staff/branch acknowledges the pending doc has been resolved
     operator: Optional[str] = ""      # Worker (does the service)
     supervisor: Optional[str] = ""    # Supervisor (collects & manages)
     branch_id: Optional[str] = ""
@@ -1475,6 +1476,7 @@ async def document_pending(user: dict = Depends(get_current_user)):
         "remark_1": {"$nin": [None, ""]},
         "status": {"$in": ["Pending", "In Progress"]},
         "type": {"$ne": "Receipt"},
+        "document_pending_cleared": {"$ne": True},
     }
     query = branch_scope_query(user, query)
     docs = await db.receipts.find(query).sort("doc_date", -1).to_list(500)
@@ -1498,6 +1500,19 @@ async def document_pending(user: dict = Depends(get_current_user)):
             "balance": float(d.get("balance") or 0),
         })
     return {"count": len(items), "items": items}
+
+@api.patch("/receipts/{item_id}/document-pending/clear")
+async def clear_document_pending(item_id: str, body: Dict[str, Any] = None, user: dict = Depends(get_current_user)):
+    """Staff/branch/admin acknowledges the pending document has been resolved —
+    the item is removed from the Document Pending dashboard widget.
+    Setting `cleared=false` un-clears (item reappears)."""
+    if user.get("role") not in ("admin", "branch", "manager") and not user_has_perm(user, "Receipt", "edit"):
+        raise HTTPException(status_code=403, detail="Not permitted")
+    cleared = True if not body else bool(body.get("cleared", True))
+    r = await db.receipts.update_one({"id": item_id}, {"$set": {"document_pending_cleared": cleared}})
+    if r.matched_count == 0:
+        raise HTTPException(404, "Receipt not found")
+    return {"ok": True, "cleared": cleared}
 
 @api.get("/dashboard/pending-reminders")
 async def pending_reminders(

@@ -216,6 +216,7 @@ export default function Dashboard() {
         <DocumentPendingDialog
           open={docPendingOpen}
           onOpenChange={setDocPendingOpen}
+          onCountChange={setDocPendingCount}
         />
       )}
       {canSeeReminders && (

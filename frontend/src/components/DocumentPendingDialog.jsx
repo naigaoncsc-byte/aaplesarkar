@@ -1,22 +1,25 @@
 import { useEffect, useState, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { FileWarning, MessageCircle, PhoneCall, CheckCircle2 } from "lucide-react";
+import { FileWarning, MessageCircle, PhoneCall, CheckCircle2, X } from "lucide-react";
 import api from "@/lib/api";
 import { formatBill } from "@/lib/format";
+import { toast } from "sonner";
 
-export default function DocumentPendingDialog({ open, onOpenChange }) {
+export default function DocumentPendingDialog({ open, onOpenChange, onCountChange }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [clearing, setClearing] = useState({});
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const { data } = await api.get("/dashboard/document-pending");
       setItems(data?.items || []);
+      if (onCountChange) onCountChange(data?.count || 0);
     } catch { setItems([]); }
     finally { setLoading(false); }
-  }, []);
+  }, [onCountChange]);
 
   useEffect(() => { if (open) load(); }, [open, load]);
 
@@ -28,10 +31,29 @@ export default function DocumentPendingDialog({ open, onOpenChange }) {
     window.open(`https://wa.me/${phone}?text=${msg}`, "_blank");
   };
 
+  const clearRow = async (row) => {
+    if (!window.confirm(`Clear document-pending flag for ${formatBill(row.doc_no)}?\n\nThis will remove it from the Document Pending widget. Reason recorded on the receipt stays intact.`)) return;
+    setClearing((c) => ({ ...c, [row.id]: true }));
+    try {
+      await api.patch(`/receipts/${row.id}/document-pending/clear`, { cleared: true });
+      toast.success(`Cleared ${formatBill(row.doc_no)} — no longer shown as pending`);
+      // Optimistic remove
+      setItems((it) => {
+        const next = it.filter((x) => x.id !== row.id);
+        if (onCountChange) onCountChange(next.length);
+        return next;
+      });
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || "Could not clear");
+    } finally {
+      setClearing((c) => ({ ...c, [row.id]: false }));
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="bg-white max-w-6xl max-h-[85vh] overflow-hidden flex flex-col p-0"
+        className="bg-white max-w-6xl w-[calc(100vw-1.5rem)] sm:w-full max-h-[85vh] overflow-hidden flex flex-col p-0"
         data-testid="document-pending-dialog"
       >
         <DialogHeader className="px-6 pt-6 pb-4 border-b border-red-200 bg-gradient-to-r from-red-50 to-white">
@@ -41,7 +63,7 @@ export default function DocumentPendingDialog({ open, onOpenChange }) {
           </DialogTitle>
           <DialogDescription className="text-slate-600">
             {items.length > 0
-              ? `${items.length} service${items.length > 1 ? "s" : ""} flagged by operator with a pending reason.`
+              ? `${items.length} service${items.length > 1 ? "s" : ""} flagged by operator with a pending reason. Items stay here until an admin, branch or manager clicks "Clear".`
               : loading
               ? "Loading…"
               : "No document-pending items. Nothing on hold."}
@@ -99,6 +121,15 @@ export default function DocumentPendingDialog({ open, onOpenChange }) {
                             </button>
                           </>
                         )}
+                        <button
+                          onClick={() => clearRow(r)}
+                          disabled={!!clearing[r.id]}
+                          className="ml-1 inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold disabled:opacity-60"
+                          data-testid={`doc-pending-clear-${r.id}`}
+                          title="Clear — remove from Document Pending dashboard"
+                        >
+                          <X className="h-3.5 w-3.5" /> {clearing[r.id] ? "Clearing…" : "Clear"}
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -110,7 +141,7 @@ export default function DocumentPendingDialog({ open, onOpenChange }) {
 
         <div className="px-6 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
           <div className="text-[11px] text-slate-500">
-            Items appear here after an operator saves a Remark on the Daily Assigned Service page.
+            Items stay listed here until Cleared. Only admin, branch or manager can Clear.
           </div>
           <Button onClick={() => onOpenChange(false)} className="h-8 bg-[#2E77E6] hover:bg-[#2361C4] text-white text-xs font-semibold" data-testid="document-pending-close-btn">
             Close

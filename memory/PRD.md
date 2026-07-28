@@ -63,6 +63,12 @@
 - Excel export endpoint for every resource
 - Backend tests: 100% pass on all 15+ endpoints; admin-only route protection verified
 
+## Implemented (v13 — 2026-07-26 · Clear Document Pending)
+- New `document_pending_cleared` boolean on receipts. Document Pending widget on Dashboard now hides items where `document_pending_cleared=true`.
+- New `PATCH /api/receipts/{id}/document-pending/clear {cleared: bool}` — admin / branch / manager (or anyone with `Receipt.edit`) can dismiss an item; setting `cleared: false` restores it.
+- DocumentPendingDialog gets a per-row **Clear** button (with confirmation prompt), optimistic UI removal, and dashboard count refresh via `onCountChange`.
+- Urgent Work already had per-row Clear Urgent (unchanged) — persists on dashboard until cleared or status → Delivered.
+
 ## Implemented (v12 — 2026-07-26 · Progress dates + Search)
 - New receipt fields **`in_progress_date`**, **`completed_date`**, **`delivered_date`** — stamped (IST) on first status transition, preserved on subsequent changes. Populated by `PATCH /api/receipts/{id}/status`.
 - Daily Assigned Service and Daily Login Service tables show three new columns: **In Progress**, **Completed**, **Delivered** — right after Status, before the Action buttons.
