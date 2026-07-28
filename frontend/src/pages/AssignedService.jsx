@@ -17,10 +17,11 @@ export function AssignedListPage({
   endpoint, testid, title, subtitle, emptyLabel, showActionButton,
 }) {
   const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const isPrivileged = user?.role === "admin" || user?.role === "branch";
-  const canChangeOperator = isPrivileged || !!user?.permissions?.["Change Assigned Operator"]?.view;
-  const canChangeStatus   = isPrivileged || !!user?.permissions?.["Change Status"]?.view;
-  const canFlagUrgent     = isPrivileged || user?.role === "manager" || !!user?.permissions?.["Urgent Work"]?.edit;
+  const canChangeOperator = isAdmin || !!user?.permissions?.["Change Assigned Operator"]?.view;
+  const canChangeStatus   = isAdmin || !!user?.permissions?.["Change Status"]?.view;
+  const canFlagUrgent     = isAdmin || !!user?.permissions?.["Urgent Work"]?.edit;
   const [urgentDlg, setUrgentDlg] = useState({ open: false, row: null });
   const storageKey = `crm:assigned:${user?.id || "anon"}:${endpoint}`;
   const savedRaw = typeof window !== "undefined" ? localStorage.getItem(storageKey) : null;

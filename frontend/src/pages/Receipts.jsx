@@ -63,7 +63,7 @@ function QuickAddDialog({ open, setOpen, title, nameLabel, onSave }) {
 
 export default function Receipts() {
   const { user: currentUser } = useAuth();
-  const isAdmin = currentUser?.role === "admin" || currentUser?.role === "branch";
+  const isAdmin = currentUser?.role === "admin";
   const canEdit   = isAdmin || !!currentUser?.permissions?.["Receipt"]?.edit;
   const canDelete = isAdmin || !!currentUser?.permissions?.["Receipt"]?.delete;
   const canDeliver = usePermission("Receipt", "deliver");

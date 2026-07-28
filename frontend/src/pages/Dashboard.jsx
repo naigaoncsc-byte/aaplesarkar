@@ -48,10 +48,10 @@ export default function Dashboard() {
   const [urgentDlg, setUrgentDlg] = useState({ open: false, row: null });
   const canSeeReminders = ["admin", "branch", "manager"].includes(currentUser?.role);
   const canFlagUrgent   =
-    ["admin", "branch", "manager"].includes(currentUser?.role) ||
+    currentUser?.role === "admin" ||
     !!currentUser?.permissions?.["Urgent Work"]?.edit;
   const canSeeAging =
-    ["admin", "branch"].includes(currentUser?.role) ||
+    currentUser?.role === "admin" ||
     !!currentUser?.permissions?.["Collection Health"]?.view;
 
   const load = async () => {

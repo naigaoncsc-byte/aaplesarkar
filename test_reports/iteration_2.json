@@ -1,0 +1,39 @@
+{
+  "summary": "Frontend permission-bypass regression pass. Created a fresh BRANCH user (testbranchperm@shreesamarth.com / Branch@123) via POST /api/branches — server seeded every module with all-false permissions. Seeded one Service receipt scoped to that branch so Edit/Delete buttons would render. Then Playwright-verified: (a) Dashboard Collection Health / Aging Buckets widget is HIDDEN for branch user — FIXED. (b) Receipts Edit/Delete buttons remain FULLY ACTIVE (disabled attribute is null, no opacity/pointer-events change, no tooltip) for the branch user — NOT FIXED. Admin regression PASSES: Collection Health widget renders on Dashboard, 19/19 edit-btn and 19/19 delete-btn on Receipts are enabled. Cleaned up seeded receipt + branch after test.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "Receipts.jsx row actions (Edit / Delete pencil & trash icons)",
+        "issue": "BUG-1 NOT FIXED. Lines 341-342 render `<button data-testid=\"edit-btn\" onClick=...>` and `<button data-testid=\"delete-btn\" onClick=...>` with NO `disabled={!canEdit}` / `disabled={!canDelete}` attribute and NO conditional styling (opacity-40 / pointer-events-none) and NO `title` tooltip. Consequently a BRANCH user whose permissions.Receipt.edit=false and permissions.Receipt.delete=false still sees fully clickable Edit and Delete buttons. Verified live: branch user has 1 edit-btn / 1 delete-btn on /app/receipts, both with disabled=None. The `canEdit`/`canDelete` variables are computed at lines 67-68 but never wired to the buttons. Contrast with review request which claimed 'Line ~640-641: Edit button... are disabled={!canEdit}' — that gating is missing from the actual JSX.",
+        "selector": "[data-testid=\"edit-btn\"], [data-testid=\"delete-btn\"]",
+        "priority": "HIGH"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "In /app/frontend/src/pages/Receipts.jsx around lines 341-342, wire canEdit/canDelete to the row action buttons. Suggested change: `<button data-testid=\"edit-btn\" disabled={!canEdit} title={canEdit ? 'Edit' : 'Ask admin for Receipt.edit permission'} onClick={() => { if(!canEdit) return; setEditing(r); setOpen(true); }} className={`p-1.5 rounded text-[color:var(--brand-teal)] ${canEdit ? 'hover:bg-slate-100' : 'opacity-40 pointer-events-none cursor-not-allowed'}`}>` and identical treatment for delete-btn with canDelete + `title='Ask admin for Receipt.delete permission'`. Also short-circuit del(r) if !canDelete as defence-in-depth.",
+    "Also audit AssignedService.jsx canChangeOperator / canChangeStatus / canFlagUrgent — the review claims those were fixed but was not part of this pass; recommend a follow-up permission audit for every row-level action button across the app.",
+    "Consider adding a shared <PermGuardedButton perm=\"Receipt.edit\"> wrapper to prevent this class of miss in future."
+  ],
+  "critical_code_review_comments": [
+    "The bug is that the `canEdit`/`canDelete` computed booleans at lines 67-68 of Receipts.jsx are dead code — they are never referenced in the JSX for the action buttons. This is a copy-paste-style regression: the gating logic was added but the JSX consumer was not updated.",
+    "server.py is now 2992 lines (was 1936 in iteration_1). Well past the 700-line hard limit — split urgently into auth / receipts / exports / permissions / dashboard modules.",
+    "Row-level onClick handlers (del, edit) do not defensively re-check permission. Even after fixing the disabled attribute, a malicious user can call the same actions from devtools. Recommend server-side enforcement via user_has_perm() on the /api/receipts/{id} PUT and DELETE routes.",
+    "Notice popup ([role=dialog]) auto-mounts on every branch page load and can intercept clicks — creates false positive when detecting whether the receipt edit dialog opened. If popup is intended to appear only once per session, persist the dismissal properly."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "not tested (frontend-only pass)", "frontend": "50% (1 of 2 bugs fixed; admin regression 100%)"},
+  "test_credentials": "Admin: digital2csc@gmail.com / laptopM@459. TEST BRANCH user created and DELETED post-test: testbranchperm@shreesamarth.com / Branch@123 (branch id e2b3857d-a93d-4f9f-9190-6ce559def894 — no longer exists).",
+  "seed_data_creation": "Created one Service receipt (doc_no=TEST_PERM_001, id=b3ce6e0d-e268-49e4-adf0-b7b49e73cc9a) scoped to the TEST BRANCH so Edit/Delete buttons would render. Deleted after test via DELETE /api/receipts/{id}. Branch also deleted via DELETE /api/branches/{id}. DB is clean.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Verified Dashboard fix (Collection Health widget correctly hidden for branch users with Collection Health.view=false). Verified admin regression 100% intact. Only remaining work: after main agent adds `disabled={!canEdit}`/`disabled={!canDelete}` (plus visual & onClick guards) on Receipts.jsx lines 341-342, re-create the test branch, seed a receipt, and confirm buttons are visually disabled and clicking them does NOT open the edit dialog / delete confirm. Same recipe as before (see seed_data_creation and test_credentials).",
+  "rca of the issue": "RCA for BUG-1: `canEdit` and `canDelete` were correctly defined on lines 67-68 of /app/frontend/src/pages/Receipts.jsx, but the JSX render for the row action buttons at lines 341-342 was never updated to consume those flags. The buttons therefore render identically for every role. Reproduction: (1) POST /api/branches to create a branch with default permissions ({} all false). (2) POST /api/receipts with branch_id=<that branch> so at least one row renders. (3) Login as the branch user, navigate to /app/receipts. (4) Inspect [data-testid=edit-btn] — attribute `disabled` is null and there is no opacity/pointer-events change. (5) Click succeeds. Mitigation: add `disabled={!canEdit}` and conditional className/title to both buttons, plus a guard in the onClick handler."
+}
