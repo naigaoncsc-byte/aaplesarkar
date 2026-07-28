@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RefreshCw, FileSpreadsheet, FileText, ClipboardCheck, ClipboardList, PackageCheck, PlayCircle, Users2 } from "lucide-react";
+import Pagination, { usePagination } from "@/components/Pagination";
 
 const RANGES = ["Today", "Yesterday", "Last 7 Days", "Last 30 Days", "Last 90 Days", "This Month", "Custom"];
 
@@ -36,6 +37,8 @@ export default function StaffReport() {
   const [rows, setRows] = useState([]);
   const [totals, setTotals] = useState({ total: 0, pending: 0, in_progress: 0, completed: 0, delivered: 0 });
   const [loading, setLoading] = useState(false);
+  const paginationKey = `${rng}|${dateFrom}|${dateTo}|${branchId}`;
+  const { page, setPage, pageRows, totalPages, total } = usePagination(rows, 50, paginationKey);
 
   useEffect(() => {
     const d = rangeToDates(rng);
@@ -166,7 +169,7 @@ export default function StaffReport() {
             <tbody className="divide-y divide-slate-100">
               {rows.length === 0 ? (
                 <tr><td colSpan={7} className="px-3 py-10 text-center text-slate-400">No staff activity in the selected range.</td></tr>
-              ) : rows.map((r, i) => {
+              ) : pageRows.map((r, i) => {
                 const showStaff = r.staff_name !== lastStaff;
                 lastStaff = r.staff_name;
                 return (
@@ -196,6 +199,7 @@ export default function StaffReport() {
             )}
           </table>
         </div>
+        <Pagination page={page} setPage={setPage} totalPages={totalPages} total={total} testid="staff-report-pagination" />
       </div>
     </div>
   );

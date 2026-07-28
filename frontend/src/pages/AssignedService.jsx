@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { RefreshCw, Play, PackageCheck, ShieldAlert, AlarmClock, Search as SearchIcon, X } from "lucide-react";
 import { formatBill } from "@/lib/format";
 import UrgentReasonDialog from "@/components/UrgentReasonDialog";
+import Pagination, { usePagination } from "@/components/Pagination";
 
 const RANGES = ["Today", "Yesterday", "Last 7 Days", "Last 30 Days", "Custom"];
 
@@ -39,6 +40,8 @@ export function AssignedListPage({
   const [remarkEdit, setRemarkEdit] = useState({});
   const [collectorEdit, setCollectorEdit] = useState({});
   const [lastSync, setLastSync] = useState(null);
+  const paginationKey = `${rng}|${dateFrom}|${dateTo}|${operator}|${q}`;
+  const { page, setPage, pageRows, totalPages, total } = usePagination(rows, 50, paginationKey);
 
   // Persist filters
   useEffect(() => {
@@ -279,9 +282,9 @@ export function AssignedListPage({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {rows.map((r, i) => (
+              {pageRows.map((r, i) => (
                 <tr key={r.id} data-testid="assigned-row" className={r.is_urgent ? "bg-red-50 border-l-4 border-l-red-500" : ""}>
-                  <td className="px-3 py-2 text-slate-500 font-mono-num">{i + 1}</td>
+                  <td className="px-3 py-2 text-slate-500 font-mono-num">{(page - 1) * 50 + i + 1}</td>
                   <td className="px-2 py-2 text-center">
                     {canFlagUrgent ? (
                       <button
@@ -451,6 +454,7 @@ export function AssignedListPage({
             <div className="py-10 text-center text-slate-400 text-sm">{emptyLabel}</div>
           )}
         </div>
+        <Pagination page={page} setPage={setPage} totalPages={totalPages} total={total} testid={`${testid}-pagination`} />
       </div>
       <UrgentReasonDialog
         open={urgentDlg.open}

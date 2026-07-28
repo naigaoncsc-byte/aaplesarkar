@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RefreshCw, Wrench, IndianRupee, Wallet, Receipt as ReceiptIcon, Layers, Store } from "lucide-react";
 import { formatBill } from "@/lib/format";
+import Pagination, { usePagination } from "@/components/Pagination";
 
 const RANGES = ["Today", "Yesterday", "Last 7 Days", "Last 30 Days", "Last 90 Days", "This Month", "Custom"];
 
@@ -154,6 +155,7 @@ export default function DailyStatus() {
 }
 
 function DetailsTable({ title, rows, columns, renderRow, testid }) {
+  const { page, setPage, pageRows, totalPages, total } = usePagination(rows, 50, "");
   return (
     <div className="bg-white border border-slate-200 rounded-md" data-testid={testid}>
       <div className="px-4 py-2.5 border-b-2 border-[color:var(--brand-teal)] bg-slate-50">
@@ -169,11 +171,12 @@ function DetailsTable({ title, rows, columns, renderRow, testid }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {rows.map((r, i) => (<tr key={r.id || i}>{renderRow(r, i)}</tr>))}
+            {pageRows.map((r, i) => (<tr key={r.id || i}>{renderRow(r, (page - 1) * 50 + i)}</tr>))}
           </tbody>
         </table>
         {rows.length === 0 && <div className="text-center py-8 text-slate-400 text-xs">No entries</div>}
       </div>
+      <Pagination page={page} setPage={setPage} totalPages={totalPages} total={total} testid={`${testid}-pagination`} />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { EmptyState, downloadExport } from "@/components/PageToolbar";
 import { RefreshCw, FileSpreadsheet, FileText, Store, Wallet } from "lucide-react";
 import api2 from "@/lib/api";
 import { formatBill } from "@/lib/format";
+import Pagination, { usePagination } from "@/components/Pagination";
 
 const RANGES = ["Today", "Yesterday", "Last 7 Days", "Last 30 Days", "Last 90 Days", "This Month", "Custom"];
 
@@ -46,6 +47,9 @@ export default function MISReport() {
 
   // Balance view is active if user selects "Balance" subtype OR ticks the checkbox
   const isBalanceView = subtype === "balance" || balanceOnly;
+
+  const paginationKey = `${type}|${subtype}|${rng}|${dateFrom}|${dateTo}|${branchId}|${isBalanceView}`;
+  const { page, setPage, pageRows, totalPages, total } = usePagination(rows, 50, paginationKey);
 
   // When user picks a preset range, auto-sync the date pickers so they match
   useEffect(() => {
@@ -203,7 +207,7 @@ export default function MISReport() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {rows.map((r) => (
+                {pageRows.map((r) => (
                   <tr key={r.id} data-testid="mis-balance-row">
                     <td className="px-3 py-2 font-semibold">{r.customer_name}</td>
                     <td className="px-3 py-2 font-mono-num text-slate-600">{r.mobile}</td>
@@ -245,7 +249,7 @@ export default function MISReport() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {rows.map((r) => (
+              {pageRows.map((r) => (
                 <tr key={r.id}>
                   <td className="px-3 py-2 text-[color:var(--brand-teal)] font-semibold">{r.type}</td>
                   <td className="px-3 py-2 font-mono-num">{formatBill(r.doc_no)}</td>
@@ -278,6 +282,7 @@ export default function MISReport() {
           )}
           {rows.length === 0 && <EmptyState label="No entries in selected range" />}
         </div>
+        <Pagination page={page} setPage={setPage} totalPages={totalPages} total={total} testid="mis-pagination" />
       </div>
     </div>
   );

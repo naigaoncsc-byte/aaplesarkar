@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import MobileInput, { isValidMobile } from "@/components/MobileInput";
 import { formatBill } from "@/lib/format";
+import Pagination, { usePagination } from "@/components/Pagination";
 
 function QuickAddDialog({ open, setOpen, title, nameLabel, onSave }) {
   const [name, setName] = useState("");
@@ -79,6 +80,7 @@ export default function Receipts() {
   const [ptypes, setPtypes] = useState([]);
   const [users, setUsers] = useState([]);
   const [branches, setBranches] = useState([]);
+  const { page, setPage, pageRows, totalPages, total } = usePagination(rows, 50, q);
 
   const load = async () => {
     const [r, c, a, s, p, u, b] = await Promise.all([
@@ -290,7 +292,7 @@ export default function Receipts() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {rows.map((r) => (
+              {pageRows.map((r) => (
                 <tr key={r.id}>
                   <td className="px-3 py-2">
                     <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
@@ -348,6 +350,7 @@ export default function Receipts() {
           </table>
           {rows.length === 0 && <EmptyState label="No records yet" />}
         </div>
+        <Pagination page={page} setPage={setPage} totalPages={totalPages} total={total} testid="receipts-pagination" />
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>

@@ -6,6 +6,7 @@ import { PageToolbar, EmptyState, StatusPill } from "@/components/PageToolbar";
 import CrudDialog from "@/components/CrudDialog";
 import ImportButton from "@/components/ImportButton";
 import { usePermission } from "@/lib/permissions";
+import Pagination, { usePagination } from "@/components/Pagination";
 
 export function makeResourcePage({ resource, testid, title, columns, fields, exportName, importable, permissionModule }) {
   return function ResourcePage() {
@@ -14,6 +15,7 @@ export function makeResourcePage({ resource, testid, title, columns, fields, exp
     const [q, setQ] = useState("");
     const [open, setOpen] = useState(false);
     const [editing, setEditing] = useState(null);
+    const { page, setPage, pageRows, totalPages, total } = usePagination(rows, 50, q);
 
     const load = async () => {
       const { data } = await api.get(`/${resource}`, { params: q ? { q } : {} });
@@ -65,9 +67,9 @@ export function makeResourcePage({ resource, testid, title, columns, fields, exp
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {rows.map((r, i) => (
+                {pageRows.map((r, i) => (
                   <tr key={r.id}>
-                    <td className="px-3 py-2 text-slate-500 font-mono-num">{i + 1}</td>
+                    <td className="px-3 py-2 text-slate-500 font-mono-num">{(page - 1) * 50 + i + 1}</td>
                     {columns.map((c) => (
                       <td key={c.key} className={`px-3 py-2 ${c.mono ? "font-mono-num" : ""} ${c.className || ""}`}>
                         {c.render ? c.render(r) : (c.key === "active" ? <StatusPill active={r.active !== false} /> : (r[c.key] ?? ""))}
@@ -85,6 +87,7 @@ export function makeResourcePage({ resource, testid, title, columns, fields, exp
             </table>
             {rows.length === 0 && <EmptyState />}
           </div>
+          <Pagination page={page} setPage={setPage} totalPages={totalPages} total={total} testid={`${testid}-pagination`} />
         </div>
         <CrudDialog open={open} setOpen={setOpen} title={editing ? `Edit ${title}` : `New ${title}`} fields={fields} value={editing} onSave={save} />
       </div>

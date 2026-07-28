@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RefreshCw, FileSpreadsheet, FileText, ClipboardCheck, ClipboardList, PackageCheck, PlayCircle, Briefcase } from "lucide-react";
+import Pagination, { usePagination } from "@/components/Pagination";
 
 const RANGES = ["Today", "Yesterday", "Last 7 Days", "Last 30 Days", "Last 90 Days", "This Month", "Custom"];
 
@@ -37,6 +38,8 @@ export default function ServiceReport() {
   const [rows, setRows] = useState([]);
   const [totals, setTotals] = useState({ total: 0, pending: 0, in_progress: 0, completed: 0, delivered: 0 });
   const [loading, setLoading] = useState(false);
+  const paginationKey = `${rng}|${dateFrom}|${dateTo}|${branchId}`;
+  const { page, setPage, pageRows, totalPages, total } = usePagination(rows, 50, paginationKey);
 
   useEffect(() => {
     const d = rangeToDates(rng);
@@ -164,7 +167,7 @@ export default function ServiceReport() {
             <tbody className="divide-y divide-slate-100">
               {rows.length === 0 ? (
                 <tr><td colSpan={7} className="px-3 py-10 text-center text-slate-400">No service activity in the selected range.</td></tr>
-              ) : rows.map((r, i) => (
+              ) : pageRows.map((r, i) => (
                 <tr key={r.branch_name + "|" + r.service_name + i}>
                   <td className="px-3 py-2 text-slate-600">{r.branch_name}</td>
                   <td className="px-3 py-2 font-semibold text-slate-800">{r.service_name}</td>
@@ -190,6 +193,7 @@ export default function ServiceReport() {
             )}
           </table>
         </div>
+        <Pagination page={page} setPage={setPage} totalPages={totalPages} total={total} testid="service-report-pagination" />
       </div>
     </div>
   );

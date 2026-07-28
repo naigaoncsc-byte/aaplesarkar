@@ -25,6 +25,11 @@
 - **Admin (owner)**: full access, manages staff, permissions, company info.
 - **Staff (operator)**: creates customers/receipts, enters daily status, according to granted permissions.
 
+## Implemented (v7.2 — 2026-02 · Pagination — 50 per page)
+- Added a reusable `<Pagination>` component + `usePagination` hook (`/app/frontend/src/components/Pagination.jsx`). Client-side, 50 records per page, page numbers `1, 2, 3, … N` with First / Prev / Next / Last buttons and a compact ellipsis for large sets. Auto-resets to page 1 whenever the search / filter key changes.
+- Wired into every list page requested: **Customers, Agents, Services, Receipts, Daily Assigned Service, Daily Login Service, MIS Report (both normal + Balance views), Service Report, Staff Report, Daily Status (Service Details + Receipt Details)**. Also propagates through the shared `makeResourcePage` factory used by Branches / Payment Types.
+- Downloads (Excel / PDF) unchanged — they continue to hit the export endpoints with the full filter set, so the entire filtered dataset is exported (not just the visible page). Filter/search/date changes still apply first, then pagination slices the result.
+
 ## Implemented (v7.1 — 2026-02 · Notice Popup on Every Login)
 - Fixed bug where the Important Notice popup only appeared once per browser session. Now, on every fresh login (login() clears `notice_dismissed_*` keys from sessionStorage), the popup re-appears while `active=true`. Dismissal key also includes `updated_at`, so if admin edits or re-activates the notice, the popup re-triggers even mid-session. Admin users still don't see their own notice.
 

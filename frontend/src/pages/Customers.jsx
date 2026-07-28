@@ -6,6 +6,7 @@ import { PageToolbar, EmptyState, StatusPill } from "@/components/PageToolbar";
 import CrudDialog from "@/components/CrudDialog";
 import ImportButton from "@/components/ImportButton";
 import { useAuth } from "@/context/AuthContext";
+import Pagination, { usePagination } from "@/components/Pagination";
 
 export default function Customers() {
   const { user: currentUser } = useAuth();
@@ -14,6 +15,7 @@ export default function Customers() {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
+  const { page, setPage, pageRows, totalPages, total } = usePagination(rows, 50, q);
 
   const load = async () => {
     const { data } = await api.get("/customers", { params: q ? { q } : {} });
@@ -84,9 +86,9 @@ export default function Customers() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {rows.map((r, i) => (
+              {pageRows.map((r, i) => (
                 <tr key={r.id} data-testid="customer-row">
-                  <td className="px-3 py-2 text-slate-500 font-mono-num">{i + 1}</td>
+                  <td className="px-3 py-2 text-slate-500 font-mono-num">{(page - 1) * 50 + i + 1}</td>
                   <td className="px-3 py-2 font-semibold text-slate-800">{r.account}</td>
                   <td className="px-3 py-2 font-mono-num">{r.mobile}</td>
                   <td className="px-3 py-2 font-mono-num text-slate-600">{r.gst}</td>
@@ -106,6 +108,7 @@ export default function Customers() {
           </table>
           {rows.length === 0 && <EmptyState label="No customers yet" />}
         </div>
+        <Pagination page={page} setPage={setPage} totalPages={totalPages} total={total} testid="customers-pagination" />
       </div>
       <CrudDialog
         open={open}
