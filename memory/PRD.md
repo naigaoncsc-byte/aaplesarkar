@@ -63,6 +63,16 @@
 - Excel export endpoint for every resource
 - Backend tests: 100% pass on all 15+ endpoints; admin-only route protection verified
 
+## Implemented (v21 — 2026-07-29 · Permission-gating bug fix — admin-only auto-bypass)
+- **User bug**: Branch users could edit/delete receipts and see Aging Buckets/Urgent Work etc. even without explicit permission grants. Root cause: several code paths auto-bypassed both `admin` AND `branch` roles.
+- **Fixes applied**:
+  - Frontend `Receipts.jsx` — both edit/delete button renders (main list AND collect-balance dialog) now gate on `role === 'admin'` only. Buttons show `opacity-40 pointer-events-none cursor-not-allowed` with helpful tooltip when disabled.
+  - Frontend `Dashboard.jsx` — `canSeeAging` and `canFlagUrgent` now admin-only auto-bypass; branch users need `Collection Health.view` / `Urgent Work.edit` explicitly.
+  - Frontend `AssignedService.jsx` — `canChangeOperator` / `canChangeStatus` / `canFlagUrgent` — admin-only bypass.
+  - **Backend `user_has_perm()`** (single-point fix, `server.py:1472`) — now only admin auto-bypasses. Branch and every other role must have explicit permission.
+  - Backend `PUT /api/receipts/{id}` and `DELETE /api/receipts/{id}` — added `403` server-side guard.
+- **Testing (testing_agent)**: iteration_5 = **100% pass** on 6 backend scenarios (branch without perm → 403 · admin → 200 · branch WITH granted perm → 200) + iteration_3 = 100% frontend confirmed.
+
 ## Implemented (v20 — 2026-07-29 · Login Notice Popup)
 - Admin can compose an **Important Notice** that pops up on the first page for staff / branch users after each login.
 - New sidebar entry **"Notice"** (admin-only route `/app/notice`) — toggle ON/OFF, edit multi-line message, live preview. Stamps `updated_by` and `updated_at`.
