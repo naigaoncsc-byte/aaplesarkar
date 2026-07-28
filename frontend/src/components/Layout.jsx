@@ -1,4 +1,5 @@
 import Sidebar from "@/components/Sidebar";
+import NoticePopup from "@/components/NoticePopup";
 import { Outlet, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
 import { useAuth } from "@/context/AuthContext";
@@ -140,6 +141,7 @@ export default function Layout() {
       </div>
 
       <ChangePasswordDialog open={pwOpen} onOpenChange={setPwOpen} />
+      <NoticePopup />
     </div>
   );
 }

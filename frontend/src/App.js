@@ -21,6 +21,7 @@ import ServiceReport from "@/pages/ServiceReport";
 import StaffReport from "@/pages/StaffReport";
 import BankTransactions from "@/pages/BankTransactions";
 import Attendance from "@/pages/Attendance";
+import Notice from "@/pages/Notice";
 import PublicSite from "@/pages/PublicSite";
 import Inquiries from "@/pages/Inquiries";
 
@@ -91,6 +92,7 @@ function App() {
             <Route path="staff-report" element={<RequireView module="Staff Report"><StaffReport /></RequireView>} />
             <Route path="bank-transactions" element={<RequireView module="Bank Transactions"><BankTransactions /></RequireView>} />
             <Route path="attendance" element={<RequireView module="Attendance"><Attendance /></RequireView>} />
+            <Route path="notice" element={<AdminOnly><Notice /></AdminOnly>} />
             <Route path="payment-types" element={<RequireView module="Payment Types"><PaymentTypes /></RequireView>} />
             <Route path="branches" element={<AdminOnly><Branches /></AdminOnly>} />
             <Route path="company" element={<AdminOnly><Company /></AdminOnly>} />

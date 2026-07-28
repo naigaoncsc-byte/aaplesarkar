@@ -41,7 +41,7 @@ MODULES = [
     "Daily Login Service", "Daily In/Out", "Service", "Receipt", "Customer",
     "Agent", "MIS Report", "Service Report", "Staff Report", "Bank Transactions",
     "Collection Health", "Change Assigned Operator", "Change Status", "Urgent Work",
-    "Attendance",
+    "Attendance", "Notice",
     "Payment Types", "Company", "Role Permission", "User",
 ]
 ACTIONS = ["view", "add", "edit", "delete", "print", "message", "email", "deliver", "import"]
@@ -1904,6 +1904,34 @@ async def export_attendance_pdf(
                     headers={"Content-Disposition": 'attachment; filename="attendance.pdf"'})
 
 # ---------- END ATTENDANCE ----------
+
+# ---------- NOTICE ----------
+@api.get("/settings/notice")
+async def get_notice(user: dict = Depends(get_current_user)):
+    """Return the current admin notice (any authenticated user can read)."""
+    doc = await db.settings.find_one({"id": "notice"})
+    if not doc:
+        return {"id": "notice", "active": False, "message": "", "updated_at": "", "updated_by": ""}
+    return clean_doc(doc)
+
+class NoticeBody(BaseModel):
+    active: bool = False
+    message: str = ""
+
+@api.put("/settings/notice")
+async def set_notice(body: NoticeBody, user: dict = Depends(get_current_user)):
+    """Update the admin notice. Admin/branch or Notice.edit permission required."""
+    if user.get("role") not in ("admin", "branch") and not user_has_perm(user, "Notice", "edit"):
+        raise HTTPException(403, "Not permitted to edit notice")
+    update = {
+        "id": "notice",
+        "active": bool(body.active),
+        "message": (body.message or "").strip(),
+        "updated_at": now_iso(),
+        "updated_by": user.get("name") or user.get("email"),
+    }
+    await db.settings.update_one({"id": "notice"}, {"$set": update}, upsert=True)
+    return update
 
 @api.get("/search/services")
 async def search_services(q: str = "", user: dict = Depends(get_current_user)):

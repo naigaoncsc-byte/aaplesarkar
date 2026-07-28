@@ -63,6 +63,13 @@
 - Excel export endpoint for every resource
 - Backend tests: 100% pass on all 15+ endpoints; admin-only route protection verified
 
+## Implemented (v20 — 2026-07-29 · Login Notice Popup)
+- Admin can compose an **Important Notice** that pops up on the first page for staff / branch users after each login.
+- New sidebar entry **"Notice"** (admin-only route `/app/notice`) — toggle ON/OFF, edit multi-line message, live preview. Stamps `updated_by` and `updated_at`.
+- Backend: `GET/PUT /api/settings/notice` (single-doc `settings` collection with id="notice"). Admin/branch or `Notice.edit` permission required to update; anyone authenticated can read.
+- New reusable `NoticePopup` component mounted in `Layout` — fetches notice, shows once per browser session (session-storage keyed by user id/email), skipped for admin users. Dialog cannot be closed by escape/outside click — user must click "I Understand — Continue".
+- Added **`Notice`** module to Role & Permissions matrix (now 24 modules).
+
 ## Implemented (v19 — 2026-07-29 · Auto-Customer + Empty amount fields)
 - **Backend auto-upserts customer on receipt save** — when a Service/Receipt is created or updated with a customer name + mobile, the Customers collection gets an entry automatically. Matches by mobile first, then account name; existing customers are patched, not overwritten. Silently skipped when name or mobile is missing.
 - Applied to both `POST /api/receipts` and `PUT /api/receipts/{id}`.
