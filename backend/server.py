@@ -313,7 +313,7 @@ async def list_col(col: str, q: Optional[str] = None, search_fields: Optional[Li
     query = {}
     if q and search_fields:
         query = {"$or": [{f: {"$regex": q, "$options": "i"}} for f in search_fields]}
-    docs = await db[col].find(query).sort("created_at", -1).to_list(2000)
+    docs = await db[col].find(query).sort("created_at", -1).to_list(length=None)
     return [clean_doc(d) for d in docs]
 
 async def get_col(col: str, item_id: str):
@@ -494,7 +494,7 @@ async def service_summary_report(
         query["branch_id"] = branch_id
     query = branch_scope_query(user, query)
 
-    docs = await db.receipts.find(query).to_list(20000)
+    docs = await db.receipts.find(query).to_list(length=None)
     from collections import defaultdict
     groups = defaultdict(lambda: {"total": 0, "pending": 0, "in_progress": 0, "completed": 0, "delivered": 0})
     for d in docs:
@@ -613,7 +613,7 @@ async def staff_summary_report(
         query["branch_id"] = branch_id
     query = branch_scope_query(user, query)
 
-    docs = await db.receipts.find(query).to_list(20000)
+    docs = await db.receipts.find(query).to_list(length=None)
     from collections import defaultdict
     groups = defaultdict(lambda: {"total": 0, "pending": 0, "in_progress": 0, "completed": 0, "delivered": 0})
     for d in docs:
@@ -1341,7 +1341,7 @@ async def list_receipts(q: Optional[str] = None, user: dict = Depends(get_curren
     if q:
         query["$or"] = [{f: {"$regex": q, "$options": "i"}} for f in ["doc_no", "customer_name", "service_name", "agent_name", "mobile"]]
     query = branch_scope_query(user, query)
-    docs = await db.receipts.find(query).sort("created_at", -1).to_list(2000)
+    docs = await db.receipts.find(query).sort("created_at", -1).to_list(length=None)
     return [clean_doc(d) for d in docs]
 
 async def _upsert_customer_from_receipt(receipt: Receipt, user: dict):
@@ -1517,7 +1517,7 @@ async def dashboard_summary(
     if branch_id and branch_id != "all":
         query["branch_id"] = branch_id
     query = branch_scope_query(user, query)
-    docs = await db.receipts.find(query).sort("doc_date", -1).to_list(5000)
+    docs = await db.receipts.find(query).sort("doc_date", -1).to_list(length=None)
     docs = [clean_doc(d) for d in docs]
 
     services = [d for d in docs if (d.get("type") or "Service") == "Service"]
@@ -1628,7 +1628,7 @@ async def aging_buckets(user: dict = Depends(get_current_user)):
     today = datetime.now(timezone.utc).date()
     query: Dict[str, Any] = {"balance": {"$gt": 0}, "type": {"$ne": "Receipt"}}
     query = branch_scope_query(user, query)
-    docs = await db.receipts.find(query).to_list(5000)
+    docs = await db.receipts.find(query).to_list(length=None)
 
     buckets = {
         "0-15":  {"label": "0-15 Days",  "count": 0, "amount": 0.0, "min": 0,  "max": 14},
@@ -2101,7 +2101,7 @@ async def mis_report(
     if balance_only:
         query["balance"] = {"$gt": 0}
     query = branch_scope_query(user, query)
-    docs = await db.receipts.find(query).sort("doc_date", -1).to_list(5000)
+    docs = await db.receipts.find(query).sort("doc_date", -1).to_list(length=None)
     return [clean_doc(d) for d in docs]
 
 def _write_xlsx(sheet_name: str, headers: List[str], rows: List[List[Any]]) -> bytes:
@@ -2160,7 +2160,7 @@ async def export_resource(
             query["balance"] = {"$gt": 0}
         query = branch_scope_query(user, query)
 
-    docs = await db[col].find(query).sort("created_at", -1).to_list(10000)
+    docs = await db[col].find(query).sort("created_at", -1).to_list(length=None)
     rows = [[d.get(f, "") for f in fields] for d in docs]
 
     # Add totals row for mis-report / receipts
@@ -2283,7 +2283,7 @@ async def export_pdf(
             query["branch_id"] = branch_id
         query = branch_scope_query(user, query)
 
-        docs = await db[col].find(query).sort("doc_date", -1).to_list(5000)
+        docs = await db[col].find(query).sort("doc_date", -1).to_list(length=None)
     else:
         raise HTTPException(400, "PDF not supported for this resource")
 
@@ -2357,7 +2357,7 @@ async def report_branch_wise(
     df, dt = _range_dates(rng, date_from, date_to)
     query: Dict[str, Any] = {"doc_date": {"$gte": df, "$lte": dt}}
     query = branch_scope_query(user, query)
-    docs = await db.receipts.find(query).to_list(10000)
+    docs = await db.receipts.find(query).to_list(length=None)
 
     # Group by branch_id (fallback to "Unassigned")
     branches = await db.branches.find({}).to_list(500)
@@ -2399,7 +2399,7 @@ async def report_operator_wise(
     if only_mine:
         query["operator"] = user.get("name") or user.get("email")
     query = branch_scope_query(user, query)
-    docs = await db.receipts.find(query).to_list(10000)
+    docs = await db.receipts.find(query).to_list(length=None)
 
     grouped: Dict[str, List[dict]] = {}
     for d in docs:
@@ -2864,7 +2864,7 @@ async def daily_assigned_service(
     query = branch_scope_query(user, query)
     if not operator or operator == "all":
         query = personal_scope_query(user, query)
-    docs = await db.receipts.find(query).sort("created_at", -1).to_list(2000)
+    docs = await db.receipts.find(query).sort("created_at", -1).to_list(length=None)
     return [clean_doc(d) for d in docs]
 
 @api.get("/daily-login-service")
@@ -2897,7 +2897,7 @@ async def daily_login_service(
     query = branch_scope_query(user, query)
     if not operator or operator == "all":
         query = personal_scope_query(user, query)
-    docs = await db.receipts.find(query).sort("created_at", -1).to_list(2000)
+    docs = await db.receipts.find(query).sort("created_at", -1).to_list(length=None)
     return [clean_doc(d) for d in docs]
 
 @api.get("/counts/workload")
@@ -2984,7 +2984,7 @@ async def list_bank_tx(
     if tx_type in ("in", "out"): q["tx_type"] = tx_type
     if date_from and date_to:
         q["tx_date"] = {"$gte": date_from, "$lte": date_to}
-    docs = await db.bank_transactions.find(q).sort("created_at", -1).to_list(2000)
+    docs = await db.bank_transactions.find(q).sort("created_at", -1).to_list(length=None)
     return [clean_doc(d) for d in docs]
 
 @api.post("/bank-transactions")
@@ -3050,7 +3050,7 @@ async def export_bank_tx_excel(
     q: Dict[str, Any] = {}
     if tx_type in ("in", "out"): q["tx_type"] = tx_type
     if date_from and date_to: q["tx_date"] = {"$gte": date_from, "$lte": date_to}
-    docs = await db.bank_transactions.find(q).sort("tx_date", -1).to_list(5000)
+    docs = await db.bank_transactions.find(q).sort("tx_date", -1).to_list(length=None)
     if tx_type == "out":
         headers_row = ["Sr. No", "Date", "Saved At", "Bank", "Debit From", "Credit To", "Amount", "Payment Type", "Operator"]
         rows = [[i+1, d.get("tx_date",""), _fmt_saved_at(d.get("created_at","")), d.get("bank_name",""), d.get("debit_name",""), d.get("credit_name",""), float(d.get("amount",0)), d.get("payment_type",""), d.get("operator") or d.get("created_by","")] for i, d in enumerate(docs)]
@@ -3083,7 +3083,7 @@ async def export_bank_tx_pdf(
     q: Dict[str, Any] = {}
     if tx_type in ("in", "out"): q["tx_type"] = tx_type
     if date_from and date_to: q["tx_date"] = {"$gte": date_from, "$lte": date_to}
-    docs = await db.bank_transactions.find(q).sort("tx_date", -1).to_list(5000)
+    docs = await db.bank_transactions.find(q).sort("tx_date", -1).to_list(length=None)
     if tx_type == "out":
         headers_row = ["Sr. No", "Date", "Saved At", "Bank", "Debit From", "Credit To", "Amount", "Payment", "Operator"]
         rows = [[i+1, d.get("tx_date",""), _fmt_saved_at(d.get("created_at","")), d.get("bank_name",""), d.get("debit_name",""), d.get("credit_name",""), f"Rs. {float(d.get('amount',0)):,.2f}", d.get("payment_type",""), d.get("operator") or d.get("created_by","")] for i, d in enumerate(docs)]

@@ -25,6 +25,19 @@
 - **Admin (owner)**: full access, manages staff, permissions, company info.
 - **Staff (operator)**: creates customers/receipts, enters daily status, according to granted permissions.
 
+## Implemented (v7.8 — 2026-02 · Removed Data Fetch Limits)
+- Removed the previously-hardcoded `to_list(2000/5000/10000/20000)` limits on every customer-facing list & export endpoint. Replaced with `to_list(length=None)` (Motor's "return all matching docs").
+- Endpoints affected: `/receipts`, `/customers`, `/agents`, `/services`, `/payment-types`, `/mis-report`, `/dashboard/*` (services & receipts details, aging buckets), `/reports/branch-wise`, `/reports/operator-wise`, `/reports/service-summary`, `/reports/staff-summary`, `/export/{resource}`, `/export-pdf/{resource}`.
+- Login sessions & attendance retain their existing 5,000 / 20,000 caps (already high for those modules).
+- **Note:** Very large datasets (10k+ rows) will make pages slower to load. Recommend using the date-range filter + search box first, then paginating the filtered result.
+
+## Implemented (v7.8 — 2026-02 · Removed Data Fetch Limits)
+- Removed all hardcoded `to_list(N)` caps (2000 / 5000 / 10000 / 20000) on customer-facing list & export endpoints. Replaced with `to_list(length=None)` (Motor's "return all matching docs").
+- Endpoints affected: `/receipts`, `/customers`, `/agents`, `/services`, `/payment-types`, `/mis-report`, `/dashboard/*` (services & receipts details, aging buckets), `/reports/branch-wise`, `/reports/operator-wise`, `/reports/service-summary`, `/reports/staff-summary`, `/export/{resource}`, `/export-pdf/{resource}`, `/daily-assigned-service`, `/daily-login-service`, `/bank-transactions`, `/bank-transactions/export`, `/bank-transactions/export-pdf`.
+- Login sessions (5,000) & attendance (20,000) retain existing caps — already high enough for those modules.
+- **Note:** Very large datasets (10k+ rows) will make pages slower to load. Recommend using the date-range filter + search box first, then paginating the filtered result.
+- Regression tested post-recovery: receipts/customers/agents/services/mis-report endpoints return data correctly; receipt PDF generates as before (1MB, 1 page with services directory).
+
 ## Implemented (v7.7 — 2026-02 · Receipt Directory — Icons + Reordered Items)
 - Installed DejaVu Sans (bold) for Unicode symbol rendering. Registered as `IconFont` in the receipt PDF generator with a Helvetica-Bold fallback.
 - LEGAL SERVICES column now shows **⚖ LEGAL SERVICES**, **☎ Contact: 9209463396**, and ends with **✓ Home Visit Service Available** (bold green).
