@@ -2823,7 +2823,7 @@ async def public_receipt(item_id: str):
                 "working_hours": c.get("working_hours") or "",
             }
 
-    # Redact payment amounts (per user request)
+    # Full receipt details (same information as the PDF the customer would get)
     safe = {
         "id": receipt["id"],
         "doc_no": receipt.get("doc_no"),
@@ -2835,6 +2835,24 @@ async def public_receipt(item_id: str):
         "status": receipt.get("status"),
         "application_id": receipt.get("application_id"),
         "created_at": receipt.get("created_at"),
+        # Financial
+        "amount":       float(receipt.get("amount") or 0),
+        "fee":          float(receipt.get("fee") or 0),
+        "advance":      float(receipt.get("advance") or 0),
+        "paid_amount":  float(receipt.get("paid_amount") or 0),
+        "balance":      float(receipt.get("balance") or 0),
+        "payment_type": receipt.get("payment_type") or "",
+        # Assignment / tracking
+        "agent_name":       receipt.get("agent_name") or "",
+        "operator":         receipt.get("operator") or "",
+        "supervisor":       receipt.get("supervisor") or "",
+        "collector_name":   receipt.get("collector_name") or "",
+        "in_progress_date": receipt.get("in_progress_date") or "",
+        "completed_date":   receipt.get("completed_date") or "",
+        "delivered_date":   receipt.get("delivered_date") or "",
+        # Urgent flag
+        "is_urgent":     bool(receipt.get("is_urgent")),
+        "urgent_reason": receipt.get("urgent_reason") or "",
     }
     return {"receipt": safe, "issuer": issuer or {}}
 

@@ -224,11 +224,16 @@ export default function Receipts() {
       `*Customer:* ${r.customer_name || "-"}`,
       `*Mobile:* ${r.mobile || "-"}`,
       `*Service:* ${r.service_name || "-"}`,
+      `*Amount:* Rs. ${Number(r.amount || 0).toLocaleString("en-IN")}`,
+      Number(r.advance || 0) > 0 ? `*Advance:* Rs. ${Number(r.advance).toLocaleString("en-IN")}` : "",
+      Number(r.paid_amount || 0) > 0 ? `*Paid:* Rs. ${Number(r.paid_amount).toLocaleString("en-IN")}` : "",
+      Number(r.balance || 0) > 0 ? `*Balance:* Rs. ${Number(r.balance).toLocaleString("en-IN")}` : "",
+      r.payment_type ? `*Payment:* ${r.payment_type}` : "",
       r.status ? `*Status:* ${r.status}` : "",
       ``,
-      `View / verify: ${receiptUrl}`,
+      `View full receipt online: ${receiptUrl}`,
       ``,
-      `Thank you for your Service!`,
+      `Thank you for choosing SHREE SAMARTH CONSULTANCY!`,
     ].filter(Boolean).join("\n");
     const url = `https://wa.me/91${number}?text=${encodeURIComponent(msg)}`;
     window.open(url, "_blank", "noopener,noreferrer");
