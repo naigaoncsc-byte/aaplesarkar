@@ -45,6 +45,13 @@ export function AuthProvider({ children }) {
     const { data } = await api.post("/auth/login", { email, password });
     localStorage.setItem("crm_token", data.token);
     localStorage.setItem("crm_user", JSON.stringify(data.user));
+    // Fresh login → reset ALL notice-dismissal flags so the important-notice
+    // popup re-appears on every login (until admin turns it OFF).
+    try {
+      Object.keys(sessionStorage)
+        .filter((k) => k.startsWith("notice_dismissed_"))
+        .forEach((k) => sessionStorage.removeItem(k));
+    } catch {}
     setUser(data.user);
     startHeartbeat();
     return data.user;

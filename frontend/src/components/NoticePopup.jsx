@@ -6,9 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Bell } from "lucide-react";
 
 /**
- * Displays the admin notice as a modal on the very first page render after login.
- * Session-scoped dismissal — reappears next login. Skipped for admin users so
- * admins don't repeatedly see their own posted notice.
+ * Displays the admin notice as a modal on every fresh login while the notice
+ * is ACTIVE. AuthContext.login() clears the dismissal flag so the popup
+ * re-appears on every login. Within a single login-session it stays dismissed
+ * for the currently posted notice; if admin edits (updated_at changes) or
+ * re-activates the notice, the popup re-triggers automatically.
+ * Skipped for admin users so admins don't repeatedly see their own notice.
  */
 export default function NoticePopup() {
   const { user } = useAuth();
@@ -19,19 +22,21 @@ export default function NoticePopup() {
     if (!user) return;
     // Skip admins — they wrote it
     if (user.role === "admin") return;
-    // Only show once per browser session
-    const sessionKey = `notice_dismissed_${user.id || user.email}`;
-    if (sessionStorage.getItem(sessionKey)) return;
     api.get("/settings/notice").then(({ data }) => {
-      if (data?.active && (data?.message || "").trim()) {
-        setNotice(data);
-        setOpen(true);
-      }
+      if (!data?.active || !(data?.message || "").trim()) return;
+      // Dismissal key includes updated_at so a fresh notice always re-shows,
+      // even if the previous one was dismissed in this session.
+      const uid = user.id || user.email;
+      const key = `notice_dismissed_${uid}_${data.updated_at || ""}`;
+      if (sessionStorage.getItem(key)) return;
+      setNotice(data);
+      setOpen(true);
     }).catch(() => {});
   }, [user]);
 
   const close = () => {
-    const key = `notice_dismissed_${user?.id || user?.email}`;
+    const uid = user?.id || user?.email;
+    const key = `notice_dismissed_${uid}_${notice.updated_at || ""}`;
     sessionStorage.setItem(key, "1");
     setOpen(false);
   };

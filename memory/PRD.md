@@ -25,6 +25,9 @@
 - **Admin (owner)**: full access, manages staff, permissions, company info.
 - **Staff (operator)**: creates customers/receipts, enters daily status, according to granted permissions.
 
+## Implemented (v7.1 — 2026-02 · Notice Popup on Every Login)
+- Fixed bug where the Important Notice popup only appeared once per browser session. Now, on every fresh login (login() clears `notice_dismissed_*` keys from sessionStorage), the popup re-appears while `active=true`. Dismissal key also includes `updated_at`, so if admin edits or re-activates the notice, the popup re-triggers even mid-session. Admin users still don't see their own notice.
+
 ## Implemented (v7 — 2026-02 · BALANCE Option in MIS Report)
 - MIS Report page now has a **"Balance"** entry in the subtype dropdown AND a separate **"Only Pending Balance"** checkbox — either activates the balance-only view.
 - Balance view renders a simplified 7-column table (Customer, Mobile, Doc No, Service, Total, Paid, Balance) with a red "Pending Balance Totals" footer.
