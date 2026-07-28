@@ -2383,6 +2383,92 @@ async def dashboard_urgent(user: dict = Depends(get_current_user)):
         })
     return {"count": len(items), "items": items}
 
+
+def _check_urgent_view_perm(user: dict):
+    if not (
+        user.get("role") in ("admin", "branch", "manager")
+        or user_has_perm(user, "Urgent Work", "view")
+        or user_has_perm(user, "Receipt", "view")
+    ):
+        raise HTTPException(status_code=403, detail="Not permitted")
+
+
+async def _fetch_urgent_docs(user: dict):
+    query: Dict[str, Any] = {"is_urgent": True, "status": {"$ne": "Delivered"}}
+    query = branch_scope_query(user, query)
+    return await db.receipts.find(query).sort("doc_date", -1).to_list(1000)
+
+
+@api.get("/urgent-work/export")
+async def export_urgent_work_xlsx(user: dict = Depends(get_current_user)):
+    _check_urgent_view_perm(user)
+    docs = await _fetch_urgent_docs(user)
+    headers = ["Sr.", "Doc No", "Date", "Customer", "Mobile", "Service", "Operator", "Status", "Amount", "Balance", "Urgent Reason"]
+    rows: List[List[Any]] = []
+    for i, d in enumerate(docs, 1):
+        rows.append([
+            i,
+            d.get("doc_no") or "",
+            d.get("doc_date") or "",
+            d.get("customer_name") or "",
+            d.get("mobile") or "",
+            d.get("service_name") or "",
+            d.get("operator") or "",
+            d.get("status") or "Pending",
+            float(d.get("amount") or 0),
+            float(d.get("balance") or 0),
+            d.get("urgent_reason") or "",
+        ])
+    total_balance = sum(r[9] for r in rows)
+    total_amount = sum(r[8] for r in rows)
+    if rows:
+        rows.append(["TOTALS", "", "", "", "", "", "", "", round(total_amount, 2), round(total_balance, 2), f"{len(docs)} urgent"])
+    xlsx = _write_xlsx("Urgent Work", headers, rows)
+    filename = f"urgent-work-{datetime.now().strftime('%Y%m%d-%H%M%S')}.xlsx"
+    return StreamingResponse(
+        io.BytesIO(xlsx),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+
+@api.get("/urgent-work/export-pdf")
+async def export_urgent_work_pdf(user: dict = Depends(get_current_user)):
+    _check_urgent_view_perm(user)
+    docs = await _fetch_urgent_docs(user)
+    headers = ["Sr.", "Doc No", "Date", "Customer", "Mobile", "Service", "Operator", "Status", "Amount", "Balance", "Urgent Reason"]
+    rows: List[List[Any]] = []
+    for i, d in enumerate(docs, 1):
+        rows.append([
+            i,
+            d.get("doc_no") or "",
+            d.get("doc_date") or "",
+            d.get("customer_name") or "",
+            d.get("mobile") or "",
+            d.get("service_name") or "",
+            d.get("operator") or "",
+            d.get("status") or "Pending",
+            f"Rs. {float(d.get('amount') or 0):,.2f}",
+            f"Rs. {float(d.get('balance') or 0):,.2f}",
+            (d.get("urgent_reason") or "")[:120],
+        ])
+    total_balance = sum(float(d.get("balance") or 0) for d in docs)
+    total_amount = sum(float(d.get("amount") or 0) for d in docs)
+    totals = {
+        "cols": {"amount": headers.index("Amount"), "balance": headers.index("Balance")},
+        "values": {"amount": total_amount, "balance": total_balance},
+        "records": len(docs),
+    }
+    subtitle = f"Urgent applications flagged by customers  •  Records: {len(docs)}  •  Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}"
+    pdf = _write_pdf("SHREE SAMARTH CONSULTANCY — Urgent Work List", subtitle, headers, rows, totals=totals)
+    filename = f"urgent-work-{datetime.now().strftime('%Y%m%d-%H%M%S')}.pdf"
+    return StreamingResponse(
+        io.BytesIO(pdf),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+
 @api.patch("/receipts/{item_id}/status")
 async def patch_receipt_status(item_id: str, body: Dict[str, Any], user: dict = Depends(get_current_user)):
     status = body.get("status")

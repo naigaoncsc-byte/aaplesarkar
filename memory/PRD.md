@@ -25,6 +25,11 @@
 - **Admin (owner)**: full access, manages staff, permissions, company info.
 - **Staff (operator)**: creates customers/receipts, enters daily status, according to granted permissions.
 
+## Implemented (v7.4 — 2026-02 · Export Urgent Work to Excel / PDF)
+- Added Excel and PDF download buttons directly inside the Urgent Work dialog on the Dashboard.
+- Backend: `GET /api/urgent-work/export` (Excel — 11 columns: Sr, Doc No, Date, Customer, Mobile, Service, Operator, Status, Amount, Balance, Urgent Reason + TOTALS row) and `GET /api/urgent-work/export-pdf` (landscape A4, branded header, totals footer with Amount + Balance sums). Both use the same branch-scoped query as `GET /api/dashboard/urgent` (is_urgent=true, status ≠ Delivered).
+- Verified end-to-end: Excel returns 5.1KB with correct headers/rows/TOTALS; PDF returns 2.5KB with valid `%PDF-` magic; buttons visible in dialog next to Refresh.
+
 ## Implemented (v7.3 — 2026-02 · Rows-per-page Selector)
 - Added a "Rows per page" dropdown to the shared `<Pagination>` component with options `25 / 50 / 100 / 200 / 500`. Default remains 50. Each list page independently maintains its own page-size choice (client state); changing it auto-resets to page 1.
 - Rolled out to every paginated page: Customers, Agents, Services, Receipts, MIS Report, Service Report, Staff Report, Daily Assigned Service, Daily Login Service, Daily Status (both tables), Branches, Payment Types.

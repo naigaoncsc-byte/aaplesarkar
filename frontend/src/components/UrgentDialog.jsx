@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { AlarmClock, PhoneCall, MessageSquare, X, RefreshCw, User, Wrench, IndianRupee, Hash } from "lucide-react";
+import { AlarmClock, PhoneCall, MessageSquare, X, RefreshCw, User, Wrench, IndianRupee, Hash, FileSpreadsheet, FileText } from "lucide-react";
 import api from "@/lib/api";
 import { formatBill } from "@/lib/format";
 import { toast } from "sonner";
@@ -44,6 +44,25 @@ export default function UrgentDialog({ open, onOpenChange, onCountChange }) {
     window.open(`https://wa.me/91${row.mobile}?text=${msg}`, "_blank");
   };
 
+  const downloadFile = async (format) => {
+    if (items.length === 0) return toast.info("Nothing to export — no urgent applications right now");
+    const path = format === "pdf" ? "/urgent-work/export-pdf" : "/urgent-work/export";
+    const ext = format === "pdf" ? "pdf" : "xlsx";
+    const mime = format === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    try {
+      const res = await api.get(path, { responseType: "blob" });
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: mime }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `urgent-work-${new Date().toISOString().slice(0, 10)}.${ext}`;
+      document.body.appendChild(a); a.click(); a.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success(`Urgent work ${format.toUpperCase()} downloaded`);
+    } catch {
+      toast.error(`Failed to download ${format.toUpperCase()}`);
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl bg-white w-[calc(100vw-1.5rem)] sm:w-full max-h-[90vh] flex flex-col" data-testid="urgent-dialog">
@@ -67,9 +86,17 @@ export default function UrgentDialog({ open, onOpenChange, onCountChange }) {
           <div className="text-sm text-slate-600">
             Showing <span className="font-bold text-red-700">{items.length}</span> urgent {items.length === 1 ? "application" : "applications"}
           </div>
-          <Button size="sm" variant="outline" onClick={load} disabled={loading} data-testid="urgent-refresh">
-            <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${loading ? "animate-spin" : ""}`} /> Refresh
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button size="sm" className="h-8 bg-[color:var(--brand-teal)] hover:bg-[color:var(--brand-teal-hover)] text-white text-xs font-semibold" onClick={() => downloadFile("xlsx")} data-testid="urgent-excel-btn">
+              <FileSpreadsheet className="h-3.5 w-3.5 mr-1.5" /> Excel
+            </Button>
+            <Button size="sm" className="h-8 bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold" onClick={() => downloadFile("pdf")} data-testid="urgent-pdf-btn">
+              <FileText className="h-3.5 w-3.5 mr-1.5" /> PDF
+            </Button>
+            <Button size="sm" variant="outline" onClick={load} disabled={loading} data-testid="urgent-refresh">
+              <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${loading ? "animate-spin" : ""}`} /> Refresh
+            </Button>
+          </div>
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto space-y-3 pr-1" data-testid="urgent-cards-scroll">
