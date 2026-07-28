@@ -25,6 +25,11 @@
 - **Admin (owner)**: full access, manages staff, permissions, company info.
 - **Staff (operator)**: creates customers/receipts, enters daily status, according to granted permissions.
 
+## Implemented (v7 — 2026-02 · BALANCE Option in MIS Report)
+- MIS Report page now has a **"Balance"** entry in the subtype dropdown AND a separate **"Only Pending Balance"** checkbox — either activates the balance-only view.
+- Balance view renders a simplified 7-column table (Customer, Mobile, Doc No, Service, Total, Paid, Balance) with a red "Pending Balance Totals" footer.
+- Backend endpoints `GET /api/mis-report`, `GET /api/export/mis-report`, `GET /api/export-pdf/mis-report` all accept `balance_only=true` and filter `{"balance": {"$gt": 0}}`. Excel + PDF exports switch to the same simplified 7-column layout and use a "Pending Balance" PDF title.
+
 ## Implemented (v6 — 2026-07-25 · Document Pending on Dashboard)
 - New "Document Pending" red button on Dashboard header (admin/branch/manager) with live count badge. Clicking opens a dialog listing every service where an operator has saved a Remark (Pending Reason) on the Daily Assigned Service page and status is still Pending / In Progress. Branch-scoped so each branch sees only its own hold list.
 - Table columns: Date, Doc No, Customer, Mobile, Service, Application ID, Assigned To, Login By, Pending Reason (red-highlighted), Actions (Call / WhatsApp with pre-filled reminder message).

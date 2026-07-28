@@ -1999,6 +1999,7 @@ async def mis_report(
     date_from: Optional[str] = None,
     date_to: Optional[str] = None,
     branch_id: Optional[str] = None,
+    balance_only: Optional[bool] = False,
     user: dict = Depends(get_current_user),
 ):
     df, dt = _range_dates(rng, date_from, date_to)
@@ -2007,6 +2008,8 @@ async def mis_report(
         query["type"] = type
     if branch_id and branch_id != "all":
         query["branch_id"] = branch_id
+    if balance_only:
+        query["balance"] = {"$gt": 0}
     query = branch_scope_query(user, query)
     docs = await db.receipts.find(query).sort("doc_date", -1).to_list(5000)
     return [clean_doc(d) for d in docs]
@@ -2031,6 +2034,7 @@ async def export_resource(
     date_to: Optional[str] = None,
     type: Optional[str] = None,
     branch_id: Optional[str] = None,
+    balance_only: Optional[bool] = False,
     user: dict = Depends(get_current_user),
 ):
     resource_map = {
@@ -2049,15 +2053,21 @@ async def export_resource(
         raise HTTPException(403, "Admin only")
     col, fields = resource_map[resource]
 
+    # Balance-only export: simplified columns
+    if resource == "mis-report" and balance_only:
+        fields = ["customer_name", "mobile", "doc_no", "service_name", "amount", "paid_amount", "balance"]
+
     # Apply date/type/branch filters for mis-report & receipts
     query: Dict[str, Any] = {}
-    if resource in ("mis-report", "receipts") and (rng or date_from or date_to or type or branch_id):
+    if resource in ("mis-report", "receipts") and (rng or date_from or date_to or type or branch_id or balance_only):
         df, dt = _range_dates(rng or "Custom", date_from, date_to)
         query["doc_date"] = {"$gte": df, "$lte": dt}
         if type and type not in ("", "All"):
             query["type"] = type
         if branch_id and branch_id != "all":
             query["branch_id"] = branch_id
+        if balance_only:
+            query["balance"] = {"$gt": 0}
         query = branch_scope_query(user, query)
 
     docs = await db[col].find(query).sort("created_at", -1).to_list(10000)

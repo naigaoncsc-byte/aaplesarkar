@@ -4,8 +4,9 @@ import { useAuth } from "@/context/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState, downloadExport } from "@/components/PageToolbar";
-import { RefreshCw, FileSpreadsheet, FileText, Store } from "lucide-react";
+import { RefreshCw, FileSpreadsheet, FileText, Store, Wallet } from "lucide-react";
 import api2 from "@/lib/api";
 import { formatBill } from "@/lib/format";
 
@@ -41,6 +42,10 @@ export default function MISReport() {
   const [loading, setLoading] = useState(false);
   const [branches, setBranches] = useState([]);
   const [branchId, setBranchId] = useState("all");
+  const [balanceOnly, setBalanceOnly] = useState(false);
+
+  // Balance view is active if user selects "Balance" subtype OR ticks the checkbox
+  const isBalanceView = subtype === "balance" || balanceOnly;
 
   // When user picks a preset range, auto-sync the date pickers so they match
   useEffect(() => {
@@ -53,7 +58,7 @@ export default function MISReport() {
     setLoading(true);
     try {
       const { data } = await api.get("/mis-report", {
-        params: { type, subtype, rng, date_from: dateFrom, date_to: dateTo, branch_id: branchId },
+        params: { type, subtype, rng, date_from: dateFrom, date_to: dateTo, branch_id: branchId, balance_only: isBalanceView },
       });
       setRows(data);
     } finally { setLoading(false); }
@@ -64,26 +69,32 @@ export default function MISReport() {
     /* eslint-disable-next-line */
   }, []);
 
+  // Re-fetch automatically when Balance mode toggles (either via subtype or checkbox)
+  useEffect(() => {
+    load();
+    /* eslint-disable-next-line */
+  }, [isBalanceView]);
+
   const downloadPdf = async () => {
     const res = await api2.get(`/export-pdf/mis-report`, {
-      params: { rng, date_from: dateFrom, date_to: dateTo, type, branch_id: branchId },
+      params: { rng, date_from: dateFrom, date_to: dateTo, type, branch_id: branchId, balance_only: isBalanceView },
       responseType: "blob",
     });
     const url = window.URL.createObjectURL(new Blob([res.data], { type: "application/pdf" }));
     const a = document.createElement("a");
-    a.href = url; a.download = `mis-report-${dateFrom}_to_${dateTo}.pdf`;
+    a.href = url; a.download = `mis-report${isBalanceView ? "-balance" : ""}-${dateFrom}_to_${dateTo}.pdf`;
     document.body.appendChild(a); a.click(); a.remove();
     window.URL.revokeObjectURL(url);
   };
 
   const downloadExcel = async () => {
     const res = await api2.get(`/export/mis-report`, {
-      params: { rng, date_from: dateFrom, date_to: dateTo, type, branch_id: branchId },
+      params: { rng, date_from: dateFrom, date_to: dateTo, type, branch_id: branchId, balance_only: isBalanceView },
       responseType: "blob",
     });
     const url = window.URL.createObjectURL(new Blob([res.data]));
     const a = document.createElement("a");
-    a.href = url; a.download = `mis-report-${dateFrom}_to_${dateTo}.xlsx`;
+    a.href = url; a.download = `mis-report${isBalanceView ? "-balance" : ""}-${dateFrom}_to_${dateTo}.xlsx`;
     document.body.appendChild(a); a.click(); a.remove();
     window.URL.revokeObjectURL(url);
   };
@@ -114,6 +125,7 @@ export default function MISReport() {
             <SelectItem value="all">-- Select --</SelectItem>
             <SelectItem value="detail">Detail</SelectItem>
             <SelectItem value="summary">Summary</SelectItem>
+            <SelectItem value="balance">Balance</SelectItem>
           </SelectContent>
         </Select>
         <Select value={rng} onValueChange={setRng}>
@@ -145,6 +157,11 @@ export default function MISReport() {
         <Button onClick={downloadPdf} className="h-9 bg-red-500 hover:bg-red-600 text-white font-semibold" data-testid="mis-pdf">
           <FileText className="h-4 w-4 mr-1.5" /> PDF
         </Button>
+        <label className="flex items-center gap-1.5 pl-2 pr-2 h-9 rounded-md border border-slate-200 bg-slate-50 cursor-pointer select-none" data-testid="mis-balance-only-wrap">
+          <Checkbox checked={balanceOnly} onCheckedChange={(v) => setBalanceOnly(!!v)} data-testid="mis-balance-only" />
+          <Wallet className="h-3.5 w-3.5 text-red-500" />
+          <span className="text-xs font-semibold text-slate-700">Only Pending Balance</span>
+        </label>
         <div className="flex-1" />
         <div className="flex gap-4">
           <div className="text-right">
@@ -172,6 +189,44 @@ export default function MISReport() {
 
       <div className="bg-white border border-slate-200 rounded-md overflow-hidden">
         <div className="overflow-x-auto">
+          {isBalanceView ? (
+            <table className="w-full text-sm crm-table" data-testid="mis-balance-table">
+              <thead className="bg-red-50 text-red-700 text-[11px] uppercase tracking-wider">
+                <tr>
+                  <th className="px-3 py-2.5 text-left font-semibold">Customer</th>
+                  <th className="px-3 py-2.5 text-left font-semibold">Mobile</th>
+                  <th className="px-3 py-2.5 text-left font-semibold">Doc No</th>
+                  <th className="px-3 py-2.5 text-left font-semibold">Service</th>
+                  <th className="px-3 py-2.5 text-right font-semibold">Total</th>
+                  <th className="px-3 py-2.5 text-right font-semibold">Paid</th>
+                  <th className="px-3 py-2.5 text-right font-semibold">Balance</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {rows.map((r) => (
+                  <tr key={r.id} data-testid="mis-balance-row">
+                    <td className="px-3 py-2 font-semibold">{r.customer_name}</td>
+                    <td className="px-3 py-2 font-mono-num text-slate-600">{r.mobile}</td>
+                    <td className="px-3 py-2 font-mono-num">{formatBill(r.doc_no)}</td>
+                    <td className="px-3 py-2">{r.service_name}</td>
+                    <td className="px-3 py-2 text-right font-mono-num">{inr(r.amount)}</td>
+                    <td className="px-3 py-2 text-right font-mono-num text-emerald-700">{inr(displayPaid(r))}</td>
+                    <td className="px-3 py-2 text-right font-mono-num font-bold text-red-600">{inr(r.balance)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              {rows.length > 0 && (
+                <tfoot>
+                  <tr className="bg-red-600 text-white font-semibold" data-testid="mis-balance-totals-row">
+                    <td colSpan={4} className="px-3 py-3 text-right uppercase tracking-widest text-[11px]">Pending Balance Totals</td>
+                    <td className="px-3 py-3 text-right font-mono-num text-sm">{inr(totalAmount)}</td>
+                    <td className="px-3 py-3 text-right font-mono-num text-sm text-emerald-200">{inr(totalPaid)}</td>
+                    <td className="px-3 py-3 text-right font-mono-num text-sm">{inr(totalBalance)}</td>
+                  </tr>
+                </tfoot>
+              )}
+            </table>
+          ) : (
           <table className="w-full text-sm crm-table">
             <thead className="bg-slate-50 text-slate-600 text-[11px] uppercase tracking-wider">
               <tr>
@@ -220,6 +275,7 @@ export default function MISReport() {
               </tfoot>
             )}
           </table>
+          )}
           {rows.length === 0 && <EmptyState label="No entries in selected range" />}
         </div>
       </div>
