@@ -49,7 +49,7 @@ export default function MISReport() {
   const isBalanceView = subtype === "balance" || balanceOnly;
 
   const paginationKey = `${type}|${subtype}|${rng}|${dateFrom}|${dateTo}|${branchId}|${isBalanceView}`;
-  const { page, setPage, pageRows, totalPages, total } = usePagination(rows, 50, paginationKey);
+  const { page, setPage, pageRows, totalPages, total, pageSize, setPageSize } = usePagination(rows, 50, paginationKey);
 
   // When user picks a preset range, auto-sync the date pickers so they match
   useEffect(() => {
@@ -282,7 +282,7 @@ export default function MISReport() {
           )}
           {rows.length === 0 && <EmptyState label="No entries in selected range" />}
         </div>
-        <Pagination page={page} setPage={setPage} totalPages={totalPages} total={total} testid="mis-pagination" />
+        <Pagination page={page} setPage={setPage} totalPages={totalPages} total={total} pageSize={pageSize} setPageSize={setPageSize} testid="mis-pagination" />
       </div>
     </div>
   );

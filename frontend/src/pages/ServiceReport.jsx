@@ -39,7 +39,7 @@ export default function ServiceReport() {
   const [totals, setTotals] = useState({ total: 0, pending: 0, in_progress: 0, completed: 0, delivered: 0 });
   const [loading, setLoading] = useState(false);
   const paginationKey = `${rng}|${dateFrom}|${dateTo}|${branchId}`;
-  const { page, setPage, pageRows, totalPages, total } = usePagination(rows, 50, paginationKey);
+  const { page, setPage, pageRows, totalPages, total, pageSize, setPageSize } = usePagination(rows, 50, paginationKey);
 
   useEffect(() => {
     const d = rangeToDates(rng);
@@ -193,7 +193,7 @@ export default function ServiceReport() {
             )}
           </table>
         </div>
-        <Pagination page={page} setPage={setPage} totalPages={totalPages} total={total} testid="service-report-pagination" />
+        <Pagination page={page} setPage={setPage} totalPages={totalPages} total={total} pageSize={pageSize} setPageSize={setPageSize} testid="service-report-pagination" />
       </div>
     </div>
   );

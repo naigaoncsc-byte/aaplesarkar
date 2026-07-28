@@ -80,7 +80,7 @@ export default function Receipts() {
   const [ptypes, setPtypes] = useState([]);
   const [users, setUsers] = useState([]);
   const [branches, setBranches] = useState([]);
-  const { page, setPage, pageRows, totalPages, total } = usePagination(rows, 50, q);
+  const { page, setPage, pageRows, totalPages, total, pageSize, setPageSize } = usePagination(rows, 50, q);
 
   const load = async () => {
     const [r, c, a, s, p, u, b] = await Promise.all([
@@ -350,7 +350,7 @@ export default function Receipts() {
           </table>
           {rows.length === 0 && <EmptyState label="No records yet" />}
         </div>
-        <Pagination page={page} setPage={setPage} totalPages={totalPages} total={total} testid="receipts-pagination" />
+        <Pagination page={page} setPage={setPage} totalPages={totalPages} total={total} pageSize={pageSize} setPageSize={setPageSize} testid="receipts-pagination" />
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>

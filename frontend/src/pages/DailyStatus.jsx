@@ -155,7 +155,7 @@ export default function DailyStatus() {
 }
 
 function DetailsTable({ title, rows, columns, renderRow, testid }) {
-  const { page, setPage, pageRows, totalPages, total } = usePagination(rows, 50, "");
+  const { page, setPage, pageRows, totalPages, total, pageSize, setPageSize } = usePagination(rows, 50, "");
   return (
     <div className="bg-white border border-slate-200 rounded-md" data-testid={testid}>
       <div className="px-4 py-2.5 border-b-2 border-[color:var(--brand-teal)] bg-slate-50">
@@ -171,12 +171,12 @@ function DetailsTable({ title, rows, columns, renderRow, testid }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {pageRows.map((r, i) => (<tr key={r.id || i}>{renderRow(r, (page - 1) * 50 + i)}</tr>))}
+            {pageRows.map((r, i) => (<tr key={r.id || i}>{renderRow(r, (page - 1) * pageSize + i)}</tr>))}
           </tbody>
         </table>
         {rows.length === 0 && <div className="text-center py-8 text-slate-400 text-xs">No entries</div>}
       </div>
-      <Pagination page={page} setPage={setPage} totalPages={totalPages} total={total} testid={`${testid}-pagination`} />
+      <Pagination page={page} setPage={setPage} totalPages={totalPages} total={total} pageSize={pageSize} setPageSize={setPageSize} testid={`${testid}-pagination`} />
     </div>
   );
 }

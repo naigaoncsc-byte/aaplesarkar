@@ -15,7 +15,7 @@ export default function Customers() {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
-  const { page, setPage, pageRows, totalPages, total } = usePagination(rows, 50, q);
+  const { page, setPage, pageRows, totalPages, total, pageSize, setPageSize } = usePagination(rows, 50, q);
 
   const load = async () => {
     const { data } = await api.get("/customers", { params: q ? { q } : {} });
@@ -108,7 +108,7 @@ export default function Customers() {
           </table>
           {rows.length === 0 && <EmptyState label="No customers yet" />}
         </div>
-        <Pagination page={page} setPage={setPage} totalPages={totalPages} total={total} testid="customers-pagination" />
+        <Pagination page={page} setPage={setPage} totalPages={totalPages} total={total} pageSize={pageSize} setPageSize={setPageSize} testid="customers-pagination" />
       </div>
       <CrudDialog
         open={open}

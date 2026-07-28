@@ -41,7 +41,7 @@ export function AssignedListPage({
   const [collectorEdit, setCollectorEdit] = useState({});
   const [lastSync, setLastSync] = useState(null);
   const paginationKey = `${rng}|${dateFrom}|${dateTo}|${operator}|${q}`;
-  const { page, setPage, pageRows, totalPages, total } = usePagination(rows, 50, paginationKey);
+  const { page, setPage, pageRows, totalPages, total, pageSize, setPageSize } = usePagination(rows, 50, paginationKey);
 
   // Persist filters
   useEffect(() => {
@@ -454,7 +454,7 @@ export function AssignedListPage({
             <div className="py-10 text-center text-slate-400 text-sm">{emptyLabel}</div>
           )}
         </div>
-        <Pagination page={page} setPage={setPage} totalPages={totalPages} total={total} testid={`${testid}-pagination`} />
+        <Pagination page={page} setPage={setPage} totalPages={totalPages} total={total} pageSize={pageSize} setPageSize={setPageSize} testid={`${testid}-pagination`} />
       </div>
       <UrgentReasonDialog
         open={urgentDlg.open}

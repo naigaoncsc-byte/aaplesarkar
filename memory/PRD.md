@@ -25,6 +25,10 @@
 - **Admin (owner)**: full access, manages staff, permissions, company info.
 - **Staff (operator)**: creates customers/receipts, enters daily status, according to granted permissions.
 
+## Implemented (v7.3 — 2026-02 · Rows-per-page Selector)
+- Added a "Rows per page" dropdown to the shared `<Pagination>` component with options `25 / 50 / 100 / 200 / 500`. Default remains 50. Each list page independently maintains its own page-size choice (client state); changing it auto-resets to page 1.
+- Rolled out to every paginated page: Customers, Agents, Services, Receipts, MIS Report, Service Report, Staff Report, Daily Assigned Service, Daily Login Service, Daily Status (both tables), Branches, Payment Types.
+
 ## Implemented (v7.2 — 2026-02 · Pagination — 50 per page)
 - Added a reusable `<Pagination>` component + `usePagination` hook (`/app/frontend/src/components/Pagination.jsx`). Client-side, 50 records per page, page numbers `1, 2, 3, … N` with First / Prev / Next / Last buttons and a compact ellipsis for large sets. Auto-resets to page 1 whenever the search / filter key changes.
 - Wired into every list page requested: **Customers, Agents, Services, Receipts, Daily Assigned Service, Daily Login Service, MIS Report (both normal + Balance views), Service Report, Staff Report, Daily Status (Service Details + Receipt Details)**. Also propagates through the shared `makeResourcePage` factory used by Branches / Payment Types.

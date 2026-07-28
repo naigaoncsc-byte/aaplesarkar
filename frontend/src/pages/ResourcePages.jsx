@@ -15,7 +15,7 @@ export function makeResourcePage({ resource, testid, title, columns, fields, exp
     const [q, setQ] = useState("");
     const [open, setOpen] = useState(false);
     const [editing, setEditing] = useState(null);
-    const { page, setPage, pageRows, totalPages, total } = usePagination(rows, 50, q);
+    const { page, setPage, pageRows, totalPages, total, pageSize, setPageSize } = usePagination(rows, 50, q);
 
     const load = async () => {
       const { data } = await api.get(`/${resource}`, { params: q ? { q } : {} });
@@ -87,7 +87,7 @@ export function makeResourcePage({ resource, testid, title, columns, fields, exp
             </table>
             {rows.length === 0 && <EmptyState />}
           </div>
-          <Pagination page={page} setPage={setPage} totalPages={totalPages} total={total} testid={`${testid}-pagination`} />
+          <Pagination page={page} setPage={setPage} totalPages={totalPages} total={total} pageSize={pageSize} setPageSize={setPageSize} testid={`${testid}-pagination`} />
         </div>
         <CrudDialog open={open} setOpen={setOpen} title={editing ? `Edit ${title}` : `New ${title}`} fields={fields} value={editing} onSave={save} />
       </div>
