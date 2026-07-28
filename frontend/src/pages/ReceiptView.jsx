@@ -163,42 +163,6 @@ export default function ReceiptView() {
             </div>
           </div>
 
-          {/* Financial breakdown */}
-          <div className="px-6 pb-4">
-            <div className="border border-slate-200 rounded-md overflow-hidden">
-              <table className="w-full text-sm" data-testid="rv-financials">
-                <tbody className="divide-y divide-slate-100">
-                  <TR label="Total Amount" value={inr(r.amount)} bold />
-                  {r.advance > 0 && <TR label="Advance Received" value={inr(r.advance)} />}
-                  {r.paid_amount > 0 && <TR label="Paid" value={inr(r.paid_amount)} className="text-emerald-700" />}
-                  {r.balance > 0 && <TR label="Balance Due" value={inr(r.balance)} className="text-red-600 font-bold" />}
-                  {r.payment_type && <TR label="Payment Type" value={r.payment_type} />}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Assignment & Tracking */}
-          {(r.agent_name || r.operator || r.collector_name || r.in_progress_date || r.completed_date || r.delivered_date) && (
-            <div className="px-6 pb-4">
-              <div className="border border-slate-200 rounded-md overflow-hidden">
-                <div className="bg-slate-50 px-4 py-2 border-b border-slate-200 font-semibold text-slate-700 text-sm">
-                  Work Tracking
-                </div>
-                <table className="w-full text-sm">
-                  <tbody className="divide-y divide-slate-100">
-                    {r.agent_name && <TR label="Agent" value={r.agent_name} />}
-                    {r.operator && <TR label="Assigned To" value={r.operator} />}
-                    {r.collector_name && <TR label="Collector" value={r.collector_name} />}
-                    {r.in_progress_date && <TR label="In Progress" value={formatDate(r.in_progress_date)} />}
-                    {r.completed_date && <TR label="Completed" value={formatDate(r.completed_date)} className="text-emerald-700" />}
-                    {r.delivered_date && <TR label="Delivered" value={formatDate(r.delivered_date)} className="text-emerald-700 font-bold" />}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
           {/* Services Directory — same as PDF */}
           <div className="px-6 pb-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
