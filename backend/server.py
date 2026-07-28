@@ -41,6 +41,7 @@ MODULES = [
     "Daily Login Service", "Daily In/Out", "Service", "Receipt", "Customer",
     "Agent", "MIS Report", "Service Report", "Staff Report", "Bank Transactions",
     "Collection Health", "Change Assigned Operator", "Change Status", "Urgent Work",
+    "Attendance",
     "Payment Types", "Company", "Role Permission", "User",
 ]
 ACTIONS = ["view", "add", "edit", "delete", "print", "message", "email", "deliver", "import"]
@@ -337,6 +338,7 @@ async def delete_col(col: str, item_id: str):
 # ---------- AUTH ROUTES ----------
 async def _open_login_session(entity_id: str, name: str, role: str, email: str, branch_id: Optional[str] = None) -> str:
     sid = new_id()
+    today = datetime.now(timezone(timedelta(hours=5, minutes=30))).date().isoformat()
     await db.login_sessions.insert_one({
         "id": sid,
         "user_id": entity_id,
@@ -348,8 +350,26 @@ async def _open_login_session(entity_id: str, name: str, role: str, email: str, 
         "last_active_at": now_iso(),
         "logout_at": None,
         "duration_seconds": 0,
-        "date": datetime.now(timezone.utc).date().isoformat(),
+        "date": today,
     })
+    # Auto-mark attendance as PRESENT for today (only if no manual record exists yet)
+    existing = await db.attendance.find_one({"user_id": entity_id, "date": today})
+    if not existing:
+        await db.attendance.insert_one({
+            "id": new_id(),
+            "user_id": entity_id,
+            "user_name": name or email,
+            "user_email": email,
+            "user_role": role,
+            "branch_id": branch_id or "",
+            "date": today,
+            "status": "present",
+            "source": "auto",
+            "reason": "",
+            "marked_by": "system (auto-login)",
+            "marked_at": now_iso(),
+            "created_at": now_iso(),
+        })
     return sid
 
 @api.post("/auth/login")
@@ -1625,6 +1645,182 @@ async def pending_reminder_action(
 
     await db.receipts.update_one({"id": receipt_id}, {"$set": update})
     return {"ok": True, "action": action}
+
+# ---------- ATTENDANCE ----------
+class AttendanceMark(BaseModel):
+    user_id: str
+    date: str            # YYYY-MM-DD
+    status: str          # "present" | "absent"
+    reason: Optional[str] = ""
+
+def _attendance_admin(user: dict) -> bool:
+    return (
+        user.get("role") in ("admin", "branch")
+        or user_has_perm(user, "Attendance", "edit")
+    )
+
+def _attendance_view(user: dict) -> bool:
+    return (
+        user.get("role") in ("admin", "branch", "manager")
+        or user_has_perm(user, "Attendance", "view")
+    )
+
+@api.get("/attendance")
+async def list_attendance(
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    user_id: Optional[str] = None,
+    user: dict = Depends(get_current_user),
+):
+    """Return the list of attendance records + list of eligible users for the given range."""
+    if not _attendance_view(user):
+        raise HTTPException(403, "Not permitted")
+    today = datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
+    df = date_from or today.replace(day=1).isoformat()
+    dt = date_to or today.isoformat()
+    q: Dict[str, Any] = {"date": {"$gte": df, "$lte": dt}}
+    if user_id:
+        q["user_id"] = user_id
+    if user.get("role") == "branch":
+        # branch owner sees only their own staff
+        q["branch_id"] = user.get("id")
+    records = await db.attendance.find(q).sort("date", 1).to_list(20000)
+    records = [clean_doc(r) for r in records]
+    # Eligible users for the matrix (active users only)
+    uq: Dict[str, Any] = {"active": {"$ne": False}}
+    if user.get("role") == "branch":
+        uq["branch_id"] = user.get("id")
+    users = await db.users.find(uq).sort("name", 1).to_list(500)
+    users_out = [{
+        "id": u.get("id"), "name": u.get("name"), "email": u.get("email"),
+        "role": u.get("role"), "branch_id": u.get("branch_id"),
+    } for u in users]
+    return {"date_from": df, "date_to": dt, "records": records, "users": users_out}
+
+@api.post("/attendance/mark")
+async def mark_attendance(body: AttendanceMark, user: dict = Depends(get_current_user)):
+    """Admin/branch (or user with Attendance.edit) marks a staff member's attendance for a date.
+    Upserts — one record per (user_id, date). If status='absent' a reason is required."""
+    if not _attendance_admin(user):
+        raise HTTPException(403, "Not permitted")
+    status = (body.status or "").lower().strip()
+    if status not in ("present", "absent"):
+        raise HTTPException(400, "status must be 'present' or 'absent'")
+    reason = (body.reason or "").strip()
+    if status == "absent" and not reason:
+        raise HTTPException(400, "Please provide a reason for marking absent")
+    target = await db.users.find_one({"id": body.user_id})
+    if not target:
+        raise HTTPException(404, "User not found")
+    now = now_iso()
+    update = {
+        "user_id": body.user_id,
+        "user_name": target.get("name") or target.get("email"),
+        "user_email": target.get("email"),
+        "user_role": target.get("role"),
+        "branch_id": target.get("branch_id") or "",
+        "date": body.date,
+        "status": status,
+        "source": "manual",
+        "reason": reason,
+        "marked_by": user.get("name") or user.get("email"),
+        "marked_at": now,
+    }
+    existing = await db.attendance.find_one({"user_id": body.user_id, "date": body.date})
+    if existing:
+        await db.attendance.update_one({"id": existing["id"]}, {"$set": update})
+        rec_id = existing["id"]
+    else:
+        update["id"] = new_id()
+        update["created_at"] = now
+        await db.attendance.insert_one(update)
+        rec_id = update["id"]
+    doc = await db.attendance.find_one({"id": rec_id})
+    return clean_doc(doc)
+
+@api.delete("/attendance/{rec_id}")
+async def delete_attendance(rec_id: str, user: dict = Depends(get_current_user)):
+    """Clear a manual attendance entry."""
+    if not _attendance_admin(user):
+        raise HTTPException(403, "Not permitted")
+    r = await db.attendance.delete_one({"id": rec_id})
+    if r.deleted_count == 0:
+        raise HTTPException(404, "Not found")
+    return {"ok": True}
+
+@api.get("/export/attendance")
+async def export_attendance_xlsx(
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    user: dict = Depends(get_current_user),
+):
+    if not _attendance_view(user):
+        raise HTTPException(403, "Not permitted")
+    today = datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
+    df = date_from or today.replace(day=1).isoformat()
+    dt = date_to or today.isoformat()
+    q: Dict[str, Any] = {"date": {"$gte": df, "$lte": dt}}
+    if user.get("role") == "branch":
+        q["branch_id"] = user.get("id")
+    records = await db.attendance.find(q).sort([("user_name", 1), ("date", 1)]).to_list(20000)
+    headers = ["Sr. No", "Date", "Staff Name", "Email", "Role", "Status", "Source", "Reason", "Marked By"]
+    rows = []
+    p_count = a_count = 0
+    for i, r in enumerate(records):
+        rows.append([
+            i + 1, r.get("date", ""), r.get("user_name", ""), r.get("user_email", ""),
+            r.get("user_role", ""), (r.get("status") or "").upper(),
+            r.get("source", ""), r.get("reason", ""), r.get("marked_by", ""),
+        ])
+        if r.get("status") == "present":
+            p_count += 1
+        elif r.get("status") == "absent":
+            a_count += 1
+    rows.append(["", "", "", "", "", "", "", "", ""])
+    rows.append(["TOTAL", f"{df} to {dt}", f"Present: {p_count}", "", "", f"Absent: {a_count}", "", f"Records: {len(records)}", ""])
+    xlsx = _write_xlsx("attendance", headers, rows)
+    return Response(content=xlsx, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": 'attachment; filename="attendance.xlsx"'})
+
+@api.get("/export-pdf/attendance")
+async def export_attendance_pdf(
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    user: dict = Depends(get_current_user),
+):
+    if not _attendance_view(user):
+        raise HTTPException(403, "Not permitted")
+    today = datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
+    df = date_from or today.replace(day=1).isoformat()
+    dt = date_to or today.isoformat()
+    q: Dict[str, Any] = {"date": {"$gte": df, "$lte": dt}}
+    if user.get("role") == "branch":
+        q["branch_id"] = user.get("id")
+    records = await db.attendance.find(q).sort([("user_name", 1), ("date", 1)]).to_list(20000)
+    headers = ["Sr", "Date", "Staff", "Role", "Status", "Reason", "Marked By"]
+    rows = []
+    p_count = a_count = 0
+    for i, r in enumerate(records):
+        rows.append([
+            i + 1, r.get("date", ""), r.get("user_name", ""), r.get("user_role", ""),
+            (r.get("status") or "").upper(), (r.get("reason") or "—")[:80],
+            r.get("marked_by", ""),
+        ])
+        if r.get("status") == "present":
+            p_count += 1
+        elif r.get("status") == "absent":
+            a_count += 1
+    total_row = [""] * len(headers)
+    total_row[0] = "TOTAL"
+    total_row[4] = f"P: {p_count}  A: {a_count}"
+    total_row[6] = f"Records: {len(records)}"
+    rows.append(total_row)
+    subtitle = f"Range: {df} to {dt}  •  Present: {p_count}  •  Absent: {a_count}  •  Records: {len(records)}"
+    pdf = _write_pdf("SHREE SAMARTH CONSULTANCY — Staff Attendance Report", subtitle, headers, rows)
+    return Response(content=pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": 'attachment; filename="attendance.pdf"'})
+
+# ---------- END ATTENDANCE ----------
 
 @api.get("/search/services")
 async def search_services(q: str = "", user: dict = Depends(get_current_user)):

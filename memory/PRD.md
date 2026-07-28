@@ -63,6 +63,16 @@
 - Excel export endpoint for every resource
 - Backend tests: 100% pass on all 15+ endpoints; admin-only route protection verified
 
+## Implemented (v15 — 2026-07-28 · Staff Attendance)
+- New **`attendance`** MongoDB collection. Each staff login **auto-inserts a `present` record** for today (idempotent — only if no manual override exists).
+- Admin / branch / anyone with `Attendance.edit` can override:
+  - **✓ Present** — one-click tick
+  - **✕ Absent** — reason required (preset chips: Sick leave · Personal work · Family function · Casual leave · Half-day · Not informed)
+- New page `/app/attendance` — sticky-header matrix: Staff × Days with clickable cells, colour-coded (emerald=present, red=absent, grey=none). Per-staff P/A totals in right-hand columns.
+- **Range presets**: This Month · This Quarter · Last 30 Days · Custom (from/to dates).
+- **Excel export** (`/api/export/attendance`) and **PDF export** (`/api/export-pdf/attendance`) — includes date range, staff name, role, status, reason, marked-by, and a TOTAL row (Present/Absent counts).
+- Added **`Attendance`** module to Role & Permissions matrix (now 23 modules). Admin gates access via `Attendance.view` (see) and `Attendance.edit` (override).
+
 ## Implemented (v14 — 2026-07-28 · Clear Pending Reminder)
 - New `reminder_cleared` boolean on receipts. Pending Reminders widget hides items where `reminder_cleared=true`.
 - `POST /api/dashboard/pending-reminders/{id}/action` accepts two new actions: `clear` (hides row until un-cleared) and `unclear` (restores it). Stamps `reminder_cleared_at` and `reminder_cleared_by`.
