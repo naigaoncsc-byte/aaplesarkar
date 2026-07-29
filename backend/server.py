@@ -2514,6 +2514,41 @@ async def dashboard_urgent(user: dict = Depends(get_current_user)):
     return {"count": len(items), "items": items}
 
 
+@api.get("/dashboard/ready-for-broadcast")
+async def dashboard_ready_for_broadcast(user: dict = Depends(get_current_user)):
+    """List of receipts whose work is COMPLETED (ready for the customer to
+    collect) but which have not yet been marked Delivered. Used by the bulk
+    'WhatsApp Ready' broadcast dialog on the dashboard. Branch-scoped."""
+    if not (
+        user.get("role") in ("admin", "branch", "manager")
+        or user_has_perm(user, "Receipt", "view")
+        or user_has_perm(user, "Daily Assigned Service", "view")
+    ):
+        raise HTTPException(status_code=403, detail="Not permitted")
+    query: Dict[str, Any] = {"status": "Completed", "type": {"$ne": "Receipt"}}
+    query = branch_scope_query(user, query)
+    docs = await db.receipts.find(query).sort("completed_date", -1).to_list(length=None)
+    items: List[Dict[str, Any]] = []
+    for d in docs:
+        mobile = str(d.get("mobile") or "").strip()
+        if not mobile:
+            # Skip records without a phone number — nothing to send to
+            continue
+        items.append({
+            "id": d.get("id"),
+            "doc_no": d.get("doc_no"),
+            "doc_date": d.get("doc_date"),
+            "completed_date": d.get("completed_date") or "",
+            "customer_name": d.get("customer_name") or "",
+            "mobile": mobile,
+            "service_name": d.get("service_name") or "",
+            "operator": d.get("operator") or "",
+            "branch_name": d.get("branch_name") or "",
+            "application_id": d.get("application_id") or "",
+        })
+    return {"count": len(items), "items": items}
+
+
 def _check_urgent_view_perm(user: dict):
     if not (
         user.get("role") in ("admin", "branch", "manager")

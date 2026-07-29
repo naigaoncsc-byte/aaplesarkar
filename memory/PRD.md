@@ -25,6 +25,15 @@
 - **Admin (owner)**: full access, manages staff, permissions, company info.
 - **Staff (operator)**: creates customers/receipts, enters daily status, according to granted permissions.
 
+## Implemented (v7.10 — 2026-02-29 · Bulk "WhatsApp Ready" Broadcast)
+- **Backend**: new endpoint `GET /api/dashboard/ready-for-broadcast` — returns branch-scoped list of receipts whose `status="Completed"` (ready for collection but not yet Delivered), skipping records with no mobile number. Sorted by most recently completed.
+- **Frontend**: new component `ReadyBroadcastDialog.jsx` opened from a green **"WhatsApp Ready"** button on the Dashboard header (with pending-count badge). Features:
+  - Shared editable message body (default: *"Your document is ready for collection…"*) — personalised greeting `"Hello {customer_name},"` prepended per row at send-time.
+  - Checkbox list of all Completed customers (all selected by default) with Select All / Clear All shortcuts.
+  - **"Send Next"** button opens ONE `wa.me` tab per click — stays inside the user gesture so browser popup blockers never fire.
+  - Per-row **Send** button + **Skip** shortcut. Sent rows are marked green and greyed out. Progress counter (`X / Y sent`) + Reset Progress option.
+- Verified end-to-end via Playwright: dialog opens with the correct count badge, "Send Next" pops a `wa.me` tab with `"Hello {name},\nYour document is ready…"`, progress increments and row turns green.
+
 ## Implemented (v7.9 — 2026-02-29 · Editable WhatsApp Reminder Modal)
 - New reusable `WhatsAppMessageModal` component (`/app/frontend/src/components/WhatsAppMessageModal.jsx`) with editable textarea, Reset-to-default and Send-via-WhatsApp actions. Exports a `buildCollectionReadyMessage(customerName)` helper that returns the personalised default text: *"Hello {name},\nYour document is ready for collection. Please visit our office between 10:00 AM to 7:00 PM at your convenience to collect it."*
 - Wired into **every** WhatsApp trigger point in the CRM — the old service-specific / balance-mention templates were removed to keep customer-facing text uniform and privacy-safe:

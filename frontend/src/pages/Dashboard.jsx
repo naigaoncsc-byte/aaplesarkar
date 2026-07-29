@@ -4,7 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { RefreshCw, Wrench, Receipt as ReceiptIcon, Users, UserSquare2, Search, BarChart3, Store, AlertTriangle, FileWarning, AlarmClock, Star, CalendarClock, MessageCircle } from "lucide-react";
+import { RefreshCw, Wrench, Receipt as ReceiptIcon, Users, UserSquare2, Search, BarChart3, Store, AlertTriangle, FileWarning, AlarmClock, Star, CalendarClock, MessageCircle, Megaphone } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
 import PendingRemindersDialog, { shouldAutoShowReminders } from "@/components/PendingRemindersDialog";
 import OverdueFollowUpsDialog from "@/components/OverdueFollowUpsDialog";
@@ -12,6 +12,7 @@ import AgingBucketsWidget from "@/components/AgingBucketsWidget";
 import DocumentPendingDialog from "@/components/DocumentPendingDialog";
 import UrgentDialog from "@/components/UrgentDialog";
 import UrgentReasonDialog from "@/components/UrgentReasonDialog";
+import ReadyBroadcastDialog from "@/components/ReadyBroadcastDialog";
 import WhatsAppMessageModal, { buildCollectionReadyMessage } from "@/components/WhatsAppMessageModal";
 import { formatBill } from "@/lib/format";
 
@@ -51,6 +52,8 @@ export default function Dashboard() {
   const [overdueFuOpen, setOverdueFuOpen] = useState(false);
   const [overdueFuCount, setOverdueFuCount] = useState(0);
   const [waRow, setWaRow] = useState(null);
+  const [broadcastOpen, setBroadcastOpen] = useState(false);
+  const [readyCount, setReadyCount] = useState(0);
   const canSeeReminders = ["admin", "branch", "manager"].includes(currentUser?.role);
   const canFlagUrgent   =
     currentUser?.role === "admin" ||
@@ -98,6 +101,10 @@ export default function Dashboard() {
     // Urgent count (branch-scoped)
     api.get("/dashboard/urgent")
       .then((r) => { if (!cancelled) setUrgentCount(r.data?.count || 0); })
+      .catch(() => {});
+    // Ready-for-Collection count (branch-scoped) for bulk WhatsApp broadcast
+    api.get("/dashboard/ready-for-broadcast")
+      .then((r) => { if (!cancelled) setReadyCount(r.data?.count || 0); })
       .catch(() => {});
     return () => { cancelled = true; };
     // eslint-disable-next-line
@@ -198,6 +205,22 @@ export default function Dashboard() {
               )}
             </Button>
           )}
+          {canSeeReminders && (
+            <Button
+              onClick={() => setBroadcastOpen(true)}
+              className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold relative"
+              data-testid="open-ready-broadcast-btn"
+              title="Bulk WhatsApp: notify all customers whose work is Completed but not yet Delivered"
+            >
+              <Megaphone className="h-3.5 w-3.5 mr-1.5" />
+              WhatsApp Ready
+              {readyCount > 0 && (
+                <span className="ml-1.5 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-white text-emerald-700 text-[10px] font-black" data-testid="ready-broadcast-count">
+                  {readyCount}
+                </span>
+              )}
+            </Button>
+          )}
           <Button
             onClick={load}
             disabled={loading}
@@ -236,6 +259,20 @@ export default function Dashboard() {
           open={overdueFuOpen}
           onOpenChange={setOverdueFuOpen}
           onCountChange={setOverdueFuCount}
+        />
+      )}
+      {canSeeReminders && (
+        <ReadyBroadcastDialog
+          open={broadcastOpen}
+          onOpenChange={(v) => {
+            setBroadcastOpen(v);
+            // Refresh the badge count when the dialog closes
+            if (!v) {
+              api.get("/dashboard/ready-for-broadcast")
+                .then((r) => setReadyCount(r.data?.count || 0))
+                .catch(() => {});
+            }
+          }}
         />
       )}
 
