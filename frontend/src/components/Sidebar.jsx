@@ -12,6 +12,7 @@ const NAV = [
   { to: "/app", icon: LayoutDashboard, label: "Dashboard", perm: "Dashboard" },
   { to: "/app/daily-status", icon: ClipboardList, label: "Daily Status", perm: "Daily Status" },
   { to: "/app/receipts", icon: Receipt, label: "Receipts", perm: "Receipt" },
+  { to: "/app/inquiries", icon: Inbox, label: "Website Inquiries", managerOrAdmin: true },
   { to: "/app/customers", icon: Users, label: "Customers", perm: "Customer" },
   { to: "/app/agents", icon: UserSquare2, label: "Agents", perm: "Agent" },
   { to: "/app/services", icon: Briefcase, label: "Services", perm: "Service" },
@@ -24,7 +25,6 @@ const NAV = [
   { to: "/app/login-hours", icon: Clock3, label: "Login Hours", managerOrAdmin: true },
   { to: "/app/attendance", icon: CalendarCheck, label: "Attendance", perm: "Attendance" },
   { to: "/app/notice", icon: Bell, label: "Notice", admin: true },
-  { to: "/app/inquiries", icon: Inbox, label: "Website Inquiries", managerOrAdmin: true },
   { to: "/app/payment-types", icon: Wallet, label: "Payment Types", perm: "Payment Types" },
   { to: "/app/bank-transactions", icon: Landmark, label: "Bank Transactions", perm: "Bank Transactions" },
   { to: "/app/branches", icon: Store, label: "Branches", admin: true },
@@ -37,13 +37,22 @@ export default function Sidebar({ onNavClick, children }) {
   const { user, logout } = useAuth();
   const nav = useNavigate();
   const isAdmin = user?.role === "admin";
-  const [counts, setCounts] = useState({ assigned_pending: 0, login_in_progress: 0 });
+  const [counts, setCounts] = useState({ assigned_pending: 0, login_in_progress: 0, inquiries_new: 0 });
 
   useEffect(() => {
     let cancelled = false;
-    const load = () => api.get("/counts/workload")
-      .then((r) => { if (!cancelled) setCounts(r.data); })
-      .catch(() => {});
+    const load = async () => {
+      try {
+        const [w, iq] = await Promise.allSettled([
+          api.get("/counts/workload"),
+          api.get("/inquiries", { params: { status: "new" } }),
+        ]);
+        if (cancelled) return;
+        const workload = w.status === "fulfilled" ? w.value.data : {};
+        const inquiriesNew = iq.status === "fulfilled" ? (iq.value.data?.length || 0) : 0;
+        setCounts({ ...workload, inquiries_new: inquiriesNew });
+      } catch {}
+    };
     load();
     const iv = setInterval(load, 30000);
     return () => { cancelled = true; clearInterval(iv); };
@@ -61,6 +70,7 @@ export default function Sidebar({ onNavClick, children }) {
   const badgeFor = (label) => {
     if (label === "Daily Assigned Service") return counts.assigned_pending;
     if (label === "Daily Login Service") return counts.login_in_progress;
+    if (label === "Website Inquiries") return counts.inquiries_new;
     return 0;
   };
 
@@ -127,6 +137,8 @@ export default function Sidebar({ onNavClick, children }) {
                   className={`inline-flex items-center justify-center h-5 min-w-[20px] px-1.5 rounded-full text-[10px] font-black font-mono-num ${
                     n.label === "Daily Assigned Service"
                       ? "bg-[color:var(--brand-ochre)] text-white"
+                      : n.label === "Website Inquiries"
+                      ? "bg-red-500 text-white animate-pulse"
                       : "bg-blue-500 text-white"
                   }`}
                 >

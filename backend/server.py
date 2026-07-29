@@ -2797,6 +2797,72 @@ async def update_inquiry(item_id: str, body: Dict[str, Any], user: dict = Depend
     await db.inquiries.update_one({"id": item_id}, {"$set": {"status": status, "updated_at": now_iso()}})
     return {"ok": True}
 
+
+def _fetch_inquiries_for_export(status: Optional[str]):
+    query: Dict[str, Any] = {}
+    if status and status != "all":
+        query["status"] = status
+    return query
+
+
+@api.get("/inquiries/export")
+async def export_inquiries_xlsx(status: Optional[str] = None, user: dict = Depends(get_current_user)):
+    if user.get("role") not in ("admin", "manager", "branch"):
+        raise HTTPException(403, "Admin/Manager only")
+    query = _fetch_inquiries_for_export(status)
+    docs = await db.inquiries.find(query).sort("created_at", -1).to_list(length=None)
+    headers = ["Sr.", "Received", "Name", "Mobile", "Email", "Service", "Message", "Status"]
+    rows: List[List[Any]] = []
+    for i, d in enumerate(docs, 1):
+        rows.append([
+            i,
+            _fmt_saved_at(d.get("created_at", "")),
+            d.get("name") or "",
+            d.get("mobile") or "",
+            d.get("email") or "",
+            d.get("service") or "",
+            (d.get("message") or "")[:500],
+            (d.get("status") or "new").upper(),
+        ])
+    if rows:
+        rows.append(["", "", "", "", "", "", f"{len(docs)} inquiries", ""])
+    xlsx = _write_xlsx("Website Inquiries", headers, rows)
+    filename = f"inquiries-{status or 'all'}-{datetime.now().strftime('%Y%m%d-%H%M%S')}.xlsx"
+    return StreamingResponse(
+        io.BytesIO(xlsx),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+
+@api.get("/inquiries/export-pdf")
+async def export_inquiries_pdf(status: Optional[str] = None, user: dict = Depends(get_current_user)):
+    if user.get("role") not in ("admin", "manager", "branch"):
+        raise HTTPException(403, "Admin/Manager only")
+    query = _fetch_inquiries_for_export(status)
+    docs = await db.inquiries.find(query).sort("created_at", -1).to_list(length=None)
+    headers = ["Sr.", "Received", "Name", "Mobile", "Email", "Service", "Message", "Status"]
+    rows: List[List[Any]] = []
+    for i, d in enumerate(docs, 1):
+        rows.append([
+            i,
+            _fmt_saved_at(d.get("created_at", "")),
+            d.get("name") or "",
+            d.get("mobile") or "",
+            d.get("email") or "",
+            d.get("service") or "",
+            (d.get("message") or "")[:120],
+            (d.get("status") or "new").upper(),
+        ])
+    subtitle = f"Website contact-form leads  •  Status: {status or 'all'}  •  Records: {len(docs)}  •  Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}"
+    pdf = _write_pdf("SHREE SAMARTH CONSULTANCY — Website Inquiries", subtitle, headers, rows)
+    filename = f"inquiries-{status or 'all'}-{datetime.now().strftime('%Y%m%d-%H%M%S')}.pdf"
+    return StreamingResponse(
+        io.BytesIO(pdf),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
 # ---------- PUBLIC RECEIPT VIEW ----------
 @api.get("/public/receipts/{item_id}")
 async def public_receipt(item_id: str):

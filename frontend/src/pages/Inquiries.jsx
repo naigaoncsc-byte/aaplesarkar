@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
-import { RefreshCw, Phone, MessageCircle, Mail, CheckCircle2, Inbox } from "lucide-react";
+import { RefreshCw, Phone, MessageCircle, Mail, CheckCircle2, Inbox, FileSpreadsheet, FileText } from "lucide-react";
 import { toast } from "sonner";
 
 export default function Inquiries() {
@@ -26,6 +26,25 @@ export default function Inquiries() {
     } catch { toast.error("Failed to update"); }
   };
 
+  const downloadFile = async (format) => {
+    if (rows.length === 0) return toast.info("Nothing to export in this list");
+    const path = format === "pdf" ? "/inquiries/export-pdf" : "/inquiries/export";
+    const ext = format === "pdf" ? "pdf" : "xlsx";
+    const mime = format === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    try {
+      const res = await api.get(path, { params: { status: filter }, responseType: "blob" });
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: mime }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `inquiries-${filter}-${new Date().toISOString().slice(0, 10)}.${ext}`;
+      document.body.appendChild(a); a.click(); a.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success(`Inquiries ${format.toUpperCase()} downloaded`);
+    } catch {
+      toast.error(`Failed to download ${format.toUpperCase()}`);
+    }
+  };
+
   const fmtDate = (iso) => {
     try { return new Date(iso).toLocaleString(undefined, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }); }
     catch { return iso; }
@@ -38,12 +57,18 @@ export default function Inquiries() {
           <h1 className="font-display font-black text-3xl tracking-tight text-slate-900">Website Inquiries</h1>
           <p className="text-xs text-slate-500 mt-0.5">Leads submitted via the public contact form.</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           {["new", "contacted", "closed", "all"].map((s) => (
             <button key={s} onClick={() => setFilter(s)} className={`text-[11px] uppercase tracking-wider font-bold px-3 py-1.5 rounded-md border transition ${filter === s ? "bg-[color:var(--brand-navy)] text-white border-[color:var(--brand-navy)]" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"}`} data-testid={`filter-${s}`}>
               {s}
             </button>
           ))}
+          <Button onClick={() => downloadFile("xlsx")} className="h-8 bg-[color:var(--brand-teal)] hover:bg-[color:var(--brand-teal-hover)] text-white text-xs font-semibold" data-testid="inquiries-excel-btn">
+            <FileSpreadsheet className="h-3.5 w-3.5 mr-1.5" /> Excel
+          </Button>
+          <Button onClick={() => downloadFile("pdf")} className="h-8 bg-red-500 hover:bg-red-600 text-white text-xs font-semibold" data-testid="inquiries-pdf-btn">
+            <FileText className="h-3.5 w-3.5 mr-1.5" /> PDF
+          </Button>
           <Button onClick={load} disabled={loading} className="h-8 bg-[#2E77E6] hover:bg-[#2361C4] text-white text-xs font-semibold" data-testid="inquiries-refresh">
             <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${loading ? "animate-spin" : ""}`} /> Refresh
           </Button>
