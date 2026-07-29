@@ -4,9 +4,10 @@ import { useAuth } from "@/context/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { RefreshCw, Wrench, Receipt as ReceiptIcon, Users, UserSquare2, Search, BarChart3, Store, AlertTriangle, FileWarning, AlarmClock, Star } from "lucide-react";
+import { RefreshCw, Wrench, Receipt as ReceiptIcon, Users, UserSquare2, Search, BarChart3, Store, AlertTriangle, FileWarning, AlarmClock, Star, CalendarClock } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
 import PendingRemindersDialog, { shouldAutoShowReminders } from "@/components/PendingRemindersDialog";
+import OverdueFollowUpsDialog from "@/components/OverdueFollowUpsDialog";
 import AgingBucketsWidget from "@/components/AgingBucketsWidget";
 import DocumentPendingDialog from "@/components/DocumentPendingDialog";
 import UrgentDialog from "@/components/UrgentDialog";
@@ -46,6 +47,8 @@ export default function Dashboard() {
   const [urgentOpen, setUrgentOpen] = useState(false);
   const [urgentCount, setUrgentCount] = useState(0);
   const [urgentDlg, setUrgentDlg] = useState({ open: false, row: null });
+  const [overdueFuOpen, setOverdueFuOpen] = useState(false);
+  const [overdueFuCount, setOverdueFuCount] = useState(0);
   const canSeeReminders = ["admin", "branch", "manager"].includes(currentUser?.role);
   const canFlagUrgent   =
     currentUser?.role === "admin" ||
@@ -179,6 +182,22 @@ export default function Dashboard() {
           )}
           {canSeeReminders && (
             <Button
+              onClick={() => setOverdueFuOpen(true)}
+              className="h-8 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold relative"
+              data-testid="open-overdue-followups-btn"
+              title="Follow-ups whose promised date has already passed"
+            >
+              <CalendarClock className="h-3.5 w-3.5 mr-1.5" />
+              Overdue Follow-Ups
+              {overdueFuCount > 0 && (
+                <span className="ml-1.5 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-white text-red-700 text-[10px] font-black animate-pulse" data-testid="overdue-followups-count">
+                  {overdueFuCount}
+                </span>
+              )}
+            </Button>
+          )}
+          {canSeeReminders && (
+            <Button
               onClick={() => { setReminderAuto(false); setReminderMinDays(15); setReminderOpen(true); }}
               className="h-8 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold relative"
               data-testid="open-pending-reminders-btn"
@@ -224,6 +243,13 @@ export default function Dashboard() {
           open={urgentOpen}
           onOpenChange={setUrgentOpen}
           onCountChange={setUrgentCount}
+        />
+      )}
+      {canSeeReminders && (
+        <OverdueFollowUpsDialog
+          open={overdueFuOpen}
+          onOpenChange={setOverdueFuOpen}
+          onCountChange={setOverdueFuCount}
         />
       )}
 
