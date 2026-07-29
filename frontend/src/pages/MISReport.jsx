@@ -202,6 +202,7 @@ export default function MISReport() {
                   <th className="px-3 py-2.5 text-left font-semibold">Doc No</th>
                   <th className="px-3 py-2.5 text-left font-semibold">Service</th>
                   <th className="px-3 py-2.5 text-right font-semibold">Total</th>
+                  <th className="px-3 py-2.5 text-right font-semibold">Advance</th>
                   <th className="px-3 py-2.5 text-right font-semibold">Paid</th>
                   <th className="px-3 py-2.5 text-right font-semibold">Balance</th>
                 </tr>
@@ -214,6 +215,7 @@ export default function MISReport() {
                     <td className="px-3 py-2 font-mono-num">{formatBill(r.doc_no)}</td>
                     <td className="px-3 py-2">{r.service_name}</td>
                     <td className="px-3 py-2 text-right font-mono-num">{inr(r.amount)}</td>
+                    <td className="px-3 py-2 text-right font-mono-num text-amber-700">{inr(r.advance)}</td>
                     <td className="px-3 py-2 text-right font-mono-num text-emerald-700">{inr(displayPaid(r))}</td>
                     <td className="px-3 py-2 text-right font-mono-num font-bold text-red-600">{inr(r.balance)}</td>
                   </tr>
@@ -224,6 +226,7 @@ export default function MISReport() {
                   <tr className="bg-red-600 text-white font-semibold" data-testid="mis-balance-totals-row">
                     <td colSpan={4} className="px-3 py-3 text-right uppercase tracking-widest text-[11px]">Pending Balance Totals</td>
                     <td className="px-3 py-3 text-right font-mono-num text-sm">{inr(totalAmount)}</td>
+                    <td className="px-3 py-3 text-right font-mono-num text-sm text-amber-200">{inr(totalAdvance)}</td>
                     <td className="px-3 py-3 text-right font-mono-num text-sm text-emerald-200">{inr(totalPaid)}</td>
                     <td className="px-3 py-3 text-right font-mono-num text-sm">{inr(totalBalance)}</td>
                   </tr>

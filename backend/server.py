@@ -2145,7 +2145,7 @@ async def export_resource(
 
     # Balance-only export: simplified columns
     if resource == "mis-report" and balance_only:
-        fields = ["customer_name", "mobile", "doc_no", "service_name", "amount", "paid_amount", "balance"]
+        fields = ["customer_name", "mobile", "doc_no", "service_name", "amount", "advance", "paid_amount", "balance"]
 
     # Apply date/type/branch filters for mis-report & receipts
     query: Dict[str, Any] = {}
@@ -2267,12 +2267,17 @@ async def export_pdf(
     date_to: Optional[str] = None,
     type: Optional[str] = None,
     branch_id: Optional[str] = None,
+    balance_only: Optional[bool] = False,
     user: dict = Depends(get_current_user),
 ):
     if resource in ("mis-report", "receipts"):
         col = "receipts"
-        fields = ["doc_no", "doc_date", "type", "service_name", "customer_name", "mobile", "payment_type", "amount", "advance", "paid_amount", "balance", "supervisor"]
-        headers = ["Doc No", "Date", "Type", "Service", "Customer", "Mobile", "Payment", "Amount", "Advance", "Paid", "Balance", "Login By"]
+        if balance_only:
+            fields = ["customer_name", "mobile", "doc_no", "service_name", "amount", "advance", "paid_amount", "balance"]
+            headers = ["Customer", "Mobile", "Doc No", "Service", "Total", "Advance", "Paid", "Balance"]
+        else:
+            fields = ["doc_no", "doc_date", "type", "service_name", "customer_name", "mobile", "payment_type", "amount", "advance", "paid_amount", "balance", "supervisor"]
+            headers = ["Doc No", "Date", "Type", "Service", "Customer", "Mobile", "Payment", "Amount", "Advance", "Paid", "Balance", "Login By"]
 
         # Resolve effective date range using shared helper (Today / Yesterday / Custom / etc.)
         df, dt = _range_dates(rng or "Custom", date_from, date_to)
@@ -2281,6 +2286,8 @@ async def export_pdf(
             query["type"] = type
         if branch_id and branch_id != "all":
             query["branch_id"] = branch_id
+        if balance_only:
+            query["balance"] = {"$gt": 0}
         query = branch_scope_query(user, query)
 
         docs = await db[col].find(query).sort("doc_date", -1).to_list(length=None)
@@ -2322,10 +2329,12 @@ async def export_pdf(
     }
     subtitle = (
         f"Range: {df} to {dt}  •  Type: {type or 'All'}  •  Branch: {branch_id or 'All'}  •  "
+        f"{'View: Balance Only  •  ' if balance_only else ''}"
         f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}  •  Records: {len(rows)}"
     )
-    pdf = _write_pdf("SHREE SAMARTH CONSULTANCY — MIS Report", subtitle, headers, rows, totals=totals)
-    filename = f"{resource}-{df}_to_{dt}-{datetime.now().strftime('%H%M%S')}.pdf"
+    title = "SHREE SAMARTH CONSULTANCY — MIS Report (Pending Balance)" if balance_only else "SHREE SAMARTH CONSULTANCY — MIS Report"
+    pdf = _write_pdf(title, subtitle, headers, rows, totals=totals)
+    filename = f"{resource}{'-balance' if balance_only else ''}-{df}_to_{dt}-{datetime.now().strftime('%H%M%S')}.pdf"
     return StreamingResponse(
         io.BytesIO(pdf),
         media_type="application/pdf",
