@@ -77,6 +77,7 @@ export default function Attendance() {
   useEffect(() => { load(); }, [load]);
 
   const days = useMemo(() => eachDay(dateFrom, dateTo), [dateFrom, dateTo]);
+  const today = todayISO();
 
   // Build matrix lookup: {userId: {date: {status, reason, source, id}}}
   const matrix = useMemo(() => {
@@ -89,16 +90,34 @@ export default function Attendance() {
     return m;
   }, [records]);
 
+  // Effective status for a cell:
+  //   - explicit "absent"  -> absent
+  //   - explicit "present" -> present
+  //   - blank AND day <= today -> implicit present (default)
+  //   - blank AND day > today  -> unknown (future)
+  const effectiveStatus = (uid, d) => {
+    const rec = matrix[uid]?.[d];
+    if (rec?.status === "absent") return "absent";
+    if (rec?.status === "present") return "present";
+    if (d <= today) return "present-default";
+    return "future";
+  };
+
+  // Summary: default-present days count as P (up to today).
   const summary = useMemo(() => {
     const s = {};
-    for (const u of users) s[u.id] = { p: 0, a: 0 };
-    for (const r of records) {
-      if (!s[r.user_id]) s[r.user_id] = { p: 0, a: 0 };
-      if (r.status === "present") s[r.user_id].p += 1;
-      else if (r.status === "absent") s[r.user_id].a += 1;
+    const daysUpToToday = days.filter((d) => d <= today);
+    for (const u of users) {
+      let p = 0, a = 0;
+      for (const d of daysUpToToday) {
+        const rec = matrix[u.id]?.[d];
+        if (rec?.status === "absent") a += 1;
+        else p += 1; // present OR implicit present
+      }
+      s[u.id] = { p, a };
     }
     return s;
-  }, [users, records]);
+  }, [users, days, matrix, today]);
 
   const markPresent = async (u, date) => {
     try {
@@ -172,7 +191,7 @@ export default function Attendance() {
           <div>
             <div className="font-display font-bold text-slate-900 tracking-tight">Staff Attendance</div>
             <div className="text-xs text-slate-500 mt-0.5">
-              Auto-marked on login. Admin/branch can override — click a cell to toggle Present ✓ / Absent ✕ (reason required for absent).
+              All staff are marked <span className="font-bold text-emerald-700">Present by default</span> for past &amp; today's dates. Admin/branch — click the ✕ button on a date to mark that staff <span className="font-bold text-red-700">Absent with reason</span>.
             </div>
           </div>
         </div>
@@ -203,34 +222,46 @@ export default function Attendance() {
                   </td>
                   {days.map((d) => {
                     const rec = matrix[u.id]?.[d];
-                    const status = rec?.status;
-                    const isPresent = status === "present";
-                    const isAbsent = status === "absent";
+                    const eff = effectiveStatus(u.id, d);
+                    const isPresent = eff === "present" || eff === "present-default";
+                    const isAbsent = eff === "absent";
+                    const isImplicit = eff === "present-default";
+                    const isFuture = eff === "future";
                     return (
                       <td
                         key={d}
-                        className={`px-1 py-1 text-center border-r border-slate-100 ${isPresent ? "bg-emerald-50" : isAbsent ? "bg-red-50" : ""}`}
-                        title={rec ? `${status.toUpperCase()} · ${rec.source}${rec.reason ? " · " + rec.reason : ""} · by ${rec.marked_by}` : "No entry"}
+                        className={`px-1 py-1 text-center border-r border-slate-100 ${isAbsent ? "bg-red-50" : isPresent ? (isImplicit ? "" : "bg-emerald-50") : ""}`}
+                        title={
+                          rec
+                            ? `${rec.status.toUpperCase()} · ${rec.source}${rec.reason ? " · " + rec.reason : ""} · by ${rec.marked_by}`
+                            : isImplicit ? "PRESENT (default) — click ✕ to mark absent" : "Future date"
+                        }
                         data-testid={`att-cell-${u.id}-${d}`}
                       >
                         {canEdit ? (
                           <div className="flex items-center justify-center gap-0.5">
                             <button
                               onClick={() => markPresent(u, d)}
-                              className={`h-5 w-5 rounded flex items-center justify-center transition-colors ${isPresent ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-400 hover:bg-emerald-100 hover:text-emerald-700"}`}
-                              title="Present"
+                              disabled={isFuture}
+                              className={`h-5 w-5 rounded flex items-center justify-center transition-colors ${
+                                isPresent
+                                  ? (isImplicit ? "bg-emerald-100 text-emerald-700" : "bg-emerald-600 text-white")
+                                  : isFuture ? "bg-slate-50 text-slate-300 cursor-not-allowed" : "bg-slate-100 text-slate-400 hover:bg-emerald-100 hover:text-emerald-700"
+                              }`}
+                              title={isImplicit ? "Present (default)" : "Present"}
                               data-testid={`att-btn-present-${u.id}-${d}`}
                             ><Check className="h-3 w-3" /></button>
                             <button
                               onClick={() => openAbsent(u, d)}
-                              className={`h-5 w-5 rounded flex items-center justify-center transition-colors ${isAbsent ? "bg-red-600 text-white" : "bg-slate-100 text-slate-400 hover:bg-red-100 hover:text-red-700"}`}
+                              disabled={isFuture}
+                              className={`h-5 w-5 rounded flex items-center justify-center transition-colors ${isAbsent ? "bg-red-600 text-white" : isFuture ? "bg-slate-50 text-slate-300 cursor-not-allowed" : "bg-slate-100 text-slate-400 hover:bg-red-100 hover:text-red-700"}`}
                               title="Absent (reason required)"
                               data-testid={`att-btn-absent-${u.id}-${d}`}
                             ><X className="h-3 w-3" /></button>
                           </div>
                         ) : (
-                          <span className={`inline-flex h-5 w-5 rounded items-center justify-center ${isPresent ? "bg-emerald-600 text-white" : isAbsent ? "bg-red-600 text-white" : "text-slate-300"}`}>
-                            {isPresent ? <Check className="h-3 w-3" /> : isAbsent ? <X className="h-3 w-3" /> : "—"}
+                          <span className={`inline-flex h-5 w-5 rounded items-center justify-center ${isAbsent ? "bg-red-600 text-white" : isPresent ? (isImplicit ? "text-emerald-500" : "bg-emerald-600 text-white") : "text-slate-300"}`}>
+                            {isAbsent ? <X className="h-3 w-3" /> : isPresent ? <Check className="h-3 w-3" /> : "—"}
                           </span>
                         )}
                       </td>

@@ -1943,25 +1943,39 @@ async def export_attendance_xlsx(
     today = datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
     df = date_from or today.replace(day=1).isoformat()
     dt = date_to or today.isoformat()
-    q: Dict[str, Any] = {"date": {"$gte": df, "$lte": dt}}
+    # Fetch all active staff + absent records; enumerate every (user × date) pair.
+    uq: Dict[str, Any] = {"active": {"$ne": False}}
+    if user.get("role") == "branch":
+        uq["branch_id"] = user.get("id")
+    all_users = await db.users.find(uq).sort("name", 1).to_list(500)
+    q: Dict[str, Any] = {"date": {"$gte": df, "$lte": dt}, "status": "absent"}
     if user.get("role") == "branch":
         q["branch_id"] = user.get("id")
-    records = await db.attendance.find(q).sort([("user_name", 1), ("date", 1)]).to_list(20000)
-    headers = ["Sr. No", "Date", "Staff Name", "Email", "Role", "Status", "Source", "Reason", "Marked By"]
+    absent_records = await db.attendance.find(q).to_list(length=None)
+    absent_lookup = {(r["user_id"], r["date"]): r for r in absent_records}
+    # Build day list (df..min(dt, today))
+    from datetime import date as _d
+    def to_date(s): return _d.fromisoformat(s)
+    df_d = to_date(df); dt_d = min(to_date(dt), today)
+    days = []
+    cur = df_d
+    while cur <= dt_d:
+        days.append(cur.isoformat()); cur = cur.fromordinal(cur.toordinal() + 1)
+    headers = ["Sr. No", "Date", "Staff Name", "Email", "Role", "Status", "Reason", "Marked By"]
     rows = []
-    p_count = a_count = 0
-    for i, r in enumerate(records):
-        rows.append([
-            i + 1, r.get("date", ""), r.get("user_name", ""), r.get("user_email", ""),
-            r.get("user_role", ""), (r.get("status") or "").upper(),
-            r.get("source", ""), r.get("reason", ""), r.get("marked_by", ""),
-        ])
-        if r.get("status") == "present":
-            p_count += 1
-        elif r.get("status") == "absent":
-            a_count += 1
-    rows.append(["", "", "", "", "", "", "", "", ""])
-    rows.append(["TOTAL", f"{df} to {dt}", f"Present: {p_count}", "", "", f"Absent: {a_count}", "", f"Records: {len(records)}", ""])
+    p_count = a_count = 0; sr = 0
+    for u in all_users:
+        for d in days:
+            rec = absent_lookup.get((u.get("id"), d))
+            sr += 1
+            if rec:
+                a_count += 1
+                rows.append([sr, d, u.get("name") or u.get("email"), u.get("email"), u.get("role"), "ABSENT", rec.get("reason") or "", rec.get("marked_by") or ""])
+            else:
+                p_count += 1
+                rows.append([sr, d, u.get("name") or u.get("email"), u.get("email"), u.get("role"), "PRESENT", "", "(default)"])
+    rows.append(["", "", "", "", "", "", "", ""])
+    rows.append(["TOTAL", f"{df} to {dt}", f"Present: {p_count}", "", "", f"Absent: {a_count}", "", f"Rows: {len(rows)-1}"])
     xlsx = _write_xlsx("attendance", headers, rows)
     return Response(content=xlsx, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": 'attachment; filename="attendance.xlsx"'})
@@ -1970,6 +1984,7 @@ async def export_attendance_xlsx(
 async def export_attendance_pdf(
     date_from: Optional[str] = None,
     date_to: Optional[str] = None,
+    absent_only: Optional[bool] = False,
     user: dict = Depends(get_current_user),
 ):
     if not _attendance_view(user):
@@ -1977,29 +1992,40 @@ async def export_attendance_pdf(
     today = datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
     df = date_from or today.replace(day=1).isoformat()
     dt = date_to or today.isoformat()
-    q: Dict[str, Any] = {"date": {"$gte": df, "$lte": dt}}
+    uq: Dict[str, Any] = {"active": {"$ne": False}}
+    if user.get("role") == "branch":
+        uq["branch_id"] = user.get("id")
+    all_users = await db.users.find(uq).sort("name", 1).to_list(500)
+    q: Dict[str, Any] = {"date": {"$gte": df, "$lte": dt}, "status": "absent"}
     if user.get("role") == "branch":
         q["branch_id"] = user.get("id")
-    records = await db.attendance.find(q).sort([("user_name", 1), ("date", 1)]).to_list(20000)
+    absent_records = await db.attendance.find(q).to_list(length=None)
+    absent_lookup = {(r["user_id"], r["date"]): r for r in absent_records}
+    from datetime import date as _d
+    def to_date(s): return _d.fromisoformat(s)
+    df_d = to_date(df); dt_d = min(to_date(dt), today)
+    days = []
+    cur = df_d
+    while cur <= dt_d:
+        days.append(cur.isoformat()); cur = cur.fromordinal(cur.toordinal() + 1)
     headers = ["Sr", "Date", "Staff", "Role", "Status", "Reason", "Marked By"]
     rows = []
-    p_count = a_count = 0
-    for i, r in enumerate(records):
-        rows.append([
-            i + 1, r.get("date", ""), r.get("user_name", ""), r.get("user_role", ""),
-            (r.get("status") or "").upper(), (r.get("reason") or "—")[:80],
-            r.get("marked_by", ""),
-        ])
-        if r.get("status") == "present":
-            p_count += 1
-        elif r.get("status") == "absent":
-            a_count += 1
+    p_count = a_count = 0; sr = 0
+    for u in all_users:
+        for d in days:
+            rec = absent_lookup.get((u.get("id"), d))
+            if rec:
+                sr += 1; a_count += 1
+                rows.append([sr, d, u.get("name") or u.get("email"), u.get("role"), "ABSENT", (rec.get("reason") or "")[:80], rec.get("marked_by") or ""])
+            elif not absent_only:
+                sr += 1; p_count += 1
+                rows.append([sr, d, u.get("name") or u.get("email"), u.get("role"), "PRESENT", "—", "(default)"])
     total_row = [""] * len(headers)
     total_row[0] = "TOTAL"
     total_row[4] = f"P: {p_count}  A: {a_count}"
-    total_row[6] = f"Records: {len(records)}"
+    total_row[6] = f"Rows: {len(rows)}"
     rows.append(total_row)
-    subtitle = f"Range: {df} to {dt}  •  Present: {p_count}  •  Absent: {a_count}  •  Records: {len(records)}"
+    subtitle = f"Range: {df} to {dt}  •  Present: {p_count}  •  Absent: {a_count}  •  Rows: {len(rows)-1}"
     pdf = _write_pdf("SHREE SAMARTH CONSULTANCY — Staff Attendance Report", subtitle, headers, rows)
     return Response(content=pdf, media_type="application/pdf",
                     headers={"Content-Disposition": 'attachment; filename="attendance.pdf"'})
