@@ -25,6 +25,11 @@
 - **Admin (owner)**: full access, manages staff, permissions, company info.
 - **Staff (operator)**: creates customers/receipts, enters daily status, according to granted permissions.
 
+## Implemented (v7.11 — 2026-02-29 · Admin-Only Receipts Excel Export)
+- Frontend: `Receipts.jsx` passes `exportName={isAdmin ? "receipts" : null}` so the **Export Excel** button in the toolbar renders only for admins (matches the pattern already used for Customers).
+- Backend: `GET /api/export/{resource}` now returns `403 "Admin only"` when `resource == "receipts"` and the caller is not an admin — closes the loophole where a non-admin could still hit the endpoint by URL.
+- Verified: admin `curl` returns a valid xlsx (7 KB); staff `curl` returns `403`. UI: admin sees the button, staff (KHUSHI) does not.
+
 ## Implemented (v7.10 — 2026-02-29 · Bulk "WhatsApp Ready" Broadcast)
 - **Backend**: new endpoint `GET /api/dashboard/ready-for-broadcast` — returns branch-scoped list of receipts whose `status="Completed"` (ready for collection but not yet Delivered), skipping records with no mobile number. Sorted by most recently completed.
 - **Frontend**: new component `ReadyBroadcastDialog.jsx` opened from a green **"WhatsApp Ready"** button on the Dashboard header (with pending-count badge). Features:

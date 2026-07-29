@@ -257,7 +257,7 @@ export default function Receipts() {
       <PageToolbar
         onNew={() => { setEditing(null); setOpen(true); }}
         newLabel="New Service / Receipt"
-        exportName="receipts"
+        exportName={isAdmin ? "receipts" : null}
         searchValue={q}
         onSearchChange={setQ}
         extra={

@@ -2172,6 +2172,9 @@ async def export_resource(
     # Restrict customer export to admin only
     if resource == "customers" and user.get("role") != "admin":
         raise HTTPException(403, "Admin only")
+    # Restrict receipts export to admin only
+    if resource == "receipts" and user.get("role") != "admin":
+        raise HTTPException(403, "Admin only")
     col, fields = resource_map[resource]
 
     # Balance-only export: simplified columns
