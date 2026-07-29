@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatBill } from "@/lib/format";
+import WhatsAppMessageModal, { buildCollectionReadyMessage } from "@/components/WhatsAppMessageModal";
 
 const inr = (n) => "Rs. " + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
 const today = () => new Date().toISOString().slice(0, 10);
@@ -35,6 +36,7 @@ export default function FollowUp() {
   const [dateTo, setDateTo] = useState(daysAhead(90));
   const [historyRow, setHistoryRow] = useState(null);
   const [addNoteRow, setAddNoteRow] = useState(null);
+  const [waRow, setWaRow] = useState(null);
 
   const paginationKey = `${status}|${rangeKey}|${dateFrom}|${dateTo}`;
   const { page, setPage, pageRows, totalPages, total, pageSize, setPageSize } = usePagination(rows, 50, paginationKey);
@@ -78,11 +80,8 @@ export default function FollowUp() {
   const totalBalance = useMemo(() => rows.reduce((s, r) => s + Number(r.balance || 0), 0), [rows]);
 
   const openWhatsApp = (row) => {
-    const raw = String(row.mobile || "").replace(/\D/g, "");
-    if (!raw) return toast.error("No mobile on record");
-    const phone = raw.length === 10 ? `91${raw}` : raw;
-    const msg = `Hello ${row.customer_name || "Sir/Madam"},%0A%0AThis is a follow-up from SHREE SAMARTH CONSULTANCY regarding your pending balance of ${inr(row.balance)} on ${formatBill(row.doc_no)}.%0A%0AKindly clear the balance at your convenience.%0A%0AThank you.`;
-    window.open(`https://wa.me/${phone}?text=${msg}`, "_blank");
+    if (!row.mobile) return toast.error("No mobile on record");
+    setWaRow(row);
   };
 
   return (
@@ -205,6 +204,17 @@ export default function FollowUp() {
           row={addNoteRow}
           onClose={() => setAddNoteRow(null)}
           onSaved={() => { setAddNoteRow(null); load(); toast.success("Follow-up note saved"); }}
+        />
+      )}
+      {waRow && (
+        <WhatsAppMessageModal
+          open={!!waRow}
+          onOpenChange={(v) => { if (!v) setWaRow(null); }}
+          mobile={waRow.mobile}
+          customerName={waRow.customer_name}
+          subtitle={`Doc ${formatBill(waRow.doc_no)}`}
+          defaultMessage={buildCollectionReadyMessage(waRow.customer_name)}
+          title="WhatsApp Follow-Up"
         />
       )}
     </div>

@@ -5,6 +5,7 @@ import { AlarmClock, PhoneCall, MessageSquare, X, RefreshCw, User, Wrench, India
 import api from "@/lib/api";
 import { formatBill } from "@/lib/format";
 import { toast } from "sonner";
+import WhatsAppMessageModal, { buildCollectionReadyMessage } from "@/components/WhatsAppMessageModal";
 
 const inr = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
 
@@ -18,6 +19,7 @@ const statusColor = (s) => {
 export default function UrgentDialog({ open, onOpenChange, onCountChange }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [waRow, setWaRow] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -40,8 +42,7 @@ export default function UrgentDialog({ open, onOpenChange, onCountChange }) {
 
   const openWhatsApp = (row) => {
     if (!row.mobile) return toast.error("No mobile number on record");
-    const msg = `Hello ${row.customer_name || "Sir/Madam"},%0A%0AYour urgent request has been received at SHREE SAMARTH CONSULTANCY.%0A%0AApplication: ${formatBill(row.doc_no)}%0AService: ${row.service_name || ""}%0AStatus: ${row.status}%0A%0AWe are prioritising your work and will keep you updated.%0A%0AThank you.`;
-    window.open(`https://wa.me/91${row.mobile}?text=${msg}`, "_blank");
+    setWaRow(row);
   };
 
   const downloadFile = async (format) => {
@@ -179,6 +180,17 @@ export default function UrgentDialog({ open, onOpenChange, onCountChange }) {
           )}
         </div>
       </DialogContent>
+      {waRow && (
+        <WhatsAppMessageModal
+          open={!!waRow}
+          onOpenChange={(v) => { if (!v) setWaRow(null); }}
+          mobile={waRow.mobile}
+          customerName={waRow.customer_name}
+          subtitle={`Doc ${formatBill(waRow.doc_no)} · ${waRow.service_name || ""}`}
+          defaultMessage={buildCollectionReadyMessage(waRow.customer_name)}
+          title="WhatsApp Message"
+        />
+      )}
     </Dialog>
   );
 }

@@ -12,6 +12,7 @@ import AgingBucketsWidget from "@/components/AgingBucketsWidget";
 import DocumentPendingDialog from "@/components/DocumentPendingDialog";
 import UrgentDialog from "@/components/UrgentDialog";
 import UrgentReasonDialog from "@/components/UrgentReasonDialog";
+import WhatsAppMessageModal, { buildCollectionReadyMessage } from "@/components/WhatsAppMessageModal";
 import { formatBill } from "@/lib/format";
 
 function StatCard({ icon: Icon, label, value, color, testid }) {
@@ -49,6 +50,7 @@ export default function Dashboard() {
   const [urgentDlg, setUrgentDlg] = useState({ open: false, row: null });
   const [overdueFuOpen, setOverdueFuOpen] = useState(false);
   const [overdueFuCount, setOverdueFuCount] = useState(0);
+  const [waRow, setWaRow] = useState(null);
   const canSeeReminders = ["admin", "branch", "manager"].includes(currentUser?.role);
   const canFlagUrgent   =
     currentUser?.role === "admin" ||
@@ -373,25 +375,18 @@ export default function Dashboard() {
                       </td>
                       <td className="px-3 py-2 text-center">
                         {(() => {
-                          const raw = String(r.mobile || "").replace(/\D/g, "");
-                          if (!raw) return <span className="text-slate-300 text-xs">—</span>;
-                          const phone = raw.length === 10 ? `91${raw}` : raw;
+                          if (!r.mobile) return <span className="text-slate-300 text-xs">—</span>;
                           const isReady = r.status === "Completed" || r.status === "Delivered";
-                          const msg = isReady
-                            ? `Hello ${r.customer_name || "Sir/Madam"},%0A%0AGood news! Your document for ${r.service_name || "your service"} (Application: ${formatBill(r.doc_no)}) is READY.%0A%0APlease collect your document from our office at your earliest convenience.%0A%0AOffice Hours: Mon to Sun, 10:00 AM to 8:00 PM.%0A%0AThank you,%0ASHREE SAMARTH CONSULTANCY`
-                            : `Hello ${r.customer_name || "Sir/Madam"},%0A%0AThis is regarding your application ${formatBill(r.doc_no)} (${r.service_name || ""}). Current status: ${r.status || "Pending"}.${Number(r.balance || 0) > 0 ? "%0A%0APending Balance: Rs. " + Number(r.balance).toLocaleString("en-IN") : ""}%0A%0AWe will keep you updated.%0A%0AThank you,%0ASHREE SAMARTH CONSULTANCY`;
                           return (
-                            <a
-                              href={`https://wa.me/${phone}?text=${msg}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
+                            <button
+                              onClick={() => setWaRow(r)}
                               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-white text-[10px] font-bold uppercase tracking-wide shadow-sm ${isReady ? "bg-[#25D366] hover:bg-[#1FB258] animate-pulse" : "bg-emerald-600 hover:bg-emerald-700"}`}
-                              title={isReady ? "Notify customer: document is ready" : "Send WhatsApp status update"}
+                              title={isReady ? "Notify customer: document is ready" : "Send WhatsApp message"}
                               data-testid={`search-wa-${r.id}`}
                             >
                               <MessageCircle className="h-3 w-3" />
                               {isReady ? "Ready" : "WA"}
-                            </a>
+                            </button>
                           );
                         })()}
                       </td>
@@ -448,6 +443,17 @@ export default function Dashboard() {
             </ResponsiveContainer>
           </div>
         </div>
+      )}
+      {waRow && (
+        <WhatsAppMessageModal
+          open={!!waRow}
+          onOpenChange={(v) => { if (!v) setWaRow(null); }}
+          mobile={waRow.mobile}
+          customerName={waRow.customer_name}
+          subtitle={`Doc ${formatBill(waRow.doc_no)} · ${waRow.service_name || ""}`}
+          defaultMessage={buildCollectionReadyMessage(waRow.customer_name)}
+          title="WhatsApp Message"
+        />
       )}
     </div>
   );

@@ -8,9 +8,7 @@ import { useNavigate } from "react-router-dom";
 import api from "@/lib/api";
 import { formatBill } from "@/lib/format";
 import { toast } from "sonner";
-import WhatsAppMessageModal from "@/components/WhatsAppMessageModal";
-
-const DEFAULT_COLLECT_MSG = "Your document is ready for collection. Please visit our office between 10:00 AM to 7:00 PM at your convenience to collect it.";
+import WhatsAppMessageModal, { buildCollectionReadyMessage } from "@/components/WhatsAppMessageModal";
 
 const inr = (n) => "Rs. " + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
 const OVERDUE_DAYS = 15;
@@ -238,7 +236,7 @@ export default function OverdueFollowUpsDialog({ open, onOpenChange, onCountChan
           mobile={waRow.mobile}
           customerName={waRow.customer_name}
           subtitle={`Doc ${formatBill(waRow.doc_no)} · ${waRow.service_name || ""}`}
-          defaultMessage={DEFAULT_COLLECT_MSG}
+          defaultMessage={buildCollectionReadyMessage(waRow.customer_name)}
           title="WhatsApp Reminder"
         />
       )}

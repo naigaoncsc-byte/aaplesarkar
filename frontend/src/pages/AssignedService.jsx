@@ -9,10 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { RefreshCw, Play, PackageCheck, ShieldAlert, AlarmClock, Search as SearchIcon, X, MessageSquare } from "lucide-react";
 import { formatBill } from "@/lib/format";
 import UrgentReasonDialog from "@/components/UrgentReasonDialog";
-import WhatsAppMessageModal from "@/components/WhatsAppMessageModal";
+import WhatsAppMessageModal, { buildCollectionReadyMessage } from "@/components/WhatsAppMessageModal";
 import Pagination, { usePagination } from "@/components/Pagination";
-
-const DEFAULT_COLLECT_MSG = "Your document is ready for collection. Please visit our office between 10:00 AM to 7:00 PM at your convenience to collect it.";
 
 const RANGES = ["Today", "Yesterday", "Last 7 Days", "Last 30 Days", "Custom"];
 
@@ -486,7 +484,7 @@ export function AssignedListPage({
           mobile={waRow.mobile}
           customerName={waRow.customer_name}
           subtitle={`Doc ${formatBill(waRow.doc_no)} · ${waRow.service_name || ""}`}
-          defaultMessage={DEFAULT_COLLECT_MSG}
+          defaultMessage={buildCollectionReadyMessage(waRow.customer_name)}
           title="Ready for Collection — Notify Customer"
         />
       )}

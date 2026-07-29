@@ -5,11 +5,13 @@ import { FileWarning, MessageCircle, PhoneCall, CheckCircle2, X } from "lucide-r
 import api from "@/lib/api";
 import { formatBill } from "@/lib/format";
 import { toast } from "sonner";
+import WhatsAppMessageModal, { buildCollectionReadyMessage } from "@/components/WhatsAppMessageModal";
 
 export default function DocumentPendingDialog({ open, onOpenChange, onCountChange }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [clearing, setClearing] = useState({});
+  const [waRow, setWaRow] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -24,11 +26,8 @@ export default function DocumentPendingDialog({ open, onOpenChange, onCountChang
   useEffect(() => { if (open) load(); }, [open, load]);
 
   const openWhatsApp = (row) => {
-    const raw = String(row.mobile || "").replace(/\D/g, "");
-    if (!raw) return;
-    const phone = raw.length === 10 ? `91${raw}` : raw;
-    const msg = `Hello ${row.customer_name || ""},%0A%0AYour document for *${row.service_name || "service"}* is currently pending.%0AReason: ${row.remark}%0A%0APlease contact us to proceed. — SHREE SAMARTH CONSULTANCY`;
-    window.open(`https://wa.me/${phone}?text=${msg}`, "_blank");
+    if (!row.mobile) { toast.error("No mobile on record"); return; }
+    setWaRow(row);
   };
 
   const clearRow = async (row) => {
@@ -148,6 +147,17 @@ export default function DocumentPendingDialog({ open, onOpenChange, onCountChang
           </Button>
         </div>
       </DialogContent>
+      {waRow && (
+        <WhatsAppMessageModal
+          open={!!waRow}
+          onOpenChange={(v) => { if (!v) setWaRow(null); }}
+          mobile={waRow.mobile}
+          customerName={waRow.customer_name}
+          subtitle={`Doc ${formatBill(waRow.doc_no)} · ${waRow.service_name || ""}`}
+          defaultMessage={buildCollectionReadyMessage(waRow.customer_name)}
+          title="WhatsApp Message"
+        />
+      )}
     </Dialog>
   );
 }

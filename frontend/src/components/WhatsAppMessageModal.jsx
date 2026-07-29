@@ -6,6 +6,16 @@ import { MessageSquare, Send, X, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
 /**
+ * Single source of truth for the default WhatsApp text used across the CRM.
+ * Personalises the greeting with the customer's name when available.
+ */
+export const buildCollectionReadyMessage = (customerName) => {
+  const name = (customerName || "").trim();
+  const greet = name ? `Hello ${name},` : "Hello,";
+  return `${greet}\nYour document is ready for collection. Please visit our office between 10:00 AM to 7:00 PM at your convenience to collect it.`;
+};
+
+/**
  * Reusable WhatsApp compose dialog. Pre-fills a template message that the staff
  * can edit before hitting Send. Uses wa.me deep-link — the phone number is used
  * as-is (only non-digit characters are stripped). Add country code in the stored
