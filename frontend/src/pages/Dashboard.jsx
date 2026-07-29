@@ -185,29 +185,13 @@ export default function Dashboard() {
               onClick={() => setOverdueFuOpen(true)}
               className="h-8 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold relative"
               data-testid="open-overdue-followups-btn"
-              title="Follow-ups whose promised date has already passed"
+              title="Follow-ups whose promised date is 15+ days overdue"
             >
               <CalendarClock className="h-3.5 w-3.5 mr-1.5" />
               Overdue Follow-Ups
               {overdueFuCount > 0 && (
                 <span className="ml-1.5 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-white text-red-700 text-[10px] font-black animate-pulse" data-testid="overdue-followups-count">
                   {overdueFuCount}
-                </span>
-              )}
-            </Button>
-          )}
-          {canSeeReminders && (
-            <Button
-              onClick={() => { setReminderAuto(false); setReminderMinDays(15); setReminderOpen(true); }}
-              className="h-8 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold relative"
-              data-testid="open-pending-reminders-btn"
-              title="Pending Payments (15+ days overdue)"
-            >
-              <AlertTriangle className="h-3.5 w-3.5 mr-1.5" />
-              Pending Reminders
-              {pendingCount > 0 && (
-                <span className="ml-1.5 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-red-600 text-white text-[10px] font-bold" data-testid="pending-reminders-count">
-                  {pendingCount}
                 </span>
               )}
             </Button>
