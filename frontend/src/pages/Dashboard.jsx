@@ -4,7 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { RefreshCw, Wrench, Receipt as ReceiptIcon, Users, UserSquare2, Search, BarChart3, Store, AlertTriangle, FileWarning, AlarmClock, Star, CalendarClock } from "lucide-react";
+import { RefreshCw, Wrench, Receipt as ReceiptIcon, Users, UserSquare2, Search, BarChart3, Store, AlertTriangle, FileWarning, AlarmClock, Star, CalendarClock, MessageCircle } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
 import PendingRemindersDialog, { shouldAutoShowReminders } from "@/components/PendingRemindersDialog";
 import OverdueFollowUpsDialog from "@/components/OverdueFollowUpsDialog";
@@ -309,6 +309,7 @@ export default function Dashboard() {
                     <th className="px-3 py-2 text-left font-semibold">Assigned To</th>
                     <th className="px-3 py-2 text-left font-semibold">Supervisor</th>
                     <th className="px-3 py-2 text-left font-semibold">Status</th>
+                    <th className="px-3 py-2 text-center font-semibold w-28">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -369,6 +370,30 @@ export default function Dashboard() {
                           r.status === "In Progress" ? "bg-blue-50 text-blue-700 border-blue-200" :
                           "bg-amber-50 text-amber-700 border-amber-200"
                         }`}>{r.status || "Pending"}</span>
+                      </td>
+                      <td className="px-3 py-2 text-center">
+                        {(() => {
+                          const raw = String(r.mobile || "").replace(/\D/g, "");
+                          if (!raw) return <span className="text-slate-300 text-xs">—</span>;
+                          const phone = raw.length === 10 ? `91${raw}` : raw;
+                          const isReady = r.status === "Completed" || r.status === "Delivered";
+                          const msg = isReady
+                            ? `Hello ${r.customer_name || "Sir/Madam"},%0A%0AGood news! Your document for ${r.service_name || "your service"} (Application: ${formatBill(r.doc_no)}) is READY.%0A%0APlease collect your document from our office at your earliest convenience.%0A%0AOffice Hours: Mon to Sun, 10:00 AM to 8:00 PM.%0A%0AThank you,%0ASHREE SAMARTH CONSULTANCY`
+                            : `Hello ${r.customer_name || "Sir/Madam"},%0A%0AThis is regarding your application ${formatBill(r.doc_no)} (${r.service_name || ""}). Current status: ${r.status || "Pending"}.${Number(r.balance || 0) > 0 ? "%0A%0APending Balance: Rs. " + Number(r.balance).toLocaleString("en-IN") : ""}%0A%0AWe will keep you updated.%0A%0AThank you,%0ASHREE SAMARTH CONSULTANCY`;
+                          return (
+                            <a
+                              href={`https://wa.me/${phone}?text=${msg}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-white text-[10px] font-bold uppercase tracking-wide shadow-sm ${isReady ? "bg-[#25D366] hover:bg-[#1FB258] animate-pulse" : "bg-emerald-600 hover:bg-emerald-700"}`}
+                              title={isReady ? "Notify customer: document is ready" : "Send WhatsApp status update"}
+                              data-testid={`search-wa-${r.id}`}
+                            >
+                              <MessageCircle className="h-3 w-3" />
+                              {isReady ? "Ready" : "WA"}
+                            </a>
+                          );
+                        })()}
                       </td>
                     </tr>
                   ))}
