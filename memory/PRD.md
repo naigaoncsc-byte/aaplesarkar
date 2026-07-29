@@ -25,6 +25,14 @@
 - **Admin (owner)**: full access, manages staff, permissions, company info.
 - **Staff (operator)**: creates customers/receipts, enters daily status, according to granted permissions.
 
+## Implemented (v7.9 — 2026-02-29 · Editable WhatsApp Reminder Modal)
+- New reusable `WhatsAppMessageModal` component (`/app/frontend/src/components/WhatsAppMessageModal.jsx`) with editable textarea, Reset-to-default and Send-via-WhatsApp actions.
+- Mounted in **Overdue Follow-Ups dialog** (`OverdueFollowUpsDialog.jsx`) — replaces the old hard-coded payment reminder text; every WA button now opens the editable modal.
+- Mounted in **Daily Assigned Service** (`AssignedService.jsx`) — a green WhatsApp button appears on every row whose status is `Completed`.
+- Both places default to: *"Your document is ready for collection. Please visit our office between 10:00 AM to 7:00 PM at your convenience to collect it."* Staff can freely edit before sending.
+- Phone number handling: mobile is used as-is (only non-digit characters stripped) — country code must already be stored on the record if required.
+- Verified via Playwright smoke test: modal opens from both entry points, default template pre-fills correctly, edit + reset + cancel + send-via-WhatsApp all working.
+
 ## Implemented (v7.8 — 2026-02 · Removed Data Fetch Limits)
 - Removed the previously-hardcoded `to_list(2000/5000/10000/20000)` limits on every customer-facing list & export endpoint. Replaced with `to_list(length=None)` (Motor's "return all matching docs").
 - Endpoints affected: `/receipts`, `/customers`, `/agents`, `/services`, `/payment-types`, `/mis-report`, `/dashboard/*` (services & receipts details, aging buckets), `/reports/branch-wise`, `/reports/operator-wise`, `/reports/service-summary`, `/reports/staff-summary`, `/export/{resource}`, `/export-pdf/{resource}`.

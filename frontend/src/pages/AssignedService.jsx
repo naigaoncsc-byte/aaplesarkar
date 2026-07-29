@@ -6,10 +6,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { RefreshCw, Play, PackageCheck, ShieldAlert, AlarmClock, Search as SearchIcon, X } from "lucide-react";
+import { RefreshCw, Play, PackageCheck, ShieldAlert, AlarmClock, Search as SearchIcon, X, MessageSquare } from "lucide-react";
 import { formatBill } from "@/lib/format";
 import UrgentReasonDialog from "@/components/UrgentReasonDialog";
+import WhatsAppMessageModal from "@/components/WhatsAppMessageModal";
 import Pagination, { usePagination } from "@/components/Pagination";
+
+const DEFAULT_COLLECT_MSG = "Your document is ready for collection. Please visit our office between 10:00 AM to 7:00 PM at your convenience to collect it.";
 
 const RANGES = ["Today", "Yesterday", "Last 7 Days", "Last 30 Days", "Custom"];
 
@@ -24,6 +27,7 @@ export function AssignedListPage({
   const canChangeStatus   = isAdmin || !!user?.permissions?.["Change Status"]?.view;
   const canFlagUrgent     = isAdmin || !!user?.permissions?.["Urgent Work"]?.edit;
   const [urgentDlg, setUrgentDlg] = useState({ open: false, row: null });
+  const [waRow, setWaRow] = useState(null);
   const storageKey = `crm:assigned:${user?.id || "anon"}:${endpoint}`;
   const savedRaw = typeof window !== "undefined" ? localStorage.getItem(storageKey) : null;
   const saved = savedRaw ? (() => { try { return JSON.parse(savedRaw); } catch { return {}; } })() : {};
@@ -444,6 +448,19 @@ export function AssignedListPage({
                           <PackageCheck className="h-3 w-3" /> Mark Completed
                         </button>
                       )}
+                      {r.status === "Completed" && (
+                        <button
+                          onClick={() => {
+                            if (!r.mobile) { toast.error("No mobile number on this record"); return; }
+                            setWaRow(r);
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+                          data-testid={`assigned-wa-btn-${r.id}`}
+                          title="Send collection-ready WhatsApp message"
+                        >
+                          <MessageSquare className="h-3 w-3" /> WhatsApp
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -462,6 +479,17 @@ export function AssignedListPage({
         row={urgentDlg.row}
         onConfirm={confirmUrgent}
       />
+      {waRow && (
+        <WhatsAppMessageModal
+          open={!!waRow}
+          onOpenChange={(v) => { if (!v) setWaRow(null); }}
+          mobile={waRow.mobile}
+          customerName={waRow.customer_name}
+          subtitle={`Doc ${formatBill(waRow.doc_no)} · ${waRow.service_name || ""}`}
+          defaultMessage={DEFAULT_COLLECT_MSG}
+          title="Ready for Collection — Notify Customer"
+        />
+      )}
     </div>
   );
 }

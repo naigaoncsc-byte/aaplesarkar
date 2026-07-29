@@ -8,6 +8,9 @@ import { useNavigate } from "react-router-dom";
 import api from "@/lib/api";
 import { formatBill } from "@/lib/format";
 import { toast } from "sonner";
+import WhatsAppMessageModal from "@/components/WhatsAppMessageModal";
+
+const DEFAULT_COLLECT_MSG = "Your document is ready for collection. Please visit our office between 10:00 AM to 7:00 PM at your convenience to collect it.";
 
 const inr = (n) => "Rs. " + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
 const OVERDUE_DAYS = 15;
@@ -30,6 +33,7 @@ export default function OverdueFollowUpsDialog({ open, onOpenChange, onCountChan
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [addNoteRow, setAddNoteRow] = useState(null);
+  const [waRow, setWaRow] = useState(null);
   const nav = useNavigate();
 
   const load = useCallback(async () => {
@@ -97,12 +101,11 @@ export default function OverdueFollowUpsDialog({ open, onOpenChange, onCountChan
   useEffect(() => { if (open) load(); }, [open, load]);
 
   const openWhatsApp = (r) => {
-    const raw = String(r.mobile || "").replace(/\D/g, "");
-    if (!raw) return;
-    const phone = raw.length === 10 ? `91${raw}` : raw;
-    const promised = r.promised ? ` (originally promised on ${r.promised})` : "";
-    const msg = `Hello ${r.customer_name || "Sir/Madam"},%0A%0AThis is a payment reminder from SHREE SAMARTH CONSULTANCY.%0A%0AApplication: ${formatBill(r.doc_no)}%0AService: ${r.service_name || ""}%0AOutstanding Balance: ${inr(r.balance)}${promised}%0ADays Overdue: ${r.days_overdue}%0A%0AKindly clear the balance at your earliest convenience.%0A%0AThank you.`;
-    window.open(`https://wa.me/${phone}?text=${msg}`, "_blank");
+    if (!r.mobile) {
+      toast.error("No mobile number saved for this customer");
+      return;
+    }
+    setWaRow(r);
   };
 
   return (
@@ -226,6 +229,17 @@ export default function OverdueFollowUpsDialog({ open, onOpenChange, onCountChan
           row={addNoteRow}
           onClose={() => setAddNoteRow(null)}
           onSaved={() => { setAddNoteRow(null); toast.success("New date recorded"); load(); }}
+        />
+      )}
+      {waRow && (
+        <WhatsAppMessageModal
+          open={!!waRow}
+          onOpenChange={(v) => { if (!v) setWaRow(null); }}
+          mobile={waRow.mobile}
+          customerName={waRow.customer_name}
+          subtitle={`Doc ${formatBill(waRow.doc_no)} · ${waRow.service_name || ""}`}
+          defaultMessage={DEFAULT_COLLECT_MSG}
+          title="WhatsApp Reminder"
         />
       )}
     </Dialog>
