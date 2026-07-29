@@ -1437,6 +1437,11 @@ async def update_receipt(item_id: str, body: Receipt, user: dict = Depends(get_c
     result = await update_col("receipts", item_id, data)
     # Auto-upsert customer from any updated name/mobile
     await _upsert_customer_from_receipt(body, user)
+    # Auto-close linked follow-up when balance hits 0
+    try:
+        await _sync_followup_status_from_receipt(item_id)
+    except Exception:
+        pass
     return result
 
 @api.delete("/receipts/{item_id}")
@@ -2857,6 +2862,229 @@ async def export_inquiries_pdf(status: Optional[str] = None, user: dict = Depend
     subtitle = f"Website contact-form leads  •  Status: {status or 'all'}  •  Records: {len(docs)}  •  Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}"
     pdf = _write_pdf("SHREE SAMARTH CONSULTANCY — Website Inquiries", subtitle, headers, rows)
     filename = f"inquiries-{status or 'all'}-{datetime.now().strftime('%Y%m%d-%H%M%S')}.pdf"
+    return StreamingResponse(
+        io.BytesIO(pdf),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+# ---------- FOLLOW-UPS ----------
+# Tracks staff conversations with customers for pending balances / promised payments.
+# One entry per receipt_id. Every note appended to `history`.
+# Auto-closes when the linked receipt balance hits 0.
+
+def _can_view_followups(user: dict) -> bool:
+    return user.get("role") in ("admin", "manager", "branch") or user_has_perm(user, "Receipt", "view")
+
+
+@api.get("/follow-ups")
+async def list_follow_ups(
+    status: Optional[str] = "pending",  # pending | closed | all
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    user: dict = Depends(get_current_user),
+):
+    if not _can_view_followups(user):
+        raise HTTPException(403, "Not permitted")
+    query: Dict[str, Any] = {}
+    if status and status != "all":
+        query["status"] = status
+    if date_from or date_to:
+        d = {}
+        if date_from: d["$gte"] = date_from
+        if date_to: d["$lte"] = date_to
+        query["follow_up_date"] = d
+    query = branch_scope_query(user, query)
+    docs = await db.follow_ups.find(query).sort("follow_up_date", 1).to_list(length=None)
+    return [clean_doc(d) for d in docs]
+
+
+class FollowUpBody(BaseModel):
+    receipt_id: str
+    follow_up_date: str            # YYYY-MM-DD — next contact date
+    note: str                      # what the customer said this time
+
+
+@api.post("/follow-ups/upsert")
+async def upsert_follow_up(body: FollowUpBody, user: dict = Depends(get_current_user)):
+    """Create a new follow-up for a receipt OR append a new note to an existing one."""
+    if not _can_view_followups(user):
+        raise HTTPException(403, "Not permitted")
+    if not body.receipt_id or not body.follow_up_date:
+        raise HTTPException(400, "receipt_id and follow_up_date are required")
+
+    receipt = await db.receipts.find_one({"id": body.receipt_id})
+    if not receipt:
+        raise HTTPException(404, "Receipt not found")
+
+    now = now_iso()
+    actor = user.get("name") or user.get("email") or "?"
+    entry = {"date": now, "follow_up_date": body.follow_up_date, "note": body.note or "", "by": actor}
+
+    existing = await db.follow_ups.find_one({"receipt_id": body.receipt_id})
+    if existing:
+        update = {
+            "$push": {"history": entry},
+            "$set": {
+                "follow_up_date": body.follow_up_date,
+                "last_note": body.note or "",
+                "updated_at": now,
+                "updated_by": actor,
+                "balance": float(receipt.get("balance") or 0),
+                "status": "pending" if float(receipt.get("balance") or 0) > 0 else "closed",
+            },
+        }
+        await db.follow_ups.update_one({"id": existing["id"]}, update)
+        return {"ok": True, "id": existing["id"], "appended": True}
+
+    doc = {
+        "id": new_id(),
+        "receipt_id": body.receipt_id,
+        "doc_no": receipt.get("doc_no"),
+        "application_id": receipt.get("application_id") or receipt.get("doc_no"),
+        "customer_name": receipt.get("customer_name") or "",
+        "mobile": receipt.get("mobile") or "",
+        "service_name": receipt.get("service_name") or "",
+        "amount": float(receipt.get("amount") or 0),
+        "balance": float(receipt.get("balance") or 0),
+        "branch_id": receipt.get("branch_id") or "",
+        "branch_name": receipt.get("branch_name") or "",
+        "follow_up_date": body.follow_up_date,
+        "last_note": body.note or "",
+        "history": [entry],
+        "status": "pending" if float(receipt.get("balance") or 0) > 0 else "closed",
+        "created_at": now,
+        "created_by": actor,
+        "updated_at": now,
+        "updated_by": actor,
+    }
+    await db.follow_ups.insert_one(doc.copy())
+    return {"ok": True, "id": doc["id"], "appended": False}
+
+
+async def _sync_followup_status_from_receipt(receipt_id: str):
+    """Called on receipt balance changes — auto-close follow-up when paid."""
+    rec = await db.receipts.find_one({"id": receipt_id})
+    if not rec:
+        return
+    bal = float(rec.get("balance") or 0)
+    new_status = "pending" if bal > 0 else "closed"
+    await db.follow_ups.update_one(
+        {"receipt_id": receipt_id},
+        {"$set": {"balance": bal, "status": new_status, "updated_at": now_iso()}},
+    )
+
+
+@api.post("/follow-ups/sync/{receipt_id}")
+async def sync_follow_up(receipt_id: str, user: dict = Depends(get_current_user)):
+    if not _can_view_followups(user):
+        raise HTTPException(403, "Not permitted")
+    await _sync_followup_status_from_receipt(receipt_id)
+    return {"ok": True}
+
+
+def _fmt_fu_history(h: List[Dict[str, Any]]) -> str:
+    lines = []
+    for e in (h or [])[-5:]:
+        try:
+            d = e.get("date", "")[:10]
+        except Exception:
+            d = ""
+        lines.append(f"[{d}] promised: {e.get('follow_up_date','')} — {e.get('note','')} ({e.get('by','')})")
+    return " || ".join(lines)
+
+
+@api.get("/follow-ups/export")
+async def export_follow_ups_xlsx(
+    status: Optional[str] = "pending",
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    user: dict = Depends(get_current_user),
+):
+    if not _can_view_followups(user):
+        raise HTTPException(403, "Not permitted")
+    query: Dict[str, Any] = {}
+    if status and status != "all":
+        query["status"] = status
+    if date_from or date_to:
+        d = {}
+        if date_from: d["$gte"] = date_from
+        if date_to: d["$lte"] = date_to
+        query["follow_up_date"] = d
+    query = branch_scope_query(user, query)
+    docs = await db.follow_ups.find(query).sort("follow_up_date", 1).to_list(length=None)
+    headers = ["Sr.", "Customer", "Mobile", "Doc No", "Service", "Balance", "Next Follow-Up", "Last Note", "Status", "History (last 5)"]
+    rows: List[List[Any]] = []
+    for i, d in enumerate(docs, 1):
+        rows.append([
+            i,
+            d.get("customer_name") or "",
+            d.get("mobile") or "",
+            d.get("doc_no") or "",
+            d.get("service_name") or "",
+            float(d.get("balance") or 0),
+            d.get("follow_up_date") or "",
+            (d.get("last_note") or "")[:300],
+            (d.get("status") or "pending").upper(),
+            _fmt_fu_history(d.get("history") or []),
+        ])
+    if rows:
+        tot_bal = sum(float(x[5] or 0) for x in rows)
+        rows.append(["", "TOTALS", "", "", "", tot_bal, "", "", f"{len(docs)} records", ""])
+    xlsx = _write_xlsx("Follow-Ups", headers, rows)
+    filename = f"follow-ups-{status or 'all'}-{datetime.now().strftime('%Y%m%d-%H%M%S')}.xlsx"
+    return StreamingResponse(
+        io.BytesIO(xlsx),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+
+@api.get("/follow-ups/export-pdf")
+async def export_follow_ups_pdf(
+    status: Optional[str] = "pending",
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    user: dict = Depends(get_current_user),
+):
+    if not _can_view_followups(user):
+        raise HTTPException(403, "Not permitted")
+    query: Dict[str, Any] = {}
+    if status and status != "all":
+        query["status"] = status
+    if date_from or date_to:
+        d = {}
+        if date_from: d["$gte"] = date_from
+        if date_to: d["$lte"] = date_to
+        query["follow_up_date"] = d
+    query = branch_scope_query(user, query)
+    docs = await db.follow_ups.find(query).sort("follow_up_date", 1).to_list(length=None)
+    headers = ["Sr.", "Customer", "Mobile", "Doc No", "Service", "Balance", "Follow-Up", "Last Note", "Status"]
+    rows: List[List[Any]] = []
+    total_balance = 0.0
+    for i, d in enumerate(docs, 1):
+        bal = float(d.get("balance") or 0)
+        total_balance += bal
+        rows.append([
+            i,
+            d.get("customer_name") or "",
+            d.get("mobile") or "",
+            d.get("doc_no") or "",
+            (d.get("service_name") or "")[:24],
+            f"Rs. {bal:,.2f}",
+            d.get("follow_up_date") or "",
+            (d.get("last_note") or "")[:80],
+            (d.get("status") or "pending").upper(),
+        ])
+    totals = {
+        "cols": {"balance": 5},
+        "values": {"balance": total_balance},
+        "records": len(docs),
+    }
+    rng_label = f"{date_from or 'all'} → {date_to or 'all'}" if (date_from or date_to) else "all dates"
+    subtitle = f"Customer follow-up log  •  Status: {status or 'all'}  •  Range: {rng_label}  •  Records: {len(docs)}  •  Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}"
+    pdf = _write_pdf("SHREE SAMARTH CONSULTANCY — Follow-Up Report", subtitle, headers, rows, totals=totals)
+    filename = f"follow-ups-{status or 'all'}-{datetime.now().strftime('%Y%m%d-%H%M%S')}.pdf"
     return StreamingResponse(
         io.BytesIO(pdf),
         media_type="application/pdf",

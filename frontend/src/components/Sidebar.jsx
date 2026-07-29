@@ -4,7 +4,7 @@ import api from "@/lib/api";
 import {
   LayoutDashboard, Users, UserCog, Briefcase, Receipt, ClipboardList,
   BarChart3, Settings2, Building2, ShieldCheck, LogOut, UserSquare2, Wallet, Store, FileBarChart2,
-  ClipboardCheck, PlayCircle, Clock3, Inbox, PieChart, Users2, Landmark, CalendarCheck, Bell,
+  ClipboardCheck, PlayCircle, Clock3, Inbox, PieChart, Users2, Landmark, CalendarCheck, Bell, CalendarClock,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
@@ -13,6 +13,7 @@ const NAV = [
   { to: "/app/daily-status", icon: ClipboardList, label: "Daily Status", perm: "Daily Status" },
   { to: "/app/receipts", icon: Receipt, label: "Receipts", perm: "Receipt" },
   { to: "/app/inquiries", icon: Inbox, label: "Website Inquiries", managerOrAdmin: true },
+  { to: "/app/follow-up", icon: CalendarClock, label: "Follow-Up", perm: "Receipt" },
   { to: "/app/customers", icon: Users, label: "Customers", perm: "Customer" },
   { to: "/app/agents", icon: UserSquare2, label: "Agents", perm: "Agent" },
   { to: "/app/services", icon: Briefcase, label: "Services", perm: "Service" },
@@ -37,20 +38,23 @@ export default function Sidebar({ onNavClick, children }) {
   const { user, logout } = useAuth();
   const nav = useNavigate();
   const isAdmin = user?.role === "admin";
-  const [counts, setCounts] = useState({ assigned_pending: 0, login_in_progress: 0, inquiries_new: 0 });
+  const [counts, setCounts] = useState({ assigned_pending: 0, login_in_progress: 0, inquiries_new: 0, followup_due: 0 });
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       try {
-        const [w, iq] = await Promise.allSettled([
+        const today = new Date().toISOString().slice(0, 10);
+        const [w, iq, fu] = await Promise.allSettled([
           api.get("/counts/workload"),
           api.get("/inquiries", { params: { status: "new" } }),
+          api.get("/follow-ups", { params: { status: "pending", date_to: today } }),
         ]);
         if (cancelled) return;
         const workload = w.status === "fulfilled" ? w.value.data : {};
         const inquiriesNew = iq.status === "fulfilled" ? (iq.value.data?.length || 0) : 0;
-        setCounts({ ...workload, inquiries_new: inquiriesNew });
+        const followupDue = fu.status === "fulfilled" ? (fu.value.data?.length || 0) : 0;
+        setCounts({ ...workload, inquiries_new: inquiriesNew, followup_due: followupDue });
       } catch {}
     };
     load();
@@ -71,6 +75,7 @@ export default function Sidebar({ onNavClick, children }) {
     if (label === "Daily Assigned Service") return counts.assigned_pending;
     if (label === "Daily Login Service") return counts.login_in_progress;
     if (label === "Website Inquiries") return counts.inquiries_new;
+    if (label === "Follow-Up") return counts.followup_due;
     return 0;
   };
 
@@ -139,6 +144,8 @@ export default function Sidebar({ onNavClick, children }) {
                       ? "bg-[color:var(--brand-ochre)] text-white"
                       : n.label === "Website Inquiries"
                       ? "bg-red-500 text-white animate-pulse"
+                      : n.label === "Follow-Up"
+                      ? "bg-amber-500 text-white"
                       : "bg-blue-500 text-white"
                   }`}
                 >

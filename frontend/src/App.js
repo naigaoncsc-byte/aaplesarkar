@@ -24,6 +24,7 @@ import Attendance from "@/pages/Attendance";
 import Notice from "@/pages/Notice";
 import PublicSite from "@/pages/PublicSite";
 import Inquiries from "@/pages/Inquiries";
+import FollowUp from "@/pages/FollowUp";
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
@@ -78,6 +79,7 @@ function App() {
           >
             <Route index element={<Dashboard />} />
             <Route path="inquiries" element={<ManagerOrAdmin><Inquiries /></ManagerOrAdmin>} />
+            <Route path="follow-up" element={<RequireView module="Receipt"><FollowUp /></RequireView>} />
             <Route path="customers" element={<RequireView module="Customer"><Customers /></RequireView>} />
             <Route path="agents" element={<RequireView module="Agent"><Agents /></RequireView>} />
             <Route path="services" element={<RequireView module="Service"><Services /></RequireView>} />

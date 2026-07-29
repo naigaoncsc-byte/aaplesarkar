@@ -1,10 +1,13 @@
 import { useEffect, useState, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, PhoneCall, Clock, MessageSquare, CheckCircle2, X } from "lucide-react";
+import { AlertTriangle, PhoneCall, Clock, MessageSquare, CheckCircle2, X, CalendarClock, Plus } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { formatBill } from "@/lib/format";
+import { toast } from "sonner";
 
 const inr = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
 
@@ -24,6 +27,7 @@ export default function PendingRemindersDialog({ open, onOpenChange, autoTrigger
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState("");
+  const [followUpRow, setFollowUpRow] = useState(null);
 
   const fetchList = useCallback(async () => {
     setLoading(true);
@@ -133,6 +137,15 @@ export default function PendingRemindersDialog({ open, onOpenChange, autoTrigger
                           data-testid={`whatsapp-btn-${r.id}`}
                         >
                           <MessageSquare className="h-3 w-3 mr-1" /> WhatsApp
+                        </Button>
+                        <Button
+                          size="sm"
+                          onClick={() => setFollowUpRow(r)}
+                          className="h-7 px-2 bg-[color:var(--brand-navy)] hover:bg-slate-800 text-white text-[11px]"
+                          data-testid={`follow-up-btn-${r.id}`}
+                          title="Add to Follow-Up log"
+                        >
+                          <CalendarClock className="h-3 w-3 mr-1" /> Follow-Up
                         </Button>
                         <Button
                           size="sm"
